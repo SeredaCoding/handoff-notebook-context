@@ -55,6 +55,7 @@ the `HANDOFF_HOME` environment variable. Each project folder contains:
 <project-key>/
 ├── project.txt      # project identity + known path aliases
 ├── INDEX.md         # up to 8 most recent handoffs
+├── ARCHIVE.md       # optional: full list of handoffs, newest first
 └── YYYY-MM-DD-HHMM-slug.md
 ```
 

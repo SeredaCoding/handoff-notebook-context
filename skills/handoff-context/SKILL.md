@@ -17,7 +17,8 @@ Every project has its own folder inside the handoff store:
 ```
 $HANDOFF_HOME/<project-key>/
 ├── project.txt
-├── INDEX.md
+├── INDEX.md         # up to 8 most recent handoffs
+├── ARCHIVE.md       # optional: full list of handoffs, newest first
 └── YYYY-MM-DD-HHMM-slug.md
 ```
 
@@ -54,7 +55,8 @@ node "<skill_dir>/scripts/projkey.mjs" ensure --json
 1. Run `projkey.mjs get --json`.
 2. If `hasIndex` is false, there is no prior context for this project; continue without it.
 3. Read `INDEX.md` and pick only the handoffs related to the current topic. If the user gave no
-   topic, consider the 1–2 most recent ones.
+   topic, consider the 1–2 most recent ones. If `ARCHIVE.md` exists and the topic is not in
+   `INDEX.md`, search `ARCHIVE.md` for relevant older notes.
 4. For each chosen handoff: check the `Project:`/`Root:` header, then read the note.
 5. Verify the current state before acting: run `git status`, and compare `git log --oneline` /
    `git diff` since the handoff date, plus check the files/tables it mentions. Recent changes win
@@ -73,7 +75,10 @@ node "<skill_dir>/scripts/projkey.mjs" ensure --json
    its UTC offset.
 4. Update `<dir>/INDEX.md`: newest first, a Markdown table with at most 8 rows. When adding the
    ninth row, drop the oldest row from the index only — never delete the file.
-5. Tell the user the note path in one line.
+5. If `ARCHIVE.md` exists in `<dir>`, also add the new handoff to it (newest first, using the
+   `| Date | File | Title | Source session |` format), keeping all rows. If it does not exist,
+   do not create it unless the user asks.
+6. Tell the user the note path in one line.
 
 Good moments to save: the task is done, a major decision was made, a complex root cause was
 found, or the session is long and about to be compacted. Do not write a handoff on every turn, and
