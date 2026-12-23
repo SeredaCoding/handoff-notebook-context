@@ -1,0 +1,80 @@
+# handoff-context
+
+An agent skill for lightweight **cross-session context**. It keeps a project-scoped "shift
+notebook": short structured handoff notes that a new session reads at the start of a task, so it
+knows what earlier sessions changed without re-reading full conversation transcripts.
+
+- **Project-isolated**: a deterministic helper derives the project folder from the git repository
+  identity. The model never guesses which project it is in.
+- **Cheap**: read only a small index plus the relevant note (hundreds of tokens) instead of an
+  entire session transcript (tens of thousands of tokens).
+- **Portable**: plain Markdown files stored outside your repositories; the helper is a
+  zero-dependency Node script that works on Windows, macOS and Linux.
+- **Agent-agnostic skill**: follows the open agent skills layout, so it works with any agent that
+  reads `SKILL.md` skills. Optional OpenCode commands are included.
+
+## Install
+
+With the Skills CLI:
+
+```sh
+npx skills add SeredaCoding/handoff-context -g -y
+```
+
+Or copy `skills/handoff-context/` into your agent's global skills directory (for OpenCode:
+`~/.config/opencode/skills/handoff-context/`).
+
+Optional OpenCode commands (`/handoff` and `/resume`): copy the files from
+`extras/opencode/commands/` into `~/.config/opencode/commands/`.
+
+## Recommended rule in `AGENTS.md`
+
+Add to your global agent instructions (for OpenCode: `~/.config/opencode/AGENTS.md`):
+
+```md
+## Cross-session context
+- At the start of a substantive task, load the `handoff-context` skill and follow its Resume workflow before investigating.
+- When finishing a meaningful task or milestone, follow the skill's Save workflow to write a handoff.
+- Never scan handoffs from other projects or read whole old session transcripts by default.
+```
+
+## How it works
+
+```
+# Resolve the current project's handoff folder (read-only)
+node "<skill_dir>/scripts/projkey.mjs" get --json
+
+# Create it / register a path alias (refuses identity conflicts)
+node "<skill_dir>/scripts/projkey.mjs" ensure --json
+```
+
+Storage defaults to `~/.local/share/opencode/handoffs/<project-key>/` and can be overridden with
+the `HANDOFF_HOME` environment variable. Each project folder contains:
+
+```
+<project-key>/
+├── project.txt      # project identity + known path aliases
+├── INDEX.md         # up to 8 most recent handoffs
+└── YYYY-MM-DD-HHMM-slug.md
+```
+
+The project key is `<repo-name>-<8 hex of SHA-1>` where the identity comes from, in order:
+`remote.origin.url` (normalized) → root commit SHA → canonical path. The same repository opened
+from different path spellings (e.g. Windows and WSL) resolves to the same key, and worktrees
+share the repository's key.
+
+## Requirements
+
+- Node.js 18+
+- `git` (optional; non-git directories fall back to the canonical path)
+
+## Notes
+
+- The skill instructs the agent to never store secrets, tokens or personal data in handoffs, to
+  use paths relative to the project root, and to verify the current state (`git diff`/`git log`)
+  before trusting a note.
+- Handoffs stay local by default and are not meant to be committed to repositories.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

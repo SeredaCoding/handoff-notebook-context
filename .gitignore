@@ -1,0 +1,10 @@
+# Local handoff data must never be committed
+handoffs/
+*.jsonl
+.env
+.env.*
+
+# OS / editor / dependencies
+node_modules/
+.DS_Store
+Thumbs.db
