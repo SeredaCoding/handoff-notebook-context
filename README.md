@@ -4,6 +4,8 @@
 [![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-SKILL.md-blue.svg)](skills/handoff-notebook-context/SKILL.md)
 [![OpenCode V2](https://img.shields.io/badge/OpenCode-V2-000000.svg)](https://opencode.ai)
+[![skills.sh](https://img.shields.io/badge/skills.sh-listed-blue.svg)](https://skills.sh/seredacoding/handoff-notebook-context)
+[![GitHub release](https://img.shields.io/github/v/release/SeredaCoding/handoff-notebook-context)](https://github.com/SeredaCoding/handoff-notebook-context/releases)
 
 A lightweight agent skill for **cross-session context** and **branch-intention control**.
 
@@ -12,11 +14,21 @@ end of meaningful work and read at the start of the next task, so a new session 
 where, and why without re-reading an entire conversation transcript. It also coordinates per-session
 branch claims so two sessions sharing a working tree never silently edit the wrong branch.
 
+Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, and any agent that reads `SKILL.md`.
+
+```sh
+npx skills add SeredaCoding/handoff-notebook-context -g -y
+```
+
+Listed on [skills.sh](https://skills.sh/seredacoding/handoff-notebook-context) · See
+[CHANGELOG.md](CHANGELOG.md) for release notes.
+
 ## Table of contents
 
 - [Why handoff-notebook-context](#why-handoff-notebook-context)
 - [Features](#features)
 - [Quick start](#quick-start)
+  - [Quick demo](#quick-demo)
 - [Installation](#installation)
   - [Skill](#skill)
   - [Recommended rule in `AGENTS.md`](#recommended-rule-in-agentsmd)
@@ -84,6 +96,25 @@ Example of the underlying scripts (run from the session workspace):
 node "<skill_dir>/scripts/projkey.mjs" get --json
 node "<skill_dir>/scripts/branchguard.mjs" check --json
 node "<skill_dir>/scripts/branchguard.mjs" claim --branch feature/x --task "Fix invoice rounding" --json
+```
+
+### Quick demo
+
+Illustrative flow with two sessions sharing one worktree:
+
+```text
+Session A (same worktree):
+  $ branchguard.mjs claim --branch feature/x --task "Fix invoice rounding" --json
+  → claim active for feature/x
+  $ branchguard.mjs release --status paused --json
+  → session A saves its handoff note and pauses its claim
+
+Session B (same worktree, different task):
+  $ branchguard.mjs check --json
+  issues: branch_claimed_by_other (session A, feature/x)
+  needsConfirmation: true
+  → the agent stops and asks before editing, or the OpenCode plugin
+    shows a permission prompt explaining the conflict
 ```
 
 See [`skills/handoff-notebook-context/SKILL.md`](skills/handoff-notebook-context/SKILL.md) for the full Resume and
@@ -305,7 +336,7 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 
 | Component | Requirement |
 |---|---|
-| Skill (`SKILL.md` + scripts) | Any agent that reads agent skills; Node.js 18+; `git` optional (non-git directories fall back to the canonical path) |
+| Skill (`SKILL.md` + scripts) | Any agent that reads agent skills (OpenCode, Claude Code, Codex, Cursor, and others); Node.js 18+; `git` optional (non-git directories fall back to the canonical path) |
 | `/handoff` and `/resume` commands | OpenCode |
 | `handoff-branchguard` plugin | OpenCode V2 (plain JavaScript, no build step); Node.js 18+ or Bun runtime |
 | Operating systems | Windows, macOS, Linux |
@@ -350,9 +381,9 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep the public repository generic: use English for
-code, docs, and examples, and do not include project, user, machine, or customer data. Run
-`node --check` on changed scripts and update `SKILL.md` when workflows change.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and local test commands. In short: keep the
+public repository generic (English for code, docs, and examples; no project, user, machine, or
+customer data), run the tests, and update `SKILL.md` when workflows change.
 
 ## License
 

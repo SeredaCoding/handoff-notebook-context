@@ -1,9 +1,9 @@
 ---
 name: handoff-notebook-context
-description: Save and resume short cross-session handoff notes for a project, and coordinate per-session branch claims so parallel sessions do not edit the wrong branch. Use at the start of a substantive task, before editing in a shared worktree, when finishing a milestone or task, or when the user asks for a handoff, to resume context, or to check branch ownership.
+description: Keep project-scoped cross-session handoff notes (agent session memory and context transfer) and coordinate per-session branch claims so parallel coding agents sharing a worktree do not edit the wrong branch. Use at the start of a substantive task, when resuming context or a session handoff, before editing in a shared worktree, when finishing a milestone or task to save a handoff, or to check branch ownership and resolve branch conflicts.
 ---
 
-# Handoff Context
+# Handoff Notebook Context
 
 Keep a project-scoped "shift notebook": short structured notes written at the end of meaningful
 work and read at the start of new work. This transfers the relevant context between sessions
