@@ -11,9 +11,10 @@ knows what earlier sessions changed without re-reading full conversation transcr
 - **Portable**: plain Markdown files stored outside your repositories; the helper is a
   zero-dependency Node script that works on Windows, macOS and Linux.
 - **Branch-guarded**: each session records its intended branch per worktree. Another session (or
-  a branch moved under you) requires confirmation before editing.
+  a branch moved under you) requires confirmation before editing; an optional OpenCode plugin
+  enforces it on write/edit tools and branch-changing git commands.
 - **Agent-agnostic skill**: follows the open agent skills layout, so it works with any agent that
-  reads `SKILL.md` skills. Optional OpenCode commands are included.
+  reads `SKILL.md` skills. Optional OpenCode commands and plugin are included.
 
 ## Install
 
@@ -28,6 +29,19 @@ Or copy `skills/handoff-context/` into your agent's global skills directory (for
 
 Optional OpenCode commands (`/handoff` and `/resume`): copy the files from
 `extras/opencode/commands/` into `~/.config/opencode/commands/`.
+
+Optional OpenCode branch-guard plugin: copy `extras/opencode/plugins/handoff-branchguard/` into
+`~/.config/opencode/plugins/handoff-branchguard/` and add its path to `plugins` in
+`~/.config/opencode/opencode.json`:
+
+```json
+{
+  "plugins": ["./plugins/handoff-branchguard"]
+}
+```
+
+Then reload (`opencode reload`) or restart OpenCode. The plugin looks for `branchguard.mjs` in the
+installed skill; keep `HANDOFF_BRANCHGUARD_SCRIPT` unset unless you need a custom path.
 
 ## Recommended rule in `AGENTS.md`
 
@@ -83,6 +97,11 @@ checked out. The branch guard fixes this by storing one claim per session under
 - `check` reports `unclaimed`, `branch_moved_under_you`, `branch_claimed_by_other`,
   `detached_head`, `git_operation_in_progress` and `worktree_mismatch`.
 - The skill instructs the agent to stop and ask before editing when `needsConfirmation` is true.
+- The optional OpenCode plugin enforces the same check before `write`/`edit`/`patch` tools and
+  before branch-changing git commands (`checkout`, `switch`, `branch`, `worktree`, `merge`,
+  `rebase`, `cherry-pick`, `revert`), showing a permission prompt on conflicts. After a successful
+  branch change it updates the session claim and posts a notice to other sessions whose claim no
+  longer matches the branch.
 - Claims are scoped per worktree: two worktrees of the same repository share the project folder
   and handoffs, but do not block each other's branches. For parallel work in one repository,
   prefer `git worktree add ../<repo>-<task> -b <branch>`.
@@ -98,6 +117,9 @@ checked out. The branch guard fixes this by storing one claim per session under
   use paths relative to the project root, and to verify the current state (`git diff`/`git log`)
   before trusting a note.
 - Handoffs stay local by default and are not meant to be committed to repositories.
+- The plugin only intercepts tools inside OpenCode V2. Without the plugin, branch protection is
+  instruction-based (the agent runs `branchguard.mjs check`); arbitrary shell file writes outside
+  the guarded commands remain best-effort.
 
 ## License
 

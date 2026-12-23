@@ -1,0 +1,10 @@
+{
+  "name": "handoff-branchguard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode plugin: require confirmation before editing when cross-session branch claims conflict.",
+  "exports": {
+    ".": "./index.js"
+  }
+}
