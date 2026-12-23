@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax check
+        run: |
+          node --check skills/handoff-notebook-context/scripts/projkey.mjs
+          node --check skills/handoff-notebook-context/scripts/branchguard.mjs
+          node --check extras/opencode/plugins/handoff-branchguard/index.js
+      - name: Run tests
+        run: |
+          node tests/branchguard.test.mjs
+          node tests/plugin.test.mjs
