@@ -10,6 +10,8 @@ knows what earlier sessions changed without re-reading full conversation transcr
   entire session transcript (tens of thousands of tokens).
 - **Portable**: plain Markdown files stored outside your repositories; the helper is a
   zero-dependency Node script that works on Windows, macOS and Linux.
+- **Branch-guarded**: each session records its intended branch per worktree. Another session (or
+  a branch moved under you) requires confirmation before editing.
 - **Agent-agnostic skill**: follows the open agent skills layout, so it works with any agent that
   reads `SKILL.md` skills. Optional OpenCode commands are included.
 
@@ -34,7 +36,8 @@ Add to your global agent instructions (for OpenCode: `~/.config/opencode/AGENTS.
 ```md
 ## Cross-session context
 - At the start of a substantive task, load the `handoff-context` skill and follow its Resume workflow before investigating.
-- When finishing a meaningful task or milestone, follow the skill's Save workflow to write a handoff.
+- Before editing in a git repository, run `branchguard.mjs check --json`; if confirmation is needed (unclaimed branch, branch claimed by another session, branch moved under you, detached HEAD or operation in progress), stop and ask the user before editing.
+- When finishing a meaningful task or milestone, follow the skill's Save workflow to write a handoff and release or pause the branch claim.
 - Never scan handoffs from other projects or read whole old session transcripts by default.
 ```
 
@@ -46,6 +49,12 @@ node "<skill_dir>/scripts/projkey.mjs" get --json
 
 # Create it / register a path alias (refuses identity conflicts)
 node "<skill_dir>/scripts/projkey.mjs" ensure --json
+
+# Branch guard: check/claim/update/release this session's branch intention
+node "<skill_dir>/scripts/branchguard.mjs" check --json
+node "<skill_dir>/scripts/branchguard.mjs" claim --branch feature/x --task "Fix invoice rounding" --json
+node "<skill_dir>/scripts/branchguard.mjs" set-branch --branch feature/x --json
+node "<skill_dir>/scripts/branchguard.mjs" release --status done --json
 ```
 
 Storage defaults to `~/.local/share/opencode/handoffs/<project-key>/` and can be overridden with
@@ -56,6 +65,7 @@ the `HANDOFF_HOME` environment variable. Each project folder contains:
 ├── project.txt      # project identity + known path aliases
 ├── INDEX.md         # up to 8 most recent handoffs
 ├── ARCHIVE.md       # optional: full list of handoffs, newest first
+├── claims/          # one branch claim JSON per session
 └── YYYY-MM-DD-HHMM-slug.md
 ```
 
@@ -63,6 +73,19 @@ The project key is `<repo-name>-<8 hex of SHA-1>` where the identity comes from,
 `remote.origin.url` (normalized) → root commit SHA → canonical path. The same repository opened
 from different path spellings (e.g. Windows and WSL) resolves to the same key, and worktrees
 share the repository's key.
+
+## Branch guard
+
+In a shared working tree, two sessions can accidentally edit the branch that the other session
+checked out. The branch guard fixes this by storing one claim per session under
+`<project-key>/claims/` (branch, worktree, task, status, 24h expiry by default):
+
+- `check` reports `unclaimed`, `branch_moved_under_you`, `branch_claimed_by_other`,
+  `detached_head`, `git_operation_in_progress` and `worktree_mismatch`.
+- The skill instructs the agent to stop and ask before editing when `needsConfirmation` is true.
+- Claims are scoped per worktree: two worktrees of the same repository share the project folder
+  and handoffs, but do not block each other's branches. For parallel work in one repository,
+  prefer `git worktree add ../<repo>-<task> -b <branch>`.
 
 ## Requirements
 

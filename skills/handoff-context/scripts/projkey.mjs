@@ -14,13 +14,21 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-function fail(message, code = 1) {
-  process.stderr.write(`projkey: ${message}\n`);
-  process.exit(code);
+export class UserError extends Error {
+  constructor(message, code = 1) {
+    super(message);
+    this.name = "UserError";
+    this.code = code;
+  }
 }
 
-function git(cwd, args) {
+function fail(message, code = 1) {
+  throw new UserError(message, code);
+}
+
+export function git(cwd, args) {
   try {
     return execFileSync("git", ["-C", cwd, ...args], {
       encoding: "utf8",
@@ -31,7 +39,7 @@ function git(cwd, args) {
   }
 }
 
-function realDir(input) {
+export function realDir(input) {
   const resolved = path.resolve(input);
   try {
     return fs.realpathSync.native(resolved);
@@ -44,7 +52,7 @@ function realDir(input) {
   }
 }
 
-function normalizePathForHash(p) {
+export function normalizePathForHash(p) {
   let out = realDir(p).replace(/\\/g, "/");
   if (out.length > 1) out = out.replace(/\/+$/, "");
   if (process.platform === "win32") out = out.toLowerCase();
@@ -98,7 +106,7 @@ function repoSegmentFromRemote(normalized) {
   return parts.length ? parts[parts.length - 1] : "";
 }
 
-function resolveProject(startDir) {
+export function resolveProject(startDir) {
   if (!fs.existsSync(startDir)) fail(`root directory not found: ${startDir}`);
   const start = realDir(startDir);
   const top = git(start, ["rev-parse", "--show-toplevel"]);
@@ -149,13 +157,13 @@ function resolveProject(startDir) {
   };
 }
 
-function storeRoot() {
+export function storeRoot() {
   const env = process.env.HANDOFF_HOME;
   if (env && env.trim()) return path.resolve(env.trim());
   return path.join(os.homedir(), ".local", "share", "opencode", "handoffs");
 }
 
-function projectInfo(startDir) {
+export function projectInfo(startDir) {
   const project = resolveProject(startDir);
   const hash = createHash("sha1").update(project.identity).digest("hex").slice(0, 8);
   const key = `${project.repoName}-${hash}`;
@@ -183,7 +191,7 @@ function projectInfo(startDir) {
   return { ...project, key, store, dir, metaFile, indexPath, meta, exists: fs.existsSync(dir) };
 }
 
-function ensureProject(startDir) {
+export function ensureProject(startDir) {
   const info = projectInfo(startDir);
   fs.mkdirSync(info.dir, { recursive: true });
 
@@ -262,4 +270,21 @@ function main() {
   }
 }
 
-main();
+function isMainModule() {
+  try {
+    const entry = process.argv[1] ? fs.realpathSync(process.argv[1]) : "";
+    return entry && entry === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
+  try {
+    main();
+  } catch (error) {
+    const code = error && Number.isInteger(error.code) ? error.code : 1;
+    process.stderr.write(`projkey: ${error && error.message ? error.message : error}\n`);
+    process.exit(code);
+  }
+}
