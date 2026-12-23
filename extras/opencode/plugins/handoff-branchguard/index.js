@@ -161,6 +161,50 @@ function commandOf(input) {
   return typeof command === "string" ? command : "";
 }
 
+function targetPathOf(input) {
+  if (!input || typeof input !== "object") return "";
+  const raw = input.filePath ?? input.file_path ?? input.path ?? input.file;
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+// Nearest existing ancestor directory of a target path, so the guard checks the repository
+// being written to (not only the session workspace when the file is in another repo).
+function nearestExistingDir(target, baseDir) {
+  if (!target) return "";
+  let current = path.isAbsolute(target) ? target : path.resolve(baseDir || ".", target);
+  try {
+    if (fs.statSync(current).isFile()) current = path.dirname(current);
+  } catch {
+    const ext = path.extname(current);
+    if (ext) current = path.dirname(current);
+  }
+  for (let i = 0; i < 64; i++) {
+    try {
+      if (fs.statSync(current).isDirectory()) return current;
+    } catch {
+      // keep walking up
+    }
+    const parent = path.dirname(current);
+    if (!parent || parent === current) break;
+    current = parent;
+  }
+  return "";
+}
+
+function rootForEvent(tool, input, sessionRoot) {
+  const target = targetPathOf(input);
+  if (target && (isWriteTool(tool) || isCodemodeTool(tool))) {
+    const dir = nearestExistingDir(target, sessionRoot);
+    if (dir) return dir;
+  }
+  const cwd = input && typeof input === "object" && typeof input.cwd === "string" ? input.cwd : "";
+  if (cwd) {
+    const dir = nearestExistingDir(cwd, sessionRoot);
+    if (dir) return dir;
+  }
+  return sessionRoot;
+}
+
 function tokenizeSegment(segment) {
   const tokens = [];
   let current = "";
@@ -409,7 +453,7 @@ export default {
       if (!relevant) return;
 
       const session = await getSession(event.sessionID);
-      const root = session.directory;
+      const root = rootForEvent(event.tool, event.input, session.directory);
       if (!root) return;
 
       let current;
@@ -477,7 +521,7 @@ export default {
 
       try {
         const session = await getSession(event.sessionID);
-        const root = session.directory;
+        const root = rootForEvent(event.tool, event.input, session.directory);
         if (!root) return;
         let checked = bg.checkBranch({ root, session: event.sessionID });
         if (!checked.applicable) return;
