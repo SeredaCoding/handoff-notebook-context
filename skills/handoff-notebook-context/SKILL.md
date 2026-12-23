@@ -1,5 +1,5 @@
 ---
-name: handoff-context
+name: handoff-notebook-context
 description: Save and resume short cross-session handoff notes for a project, and coordinate per-session branch claims so parallel sessions do not edit the wrong branch. Use at the start of a substantive task, before editing in a shared worktree, when finishing a milestone or task, or when the user asks for a handoff, to resume context, or to check branch ownership.
 ---
 

@@ -1,20 +1,20 @@
-# handoff-context
+# handoff-notebook-context
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-[![Agent Skill](https://img.shields.io/badge/agent%20skill-SKILL.md-blue.svg)](skills/handoff-context/SKILL.md)
+[![Agent Skill](https://img.shields.io/badge/agent%20skill-SKILL.md-blue.svg)](skills/handoff-notebook-context/SKILL.md)
 [![OpenCode V2](https://img.shields.io/badge/OpenCode-V2-000000.svg)](https://opencode.ai)
 
 A lightweight agent skill for **cross-session context** and **branch-intention control**.
 
-`handoff-context` keeps a project-scoped "shift notebook": short structured notes written at the
+`handoff-notebook-context` keeps a project-scoped "shift notebook": short structured notes written at the
 end of meaningful work and read at the start of the next task, so a new session knows what changed,
 where, and why without re-reading an entire conversation transcript. It also coordinates per-session
 branch claims so two sessions sharing a working tree never silently edit the wrong branch.
 
 ## Table of contents
 
-- [Why handoff-context](#why-handoff-context)
+- [Why handoff-notebook-context](#why-handoff-notebook-context)
 - [Features](#features)
 - [Quick start](#quick-start)
 - [Installation](#installation)
@@ -35,7 +35,7 @@ branch claims so two sessions sharing a working tree never silently edit the wro
 - [Contributing](#contributing)
 - [License](#license)
 
-## Why handoff-context
+## Why handoff-notebook-context
 
 A new agent session starts with no memory of what previous sessions did. Re-reading full
 transcripts is expensive, noisy, and often impossible:
@@ -72,7 +72,7 @@ that usually lives only in the conversation and disappears when the session ends
 
 ```sh
 # 1. Install the skill globally
-npx skills add SeredaCoding/handoff-context -g -y
+npx skills add SeredaCoding/handoff-notebook-context -g -y
 
 # 2. In a session, load the skill and ask it to resume context or save a handoff
 #    (or use /resume and /handoff after installing the optional commands)
@@ -86,7 +86,7 @@ node "<skill_dir>/scripts/branchguard.mjs" check --json
 node "<skill_dir>/scripts/branchguard.mjs" claim --branch feature/x --task "Fix invoice rounding" --json
 ```
 
-See [`skills/handoff-context/SKILL.md`](skills/handoff-context/SKILL.md) for the full Resume and
+See [`skills/handoff-notebook-context/SKILL.md`](skills/handoff-notebook-context/SKILL.md) for the full Resume and
 Save workflows, the handoff template, and the mandatory branch-guard procedure.
 
 ## Installation
@@ -96,16 +96,16 @@ Save workflows, the handoff template, and the mandatory branch-guard procedure.
 With the Skills CLI:
 
 ```sh
-npx skills add SeredaCoding/handoff-context -g -y
+npx skills add SeredaCoding/handoff-notebook-context -g -y
 ```
 
-Or copy `skills/handoff-context/` into your agent's global skills directory. Common locations:
+Or copy `skills/handoff-notebook-context/` into your agent's global skills directory. Common locations:
 
 | Agent | Skills directory |
 |---|---|
-| OpenCode | `~/.config/opencode/skills/handoff-context/` (or `~/.agents/skills/handoff-context/`) |
-| Claude Code | `~/.claude/skills/handoff-context/` |
-| Codex | `~/.codex/skills/handoff-context/` |
+| OpenCode | `~/.config/opencode/skills/handoff-notebook-context/` (or `~/.agents/skills/handoff-notebook-context/`) |
+| Claude Code | `~/.claude/skills/handoff-notebook-context/` |
+| Codex | `~/.codex/skills/handoff-notebook-context/` |
 
 The skill directory must contain `SKILL.md`, `scripts/projkey.mjs`, and `scripts/branchguard.mjs`.
 
@@ -115,7 +115,7 @@ Add to your global agent instructions (for OpenCode: `~/.config/opencode/AGENTS.
 
 ```md
 ## Cross-session context
-- At the start of a substantive task, load the `handoff-context` skill and follow its Resume workflow before investigating.
+- At the start of a substantive task, load the `handoff-notebook-context` skill and follow its Resume workflow before investigating.
 - Before editing in a git repository, run `branchguard.mjs check --json`; if confirmation is needed (unclaimed branch, branch claimed by another session, branch moved under you, detached HEAD or operation in progress), stop and ask the user before editing.
 - When finishing a meaningful task or milestone, follow the skill's Save workflow to write a handoff and release or pause the branch claim.
 - Never scan handoffs from other projects or read whole old session transcripts by default.

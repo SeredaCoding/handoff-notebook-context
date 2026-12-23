@@ -1,6 +1,6 @@
 // handoff-branchguard — OpenCode V2 plugin for cross-session branch claims.
 //
-// It loads the branchguard module from the installed handoff-context skill and:
+// It loads the branchguard module from the installed handoff-notebook-context skill and:
 // - requires confirmation before edit/write/patch tools when the session has no claim,
 //   its claim moved to another branch, or another session claims the current branch;
 // - requires confirmation before branch-changing git commands (checkout/switch/branch/...);
@@ -80,10 +80,10 @@ function findBranchguardScript(explicit) {
 
   const home = os.homedir();
   candidates.push(
-    path.join(home, ".agents", "skills", "handoff-context", "scripts", "branchguard.mjs"),
-    path.join(home, ".config", "opencode", "skills", "handoff-context", "scripts", "branchguard.mjs"),
-    path.join(home, ".claude", "skills", "handoff-context", "scripts", "branchguard.mjs"),
-    path.join(home, ".codex", "skills", "handoff-context", "scripts", "branchguard.mjs")
+    path.join(home, ".agents", "skills", "handoff-notebook-context", "scripts", "branchguard.mjs"),
+    path.join(home, ".config", "opencode", "skills", "handoff-notebook-context", "scripts", "branchguard.mjs"),
+    path.join(home, ".claude", "skills", "handoff-notebook-context", "scripts", "branchguard.mjs"),
+    path.join(home, ".codex", "skills", "handoff-notebook-context", "scripts", "branchguard.mjs")
   );
 
   for (const candidate of candidates) {
@@ -100,7 +100,7 @@ async function loadBranchguard(explicit) {
   const script = findBranchguardScript(explicit);
   if (!script) {
     logWarn(
-      "branchguard.mjs not found. Install the handoff-context skill (or set HANDOFF_BRANCHGUARD_SCRIPT)."
+      "branchguard.mjs not found. Install the handoff-notebook-context skill (or set HANDOFF_BRANCHGUARD_SCRIPT)."
     );
     return null;
   }

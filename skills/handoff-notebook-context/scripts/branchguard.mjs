@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// branchguard.mjs — cross-session branch claims for the handoff-context skill.
+// branchguard.mjs — cross-session branch claims for the handoff-notebook-context skill.
 // Zero dependencies. Works on Windows, macOS and Linux (Node 18+).
 //
 // Usage:
@@ -615,7 +615,7 @@ function parseArgs(argv) {
 
 function usage() {
   return [
-    "branchguard — cross-session branch claims for handoff-context",
+    "branchguard — cross-session branch claims for handoff-notebook-context",
     "",
     "Usage:",
     "  node branchguard.mjs check      [--root <dir>] [--session <id>] [--json]",
