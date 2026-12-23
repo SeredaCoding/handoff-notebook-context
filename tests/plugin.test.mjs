@@ -245,7 +245,15 @@ await before(
   })
 );
 assert.equal(assertCalls.length, 1, "write to another repo must be checked against that repo");
-assert.equal(assertCalls[0].resources[0], repo2);
+const canonical = (p) => {
+  const resolved = fs.realpathSync.native(p);
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+};
+assert.equal(
+  canonical(assertCalls[0].resources[0]),
+  canonical(repo2),
+  "write to another repo must be checked against that repo"
+);
 assert.match(assertCalls[0].metadata.prompt, /no active branch claim/i);
 // A second repo call after approval (claim created in repo2) does not prompt again.
 await before(
