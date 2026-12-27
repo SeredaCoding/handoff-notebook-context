@@ -18,7 +18,7 @@ import {
   redactSecrets,
   writeFileAtomic,
 } from "./lib/common.mjs";
-import { htmlPage } from "./lib/html.mjs";
+import { renderDigestHtml } from "./lib/digestview.mjs";
 import { generateText } from "./lib/opencode.mjs";
 import { displayStatus, loadLedger, noteLink, projectContext } from "./lib/ledger.mjs";
 import { noteTitleFor } from "./lib/extract.mjs";
@@ -154,40 +154,6 @@ function renderDigestMd(d, narrative = "") {
     lines.push("");
   }
   return lines.join("\n");
-}
-
-function renderDigestHtml(d, ctx, narrative = "") {
-  const maxTheme = Math.max(1, ...d.themes.map((t) => t.count));
-  const themes = d.themes
-    .slice(0, 15)
-    .map(
-      (t) =>
-        `<div style="display:grid;grid-template-columns:170px 1fr 36px;gap:8px;align-items:center;margin:4px 0"><span class="small">${escapeHtml(t.theme)}</span><span style="height:12px;border-radius:6px;background:var(--accent);opacity:${(0.35 + (t.count / maxTheme) * 0.65).toFixed(2)};width:${Math.max(4, (t.count / maxTheme) * 100)}%"></span><span class="mono small" style="text-align:right">${t.count}</span></div>`
-    )
-    .join("");
-  const list = (items, render) => (items.length ? `<ul style="margin:6px 0 0 18px;padding:0">${items.map(render).join("")}</ul>` : '<p class="muted small">Nada no período.</p>');
-  const body = `
-<div class="grid cards">
-  <div class="card metric"><div class="n">${d.counts.sessions}</div><div class="l">sessões</div><div class="small muted">${d.counts.roots} raízes · ${d.counts.subagents} subagentes</div></div>
-  <div class="card metric"><div class="n">${d.counts.activeDays}</div><div class="l">dias ativos</div><div class="small muted">${escapeHtml(d.label)}</div></div>
-  <div class="card metric"><div class="n">${d.counts.done}</div><div class="l">entregas concluídas</div></div>
-  <div class="card metric"><div class="n">${d.counts.pending}</div><div class="l">pendências abertas</div></div>
-  <div class="card metric"><div class="n">${d.counts.reworkFiles}</div><div class="l">arquivos revisitados</div></div>
-</div>
-${narrative ? `<section class="card" style="margin-top:16px"><h2 style="margin-top:0">Síntese</h2><p>${escapeHtml(narrative.trim())}</p></section>` : ""}
-<h2>Temas</h2><div class="card">${themes || '<span class="muted">Sem temas.</span>'}</div>
-<h2>Entregas concluídas</h2><div class="card">${list(d.done, (r) => `<li><a href="../${escapeHtml(r.note)}">${escapeHtml(r.title)}</a> <span class="muted small">${escapeHtml(r.date)} · ${escapeHtml(r.agent || "")} · ${escapeHtml(r.id)}</span>${r.summary ? `<div class="small muted">${escapeHtml(oneLine(r.summary, 220))}</div>` : ""}</li>`)}</div>
-<h2>Decisões registradas</h2><div class="card">${list(d.decisions.slice(0, 15), (x) => `<li>${escapeHtml(x.text)} <a class="mono small" href="../${escapeHtml(x.note)}">${escapeHtml(x.sessionId)}</a></li>`)}</div>
-<h2>Fios ainda abertos</h2><div class="card">${list(d.pending.slice(0, 15), (x) => `<li>${escapeHtml(x.text)} <a class="mono small" href="../${escapeHtml(x.note)}">${escapeHtml(x.sessionId)}</a></li>`)}</div>
-<h2>Retrabalho</h2><div class="card">${list(d.rework.slice(0, 12), (f) => `<li><span class="mono">${escapeHtml(f.path)}</span> <span class="muted small">— ${f.rootSessionCount} sessão(ões) raiz</span></li>`)}</div>
-${d.failed.length ? `<h2>Falhas e interrupções</h2><div class="card">${list(d.failed, (f) => `<li>${escapeHtml(f.title)} <span class="muted small">${escapeHtml(f.date)} · ${escapeHtml(f.outcome)}</span></li>`)}</div>` : ""}`;
-  return htmlPage({
-    title: `Retrospectiva — ${d.label}`,
-    subtitle: "Relatório de turno: entregas, decisões, fios e retrabalho",
-    project: ctx.key,
-    active: "digest.html",
-    body,
-  });
 }
 
 async function main() {

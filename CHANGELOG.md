@@ -4,6 +4,37 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-27
+
+### Fixed
+
+- `graph.mjs` no longer throws `H is not a function` in the browser; the interactive
+  constellation canvas now renders and responds to search, filters, selection, zoom and drag.
+- Timeline result count now reports displayed roots and matching days accurately when
+  pagination is active.
+- Graph label placement avoids overlapping hub labels in dense views.
+
+### Changed
+
+- All notebook HTML views now use a fixed **light theme** (`color-scheme: light`) with no
+  `prefers-color-scheme: dark` switching, refined typography, spacing and sticky navigation
+  including a new **Início** link.
+- `graph.mjs`: interactive canvas moved to `lib/graphview.mjs`; defaults to **root sessions +
+  files/specs** with toggles for subagents and skills, agent filter, search results with direct
+  selection, tooltips, neighbor highlighting, fit/zoom controls, `Limpar filtros` and a details
+  panel with note links.
+- `timeline.mjs`: subagents are collapsed under their parent with a “Mostrar subagentes” toggle;
+  added area, theme, worktree and month filters, a sticky filter bar, collapsible decisions/pending
+  lists, and paginated days (`Mostrar mais dias`).
+- `threads.mjs`: search and filters (continuity, agent, worktree), compact cards, collapsible
+  details, “Abrir detalhes” toggle and paginated results (`Carregar mais fios`).
+- `heatmap.mjs`: sticky first column, cell tooltips, compact empty periods and tighter tables.
+- `digest.mjs`: cleaner cards, theme bars with tracks and spacing, improved delivery list.
+- New `overview.mjs` generates `views/index.html` with totals, view cards, latest root sessions
+  and quick terminal commands; added `/overview` OpenCode command.
+- Added regression assertions for the graph script fix, light theme and overview output; CI now
+  checks the new view modules and `overview.mjs`.
+
 ## [1.0.1] - 2026-12-27
 
 ### Added
@@ -60,5 +91,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[1.0.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.2
 [1.0.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.1
 [1.0.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.0

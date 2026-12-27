@@ -16,7 +16,7 @@ import {
   parseDateBound,
   writeFileAtomic,
 } from "./lib/common.mjs";
-import { htmlPage } from "./lib/html.mjs";
+import { renderHeatmapHtml } from "./lib/heatmapview.mjs";
 import { loadLedger, projectContext, recordsOf } from "./lib/ledger.mjs";
 import { buildHeatmapData } from "./lib/insights.mjs";
 
@@ -52,65 +52,6 @@ function filteredLedger(ledger, args) {
     sessions[r.id] = r;
   }
   return { ...ledger, sessions };
-}
-
-function renderHeatmapHtml(data, ctx, by) {
-  const periods = data.periods.map((p) => p.period);
-  const maxCell = Math.max(1, ...data.areas.flatMap((a) => periods.map((p) => a.byPeriod[p] || 0)));
-  const heatClass = (v) => {
-    if (!v) return "background:transparent;color:var(--muted)";
-    const alpha = 0.12 + (v / maxCell) * 0.72;
-    return `background:color-mix(in srgb, var(--accent) ${Math.round(alpha * 100)}%, transparent);color:var(--ink)`;
-  };
-  const areaRows = data.areas
-    .slice(0, 24)
-    .map((a) => {
-      const cells = periods
-        .map((p) => {
-          const v = a.byPeriod[p] || 0;
-          return `<td style="${heatClass(v)};text-align:center;min-width:42px">${v || ""}</td>`;
-        })
-        .join("");
-      return `<tr><th style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)">${escapeHtml(a.area)}</th>${cells}<td class="mono" style="text-align:right">${a.total}</td></tr>`;
-    })
-    .join("");
-  const periodHead = periods.map((p) => `<th style="text-align:center">${escapeHtml(p)}</th>`).join("");
-  const periodRows = data.periods
-    .slice()
-    .reverse()
-    .map(
-      (p) =>
-        `<tr><td class="mono">${escapeHtml(p.period)}</td><td>${p.sessions}</td><td>${p.children}</td><td>${p.failed}</td><td class="mono">${p.tokens.toLocaleString("pt-BR")}</td></tr>`
-    )
-    .join("");
-  const reworkRows = data.rework
-    .slice(0, 30)
-    .map(
-      (f) =>
-        `<tr><td class="mono">${escapeHtml(f.path)}</td><td>${f.rootSessionCount}</td><td>${f.sessionCount}</td><td>${f.total}</td><td>${escapeHtml([...f.areas].join(", "))}</td></tr>`
-    )
-    .join("");
-
-  const body = `
-<div class="grid cards">
-  <div class="card metric"><div class="n">${data.totals.sessions}</div><div class="l">sessões</div><div class="small muted">${data.totals.roots} raízes</div></div>
-  <div class="card metric"><div class="n">${data.totals.files}</div><div class="l">arquivos distintos</div></div>
-  <div class="card metric"><div class="n">${data.totals.reworkFiles}</div><div class="l">arquivos com retrabalho</div><div class="small muted">tocados por 2+ sessões raiz</div></div>
-  <div class="card metric"><div class="n">${data.totals.failed}</div><div class="l">falhas/interrupções</div></div>
-</div>
-<h2>Mapa de esforço por tema (${by === "week" ? "semana" : by === "month" ? "mês" : "dia"})</h2>
-<div class="card" style="overflow:auto"><table><thead><tr><th>Tema / área</th>${periodHead}<th style="text-align:right">Total</th></tr></thead><tbody>${areaRows || '<tr><td colspan="99" class="muted">Sem dados.</td></tr>'}</tbody></table></div>
-<h2>Retrabalho — arquivos revisitados</h2>
-<div class="card" style="overflow:auto"><table><thead><tr><th>Arquivo</th><th>Sessões raiz</th><th>Sessões</th><th>Operações</th><th>Áreas</th></tr></thead><tbody>${reworkRows || '<tr><td colspan="9" class="muted">Nenhum arquivo tocado por mais de uma sessão raiz.</td></tr>'}</tbody></table></div>
-<h2>Atividade por período</h2>
-<div class="card" style="overflow:auto"><table><thead><tr><th>Período</th><th>Raízes</th><th>Subagentes</th><th>Falhas/interrupções</th><th>Tokens (in+out+reasoning)</th></tr></thead><tbody>${periodRows || '<tr><td colspan="5" class="muted">Sem dados.</td></tr>'}</tbody></table></div>`;
-  return htmlPage({
-    title: "Heatmap — esforço e retrabalho",
-    subtitle: "Onde o tempo foi e quais artefatos foram revisitados",
-    project: ctx.key,
-    active: "heatmap.html",
-    body,
-  });
 }
 
 function renderHeatmapMd(data, by) {

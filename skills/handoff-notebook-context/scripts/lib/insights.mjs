@@ -83,7 +83,12 @@ export function buildFilterOptions(ledger) {
   const areas = [...new Set(records.flatMap((r) => r.areas || []))].sort();
   const worktrees = [...new Set(records.map((r) => r.worktree).filter(Boolean))].sort();
   const statuses = [...new Set(records.map(displayStatus))].sort();
-  return { agents, areas, worktrees, statuses };
+  const themes = [...new Set(records.flatMap((r) => effectiveThemes(r)).filter(Boolean))].sort();
+  const months = [...new Set(records.map((r) => String(r.created || 0)).filter(Boolean).map((ms) => {
+    const d = new Date(Number(ms));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }))].sort().reverse();
+  return { agents, areas, worktrees, statuses, themes, months };
 }
 
 // Returns ranked matches with a small snippet around the first matched term.

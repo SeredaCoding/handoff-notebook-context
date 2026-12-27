@@ -26,6 +26,7 @@ jobs:
           node --check skills/handoff-notebook-context/scripts/retro.mjs
           node --check skills/handoff-notebook-context/scripts/polish.mjs
           node --check skills/handoff-notebook-context/scripts/title-sessions.mjs
+          node --check skills/handoff-notebook-context/scripts/overview.mjs
           node --check skills/handoff-notebook-context/scripts/timeline.mjs
           node --check skills/handoff-notebook-context/scripts/graph.mjs
           node --check skills/handoff-notebook-context/scripts/heatmap.mjs
@@ -40,6 +41,11 @@ jobs:
           node --check skills/handoff-notebook-context/scripts/lib/insights.mjs
           node --check skills/handoff-notebook-context/scripts/lib/titles.mjs
           node --check skills/handoff-notebook-context/scripts/lib/html.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/graphview.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/timelineview.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/threadsview.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/heatmapview.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/digestview.mjs
           node --check extras/opencode/plugins/handoff-branchguard/index.js
       - name: Run tests
         run: |

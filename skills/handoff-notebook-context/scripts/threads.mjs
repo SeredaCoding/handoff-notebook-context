@@ -15,7 +15,7 @@ import {
   parseArgs,
   writeFileAtomic,
 } from "./lib/common.mjs";
-import { htmlPage } from "./lib/html.mjs";
+import { renderThreadsHtml } from "./lib/threadsview.mjs";
 import { loadLedger, noteLink, projectContext, recordById } from "./lib/ledger.mjs";
 import { noteTitleFor } from "./lib/extract.mjs";
 import { buildThreads } from "./lib/insights.mjs";
@@ -64,50 +64,6 @@ function threadView(t, ledger) {
 
 function ageDays(ms) {
   return Math.max(0, Math.floor((Date.now() - ms) / 86400000));
-}
-
-function renderThreadsHtml(threads, ctx) {
-  const rows = threads
-    .map((t) => {
-      const v = threadView(t, ctx.ledger);
-      const related = t.related.length
-        ? `<div class="small"><strong>Possível continuidade (inferida):</strong><ul>${t.related
-            .slice(0, 3)
-            .map(
-              (r) =>
-                `<li><a href="../${escapeHtml(noteLink(recordById(ctx.ledger, r.sessionId) || { noteFile: "" }))}">${escapeHtml(
-                  r.title
-                )}</a> <span class="muted">· confiança ${r.confidence} · ${escapeHtml(r.evidence.join("; "))}</span></li>`
-            )
-            .join("")}</ul></div>`
-        : `<div class="small muted">Sem sessão posterior relacionada por inferência.</div>`;
-      return `<article class="card" style="margin-bottom:12px">
-  <div class="meta"><span class="badge">${escapeHtml(t.id)}</span>
-  <span class="badge agent">${escapeHtml(v.agent || "agent ?")}</span>
-  ${v.worktree && v.worktree !== "main" ? `<span class="badge">${escapeHtml(v.worktree)}</span>` : ""}
-  <span class="muted small">${escapeHtml(v.date)} · ${ageDays(t.createdAt)} dia(s)</span></div>
-  <p style="margin:8px 0"><strong>${escapeHtml(oneLine(t.text, 400))}</strong></p>
-  <p class="small muted">Origem: <a href="../${escapeHtml(v.note || "")}">${escapeHtml(v.sessionTitle)}</a> · <span class="mono">${escapeHtml(t.sessionId)}</span></p>
-  ${v.files.length ? `<div class="chips">${v.files.map((f) => `<span class="chip mono">${escapeHtml(f.split("/").slice(-2).join("/"))}</span>`).join("")}</div>` : ""}
-  ${related}
-  <p class="small"><code>node threads.mjs --resume ${escapeHtml(t.id)}</code></p>
-</article>`;
-    })
-    .join("\n");
-  const body = `<div class="grid cards">
-  <div class="card metric"><div class="n">${threads.length}</div><div class="l">fios extraídos</div><div class="small muted">de pendências nos handoffs</div></div>
-  <div class="card metric"><div class="n">${threads.filter((t) => t.related.length).length}</div><div class="l">com possível continuidade</div><div class="small muted">relações inferidas, não fatos</div></div>
-  <div class="card metric"><div class="n">${threads.filter((t) => !t.related.length).length}</div><div class="l">sem retomada detectada</div></div>
-</div>
-<p class="small muted">Fios mais antigos primeiro. “Possível continuidade” é inferência por arquivos/termos em comum; verifique a sessão antes de confiar.</p>
-${rows || '<div class="card">Nenhuma pendência encontrada no ledger.</div>'}`;
-  return htmlPage({
-    title: "Threads — fios abertos",
-    subtitle: "Pendências extraídas dos handoffs e possíveis retomadas",
-    project: ctx.key,
-    active: "threads.html",
-    body,
-  });
 }
 
 function renderThreadsMd(threads, ledger) {

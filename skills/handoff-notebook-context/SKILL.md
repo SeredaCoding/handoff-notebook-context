@@ -10,10 +10,11 @@ work and read at the start of new work. This transfers the relevant context betw
 (what changed, where, why, and what it may affect) far more cheaply than re-reading a full
 conversation transcript.
 
-Version 1.0.1 can also reconstruct the notebook from past OpenCode sessions (`retro`), optionally polish
+The skill can also reconstruct the notebook from past OpenCode sessions (`retro`), optionally polish
 notes and titles with an LLM over redacted extracts (`polish`), clean misleading session titles
-(`title-sessions`), and generate local views/queries from the structured ledger (`timeline`, `graph`,
-`heatmap`, `threads`, `brief`, `digest`, `ask`).
+(`title-sessions`), and generate local views/queries from the structured ledger (`overview`,
+`timeline`, `graph`, `heatmap`, `threads`, `brief`, `digest`, `ask`). HTML views use a fixed light
+theme and link each other through the `Início` landing page (`views/index.html`).
 
 ## Project isolation (mandatory)
 
@@ -66,6 +67,7 @@ node "<skill_dir>/scripts/title-sessions.mjs" propose
 node "<skill_dir>/scripts/title-sessions.mjs" apply --dry-run
 
 # Views and queries
+node "<skill_dir>/scripts/overview.mjs"
 node "<skill_dir>/scripts/timeline.mjs"
 node "<skill_dir>/scripts/graph.mjs" [--around <path-or-text>]
 node "<skill_dir>/scripts/heatmap.mjs" [--by week|month]
@@ -241,17 +243,24 @@ Use when the user asks what happened in a period, which sessions touched an arti
 pending, or wants to browse/query the notebook. Read `ledger.json` + notes; never call an LLM unless
 the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it).
 
+- `overview.mjs` — landing page `views/index.html` linking all views, totals, latest root sessions
+  and quick terminal commands; `--output`, `--json`.
 - `timeline.mjs` — narrative timeline grouped by day (`views/timeline.html`); filters: `--since
   --until --agent --status --area --theme --file --worktree --root-only --session`; `--format
-  md|json`.
-- `graph.mjs` — constellation of sessions ↔ files/specs/skills, parent/fork edges and inferred
-  continuations (`views/graph.html`); use `--around <path-or-text>` for a focused subgraph, or
-  `--format json|mermaid`; default caps at 120 most-touched files (`--all-files` overrides).
+  md|json`. In HTML, subagents are collapsed under the parent with a “Mostrar subagentes” toggle and
+  days are paginated (`Mostrar mais dias`).
+- `graph.mjs` — light-theme interactive constellation of sessions ↔ files/specs/skills, parent/fork
+  edges and inferred continuations (`views/graph.html`); starts with root sessions + files/specs and
+  exposes toggles for subagents/skills, agent filter, search, tooltips, zoom, fit and details panel.
+  Use `--around <path-or-text>` for a focused subgraph, or `--format json|mermaid`; default caps at
+  120 most-touched files (`--all-files` overrides).
 - `heatmap.mjs` — effort by topic/period and rework files touched by 2+ root sessions
-  (`views/heatmap.html`; `--by week|month|day`).
-- `threads.mjs` — pending items extracted from notes, with inferred later sessions; show the HTML
-  board (`views/threads.html`) or run `--resume <thread-id>` to print a pre-flight briefing. Always
-  verify current repo state and run `branchguard.mjs check --json` before editing.
+  (`views/heatmap.html`; `--by week|month|day`); sticky first column, cell tooltips and compact
+  empty periods.
+- `threads.mjs` — pending items extracted from notes, with inferred later sessions; HTML board
+  (`views/threads.html`) has search/filters, collapsible details and pagination; run
+  `--resume <thread-id>` to print a pre-flight briefing. Always verify current repo state and run
+  `branchguard.mjs check --json` before editing.
 - `brief.mjs <path-or-topic>` — dossier of past sessions/decisions/pending/files for an artifact or
   topic before editing.
 - `digest.mjs --week` or `--month YYYY-MM` — retrospective of deliveries, decisions, open threads

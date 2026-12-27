@@ -14,11 +14,12 @@ end of meaningful work and read at the start of the next task, so a new session 
 where, and why without re-reading an entire conversation transcript. It also coordinates per-session
 branch claims so two sessions sharing a working tree never silently edit the wrong branch.
 
-Version 1.0.1 adds a **retroactive notebook**: backfill handoff notes from existing OpenCode sessions into
+The skill adds a **retroactive notebook**: backfill handoff notes from existing OpenCode sessions into
 a local `ledger.json`, rename misleading session titles, optionally polish notes with an LLM using
 redacted extracts only, and explore the result through a **timeline**, a **work constellation graph**,
 an **effort/rework heatmap**, **open threads**, **artifact briefs**, a **period digest**, and an
-offline **ask** command with citations.
+offline **ask** command with citations. HTML views use a **fixed light theme** and include a landing
+page (`views/index.html`) linking every view.
 
 Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, and any agent that reads `SKILL.md`.
 
@@ -177,13 +178,17 @@ All views read `<handoff_dir>/ledger.json` and write self-contained local files 
 
 | Script | What it gives you | Example |
 |---|---|---|
-| `timeline.mjs` | Narrative timeline grouped by day, with filters | `node timeline.mjs --since 2026-12-01` → `views/timeline.html` |
-| `graph.mjs` | Constellation of sessions ↔ files/specs/skills, lineage and inferred continuations | `node graph.mjs --around app/Models/User.php` or `--format mermaid` / `json` |
-| `heatmap.mjs` | Effort by topic/period plus rework files touched by 2+ root sessions | `node heatmap.mjs --by month` |
-| `threads.mjs` | Pending items extracted from handoffs, with inferred later sessions | `node threads.mjs` · `node threads.mjs --resume <thread-id>` |
+| `overview.mjs` | Landing page `views/index.html` linking every view, totals, latest sessions and quick commands | `node overview.mjs` |
+| `timeline.mjs` | Narrative timeline grouped by day, with filters; subagents collapsed under the parent and paginated days | `node timeline.mjs --since 2026-12-01` → `views/timeline.html` |
+| `graph.mjs` | Light-theme interactive constellation of sessions ↔ files/specs/skills; opens with roots + files/specs and toggles for subagents/skills, search, tooltips, zoom and fit | `node graph.mjs --around app/Models/User.php` or `--format mermaid` / `json` |
+| `heatmap.mjs` | Effort by topic/period plus rework files touched by 2+ root sessions; sticky column and cell tooltips | `node heatmap.mjs --by month` |
+| `threads.mjs` | Pending items extracted from handoffs, with inferred later sessions; search/filters and paginated cards | `node threads.mjs` · `node threads.mjs --resume <thread-id>` |
 | `brief.mjs` | Dossier before editing a file/module/topic (“git blame of intent”) | `node brief.mjs src/billing/round.ts` |
 | `digest.mjs` | Weekly/monthly retrospective: deliveries, decisions, open threads, rework | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
 | `ask.mjs` | Offline keyword search over notes + ledger, always citing the source note | `node ask.mjs "billing asaas" --file app/Services` |
+
+All HTML views are self-contained, use a fixed light theme (no dark-mode media query and no CDN),
+and share navigation with the `Início` landing page.
 
 Continuation links, inferred themes and `possiblyResolvedBy` are explicitly marked as **inferred**:
 they are hints backed by shared files/terms, not facts. Verify current git state before acting.
@@ -207,8 +212,8 @@ Or copy `skills/handoff-notebook-context/` into your agent's global skills direc
 | Codex | `~/.codex/skills/handoff-notebook-context/` |
 
 The skill directory must contain `SKILL.md`, `scripts/projkey.mjs`, `scripts/branchguard.mjs`, the
-new scripts (`retro.mjs`, `polish.mjs`, `title-sessions.mjs`, `timeline.mjs`, `graph.mjs`,
-`heatmap.mjs`, `threads.mjs`, `brief.mjs`, `digest.mjs`, `ask.mjs`) and `scripts/lib/`.
+notebook scripts (`retro.mjs`, `polish.mjs`, `title-sessions.mjs`, `overview.mjs`, `timeline.mjs`,
+`graph.mjs`, `heatmap.mjs`, `threads.mjs`, `brief.mjs`, `digest.mjs`, `ask.mjs`) and `scripts/lib/`.
 
 ### Recommended rule in `AGENTS.md`
 
@@ -230,6 +235,7 @@ Copy the command files from `extras/opencode/commands/` into `~/.config/opencode
 - `/resume [topic]` — load relevant handoffs for the current project.
 - `/retro [options]` — backfill the notebook from existing OpenCode sessions.
 - `/timeline`, `/graph`, `/ask`, `/digest` — open or query the notebook views.
+- `/overview` — regenerate the `views/index.html` landing page.
 
 ### Optional OpenCode branch-guard plugin
 
@@ -424,6 +430,7 @@ human-readable summary.
 
 | Script | Main flags | Default output |
 |---|---|---|
+| `overview.mjs` | `--root --output --json` | `views/index.html` |
 | `timeline.mjs` | `--since --until --agent --status --area --theme --file --worktree --root-only --format html\|md\|json --output` | `views/timeline.html` |
 | `graph.mjs` | `--around <path-or-text> --max-files N --all-files --format html\|json\|mermaid --output` | `views/graph.html` |
 | `heatmap.mjs` | `--by week\|month\|day --since --until --format html\|md\|json --output` | `views/heatmap.html` |

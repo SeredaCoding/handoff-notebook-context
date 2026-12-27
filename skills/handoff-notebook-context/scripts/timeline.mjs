@@ -19,7 +19,7 @@ import {
   parseDateBound,
   writeFileAtomic,
 } from "./lib/common.mjs";
-import { htmlPage } from "./lib/html.mjs";
+import { renderTimelineHtml } from "./lib/timelineview.mjs";
 import {
   displayStatus,
   effectiveDecisions,
@@ -75,118 +75,6 @@ function statusClass(status) {
 function statusLabel(status) {
   const map = { done: "concluída", "in progress": "em andamento", blocked: "bloqueada", unknown: "desconhecida" };
   return map[status] || status;
-}
-
-function renderTimelineHtml(ledger, ctx, records) {
-  const options = buildFilterOptions(ledger);
-  const groups = new Map();
-  for (const record of records) {
-    const key = localDateKey(record.created);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(record);
-  }
-  const rootCount = records.filter((r) => !r.parentId).length;
-  const pendingCount = records.reduce((n, r) => n + effectivePending(r).length, 0);
-  const filesCount = new Set(records.flatMap((r) => (r.filesTouched || []).map((f) => f.path))).size;
-  const span = records.length
-    ? `${formatLocal(records[records.length - 1].created).slice(0, 10)} → ${formatLocal(records[0].created).slice(0, 10)}`
-    : "—";
-
-  const cards = [];
-  for (const [day, list] of groups.entries()) {
-    cards.push(`<section class="day-group" data-day="${escapeHtml(day)}">`);
-    cards.push(`<h2 class="day">${escapeHtml(day)} <span class="muted small">· ${list.length} sessão(ões)</span></h2>`);
-    for (const r of list) {
-      const title = noteTitleFor(r);
-      const status = displayStatus(r);
-      const pending = effectivePending(r);
-      const decisions = effectiveDecisions(r);
-      const themes = effectiveThemes(r);
-      const files = (r.filesTouched || []).slice(0, 5);
-      const search = normalizeText(recordText(r));
-      const href = `../${noteLink(r)}`;
-      cards.push(
-        `<article class="session ${r.parentId ? "child" : "root"}" data-search="${escapeHtml(search)}" data-agent="${escapeHtml(
-          r.agent || ""
-        )}" data-status="${escapeHtml(status)}" data-worktree="${escapeHtml(r.worktree || "")}" data-areas="${escapeHtml(
-          (r.areas || []).join(" ")
-        )}">`
-      );
-      cards.push(
-        `<div class="meta"><h3><a href="${href}">${escapeHtml(title)}</a></h3>` +
-          `<span class="badge agent">${escapeHtml(r.agent || "agent ?")}</span>` +
-          `<span class="badge ${statusClass(status)}">${escapeHtml(statusLabel(status))}</span>` +
-          (r.worktree && r.worktree !== "main" ? `<span class="badge">${escapeHtml(r.worktree)}</span>` : "") +
-          (r.parentId ? `<span class="badge">subagente</span>` : "") +
-          `<span class="mono muted">${escapeHtml(r.id)}</span></div>`
-      );
-      cards.push(`<div class="muted small">${escapeHtml(formatLocalWithOffset(r.created))} → ${escapeHtml(formatLocal(r.updated).slice(11))}</div>`);
-      if (r.goal) cards.push(`<p><strong>Pedido:</strong> ${escapeHtml(oneLine(r.goal, 420))}</p>`);
-      if (effectiveSummary(r)) cards.push(`<p>${escapeHtml(oneLine(effectiveSummary(r), 520))}</p>`);
-      if (pending.length) {
-        cards.push(`<div class="small"><strong>Pendências (${pending.length}):</strong><ul>${pending
-          .slice(0, 3)
-          .map((p) => `<li>${escapeHtml(oneLine(p, 180))}</li>`)
-          .join("")}</ul></div>`);
-      } else if (decisions.length) {
-        cards.push(`<div class="small"><strong>Decisões (${decisions.length}):</strong> ${escapeHtml(oneLine(decisions[0], 200))}</div>`);
-      }
-      if (files.length) {
-        cards.push(
-          `<div class="chips">${files
-            .map((f) => `<span class="chip mono" title="${escapeHtml(f.path)}">${escapeHtml(f.path.split("/").slice(-2).join("/"))}</span>`)
-            .join("")}${(r.filesTouched || []).length > files.length ? `<span class="chip">+${r.filesTouched.length - files.length}</span>` : ""}</div>`
-        );
-      }
-      if (themes.length) {
-        cards.push(`<div class="chips">${themes.map((t) => `<span class="badge">${escapeHtml(t)}</span>`).join("")}</div>`);
-      }
-      cards.push("</article>");
-    }
-    cards.push("</section>");
-  }
-
-  const body = `
-<div class="grid cards">
-  <div class="card metric"><div class="n">${records.length}</div><div class="l">sessões</div><div class="small muted">${rootCount} raízes · ${records.length - rootCount} subagentes</div></div>
-  <div class="card metric"><div class="n">${escapeHtml(span)}</div><div class="l">período</div><div class="small muted">${groups.size} dia(s) com atividade</div></div>
-  <div class="card metric"><div class="n">${filesCount}</div><div class="l">arquivos tocados</div></div>
-  <div class="card metric"><div class="n">${pendingCount}</div><div class="l">pendências extraídas</div></div>
-</div>
-<div class="controls">
-  <input id="q" type="search" placeholder="Filtrar por texto, título, arquivo..." style="min-width:260px">
-  <select id="agent"><option value="">Todos os agentes</option>${options.agents.map((a) => `<option>${escapeHtml(a)}</option>`).join("")}</select>
-  <select id="status"><option value="">Todos os status</option>${options.statuses.map((s) => `<option>${escapeHtml(statusLabel(s))}</option>`).join("")}</select>
-  <span id="count" class="muted small"></span>
-</div>
-${cards.join("\n")}
-${records.length === 0 ? '<div class="card">Nenhuma sessão encontrada com esses filtros.</div>' : ""}
-`;
-  const script = `
-(() => {
-  const q = document.getElementById('q'); const ag = document.getElementById('agent'); const st = document.getElementById('status'); const count = document.getElementById('count');
-  const sessions = [...document.querySelectorAll('.session')]; const groups = [...document.querySelectorAll('.day-group')];
-  const statusMap = { 'concluída':'done','em andamento':'in progress','bloqueada':'blocked','desconhecida':'unknown' };
-  function apply() {
-    const term = (q.value || '').trim().toLowerCase(); const a = ag.value; const s = statusMap[st.value] || '';
-    let visible = 0;
-    for (const el of sessions) {
-      const ok = (!term || el.dataset.search.includes(term)) && (!a || el.dataset.agent === a) && (!s || el.dataset.status === s);
-      el.classList.toggle('hidden', !ok); if (ok) visible++;
-    }
-    for (const g of groups) g.classList.toggle('hidden', !g.querySelector('.session:not(.hidden)'));
-    count.textContent = visible + ' de ' + sessions.length + ' sessões visíveis';
-  }
-  q.addEventListener('input', apply); ag.addEventListener('change', apply); st.addEventListener('change', apply); apply();
-})();`;
-  return htmlPage({
-    title: "Timeline — caderno de sessões",
-    subtitle: "Linha do tempo narrativa das sessões do OpenCode",
-    project: ctx.key,
-    active: "timeline.html",
-    body,
-    script,
-  });
 }
 
 function renderTimelineMarkdown(records) {

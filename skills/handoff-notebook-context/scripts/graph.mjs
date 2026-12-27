@@ -7,7 +7,7 @@
 
 import path from "node:path";
 import { escapeHtml, fail, oneLine, parseArgs, writeFileAtomic } from "./lib/common.mjs";
-import { htmlPage } from "./lib/html.mjs";
+import { renderGraphHtml } from "./lib/graphview.mjs";
 import {
   displayStatus,
   effectivePending,
@@ -150,138 +150,6 @@ export function buildGraph(ledger, { around, maxFiles = 120, allFiles = false } 
     nodes: [...nodes.values()],
     edges,
   };
-}
-
-function renderGraphHtml(graph, ctx) {
-  const data = JSON.stringify(graph).replace(/</g, "\\u003c");
-  const body = `
-<div class="grid cards">
-  <div class="card metric"><div class="n">${graph.nodes.filter((n) => n.type === "session").length}</div><div class="l">sessões</div></div>
-  <div class="card metric"><div class="n">${graph.nodes.filter((n) => n.type === "file").length}</div><div class="l">arquivos/specs${graph.truncatedFiles ? ` (top de ${graph.totalFiles})` : ""}</div></div>
-  <div class="card metric"><div class="n">${graph.edges.length}</div><div class="l">conexões</div></div>
-  <div class="card metric"><div class="n">${graph.focused ? "foco" : "completo"}</div><div class="l">${graph.around ? escapeHtml(oneLine(graph.around, 48)) : "todos os registros"}</div></div>
-</div>
-<div class="controls">
-  <input id="q" type="search" placeholder="Buscar nó (sessão, arquivo, tema)..." style="min-width:280px">
-  <button id="reset">Limpar seleção</button>
-  <span class="muted small">Clique num nó para ver conexões · arraste para mover · roda do mouse para zoom</span>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start">
-  <div class="card" style="padding:0;overflow:hidden"><canvas id="cv" height="680" style="width:100%;height:680px;display:block"></canvas></div>
-  <aside class="card" id="side"><h3>Detalhes</h3><p class="muted small">Selecione um nó no grafo ou busque acima.</p><div id="results"></div></aside>
-</div>
-<div class="card" style="margin-top:16px">
-  <h3>Legenda</h3>
-  <p class="small"><span class="badge" style="color:#0f766e">sessão raiz</span> <span class="badge" style="color:#0ea5e9">subagente</span> <span class="badge" style="color:#1d4ed8">arquivo</span> <span class="badge" style="color:#6d28d9">spec/doc</span> <span class="badge" style="color:#b45309">skill</span> · linha tracejada = continuação inferida</p>
-  ${graph.truncatedFiles ? `<p class="small muted">Mostrando os ${graph.nodes.filter((n) => n.type === "file").length} arquivos mais tocados de ${graph.totalFiles}. Use --all-files para incluir todos.</p>` : ""}
-</div>`;
-  const script = `
-(() => {
-  const G = ${data};
-  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const canvas = document.getElementById('cv'); const ctx = canvas.getContext('2d');
-  const side = document.getElementById('side'); const results = document.getElementById('results');
-  const color = { root:'#0f766e', subagent:'#0ea5e9', file:'#1d4ed8', spec:'#6d28d9', skill:'#b45309' };
-  const nodes = G.nodes.map((n, i) => ({ ...n, x: 0, y: 0, vx: 0, vy: 0, r: n.type === 'session' ? (n.kind === 'root' ? 7 : 5) : n.type === 'file' ? 4 + Math.min(5, Math.sqrt(n.sessions || 1)) : 6, idx: i }));
-  const byId = new Map(nodes.map(n => [n.id, n]));
-  const adj = new Map(nodes.map(n => [n.id, []]));
-  const edges = G.edges.map((e, i) => ({ ...e, si: nodes.findIndex(n => n.id === e.source), ti: nodes.findIndex(n => n.id === e.target), i })).filter(e => e.si >= 0 && e.ti >= 0);
-  for (const e of edges) { adj.get(e.source).push({ node: e.target, type: e.type, weight: e.weight }); adj.get(e.target).push({ node: e.source, type: e.type, weight: e.weight }); }
-  const W = () => canvas.clientWidth || 900, H = 680;
-  function dpr() { const d = window.devicePixelRatio || 1; canvas.width = W() * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
-  dpr(); window.addEventListener('resize', () => { dpr(); draw(); });
-  const cx = W()/2, cy = H()/2;
-  nodes.forEach((n, i) => { const a = (i / nodes.length) * Math.PI * 2; const rad = 120 + (i % 7) * 34; n.x = cx + Math.cos(a) * rad; n.y = cy + Math.sin(a) * rad; });
-  // Simple force layout (repulsion + springs + gravity), computed once.
-  const iterations = nodes.length > 220 ? 90 : 180;
-  for (let it = 0; it < iterations; it++) {
-    const k = 0.035 * (1 - it / iterations * 0.5);
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i];
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; let d2 = dx*dx + dy*dy;
-        if (d2 > 90000 || d2 === 0) { if (d2 === 0) { dx = 0.5; dy = 0.5; d2 = 0.5; } else continue; }
-        const f = 900 / d2; const d = Math.sqrt(d2); const fx = (dx / d) * f, fy = (dy / d) * f;
-        a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
-      }
-      a.vx += (cx - a.x) * 0.004; a.vy += (cy - a.y) * 0.004;
-    }
-    for (const e of edges) {
-      const a = nodes[e.si], b = nodes[e.ti]; const dx = b.x - a.x, dy = b.y - a.y; const d = Math.sqrt(dx*dx + dy*dy) || 1;
-      const ideal = e.type === 'touched' ? 70 : e.type === 'used' ? 95 : 105;
-      const f = (d - ideal) * k * 0.08; const fx = (dx / d) * f, fy = (dy / d) * f;
-      a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
-    }
-    for (const n of nodes) { n.vx *= 0.82; n.vy *= 0.82; n.x += n.vx; n.y += n.vy; }
-  }
-  let view = { x: 0, y: 0, k: 1 }, selected = null, hover = null, query = '';
-  function edgeColor(t) { if (t === 'maybe_continuation') return dark ? 'rgba(245,158,11,0.75)' : 'rgba(180,83,9,0.7)'; if (t === 'parent' || t === 'subagent') return dark ? 'rgba(148,163,184,0.35)' : 'rgba(100,116,139,0.3)'; if (t === 'fork') return dark ? 'rgba(196,181,253,0.6)' : 'rgba(109,40,217,0.5)'; return dark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.18)'; }
-  function draw() {
-    ctx.clearRect(0, 0, W(), H); ctx.save(); ctx.translate(view.x, view.y); ctx.scale(view.k, view.k);
-    const q = query.trim().toLowerCase();
-    for (const e of edges) {
-      const a = nodes[e.si], b = nodes[e.ti]; const hot = selected && (e.source === selected.id || e.target === selected.id);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = edgeColor(e.type); ctx.lineWidth = hot ? 2.2 : Math.min(3, 0.6 + Math.log2(1 + (e.weight || 1)) * 0.5); ctx.setLineDash(e.type === 'maybe_continuation' ? [5, 4] : []); ctx.stroke(); ctx.setLineDash([]);
-    }
-    for (const n of nodes) {
-      const match = !q || n.search.includes(q); const isSel = selected && selected.id === n.id; const isHover = hover && hover.id === n.id;
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.r * (isSel ? 1.35 : isHover ? 1.15 : 1), 0, Math.PI * 2);
-      ctx.fillStyle = color[n.kind] || '#64748b'; ctx.globalAlpha = match ? 1 : 0.18; ctx.fill(); ctx.globalAlpha = 1;
-      if (isSel) { ctx.strokeStyle = dark ? '#fff' : '#111'; ctx.lineWidth = 2; ctx.stroke(); }
-      if (n.type !== 'session' || graph.nodes.filter(x => x.type === 'session').length <= 80 || isSel || isHover || (q && match)) {
-        ctx.fillStyle = dark ? 'rgba(232,230,223,0.85)' : 'rgba(30,35,40,0.82)'; ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
-        const label = n.type === 'file' ? n.label.split('/').slice(-2).join('/') : n.label;
-        ctx.fillText(String(label).slice(0, 46), n.x + n.r + 3, n.y + 3);
-      }
-    }
-    ctx.restore();
-  }
-  function toWorld(ev) { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - view.x) / view.k, y: (ev.clientY - r.top - view.y) / view.k }; }
-  function hit(ev) { const p = toWorld(ev); let best = null, bd = 14 * 14 / (view.k * view.k); for (const n of nodes) { const dx = n.x - p.x, dy = n.y - p.y, d2 = dx*dx + dy*dy; if (d2 < bd) { bd = d2; best = n; } } return best; }
-  function showSide() {
-    if (!selected) { side.innerHTML = '<h3>Detalhes</h3><p class="muted small">Selecione um nó no grafo ou busque acima.</p>'; return; }
-    const n = selected; const lines = [];
-    lines.push('<h3>' + escapeHtml(n.label) + '</h3>');
-    lines.push('<p class="small muted">' + escapeHtml(n.type + (n.kind ? ' · ' + n.kind : '')) + (n.agent ? ' · ' + escapeHtml(n.agent) : '') + (n.worktree ? ' · ' + escapeHtml(n.worktree) : '') + '</p>');
-    if (n.type === 'session') {
-      lines.push('<p class="small"><span class="badge">' + escapeHtml(n.status) + '</span> ' + n.files + ' arquivo(s) · ' + n.pending + ' pendência(s)</p>');
-      if (n.note) lines.push('<p><a href="../' + escapeHtml(n.note) + '">Abrir nota →</a></p>');
-      if (n.themes && n.themes.length) lines.push('<div class="chips">' + n.themes.map(t => '<span class="chip">' + escapeHtml(t) + '</span>').join('') + '</div>');
-    }
-    const neighbors = adj.get(n.id) || [];
-    lines.push('<p class="small"><strong>Conexões (' + neighbors.length + ')</strong></p><ul class="small" style="margin:4px 0 0 16px;padding:0">');
-    for (const nb of neighbors.slice(0, 30)) { const target = byId.get(nb.node); if (!target) continue; lines.push('<li><a href="#" data-select="' + escapeHtml(target.id) + '">' + escapeHtml(oneLine(target.label, 48)) + '</a> <span class="muted">' + escapeHtml(nb.type) + '</span></li>'); }
-    lines.push('</ul>'); side.innerHTML = lines.join('');
-    side.querySelectorAll('[data-select]').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); select(byId.get(a.dataset.select)); }));
-  }
-  function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-  function select(n) { selected = n || null; showSide(); draw(); }
-  canvas.addEventListener('click', (ev) => select(hit(ev)));
-  canvas.addEventListener('mousemove', (ev) => { const h = hit(ev); if (h !== hover) { hover = h; canvas.style.cursor = h ? 'pointer' : 'default'; draw(); } });
-  let drag = null;
-  canvas.addEventListener('mousedown', (ev) => { const n = hit(ev); if (n) { drag = { node: n, sx: ev.clientX, sy: ev.clientY, nx: n.x, ny: n.y }; ev.preventDefault(); } else { drag = { pan: true, sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y }; } });
-  window.addEventListener('mousemove', (ev) => { if (!drag) return; if (drag.node) { drag.node.x = drag.nx + (ev.clientX - drag.sx) / view.k; drag.node.y = drag.ny + (ev.clientY - drag.sy) / view.k; } else { view.x = drag.vx + (ev.clientX - drag.sx); view.y = drag.vy + (ev.clientY - drag.sy); } draw(); });
-  window.addEventListener('mouseup', () => { drag = null; });
-  canvas.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = canvas.getBoundingClientRect(); const mx = ev.clientX - r.left, my = ev.clientY - r.top; const old = view.k; const nk = Math.min(4, Math.max(0.3, old * (ev.deltaY < 0 ? 1.1 : 0.9))); view.x = mx - (mx - view.x) * (nk / old); view.y = my - (my - view.y) * (nk / old); view.k = nk; draw(); }, { passive: false });
-  const qInput = document.getElementById('q');
-  qInput.addEventListener('input', () => {
-    query = qInput.value || ''; const term = query.trim().toLowerCase();
-    const matches = term ? nodes.filter(n => n.search.includes(term)).slice(0, 12) : [];
-    results.innerHTML = !term ? '' : '<p class="small muted">' + matches.length + ' resultado(s)</p>' + matches.map(n => '<p class="small"><a href="#" data-q="' + escapeHtml(n.id) + '">' + escapeHtml(oneLine(n.label, 46)) + '</a></p>').join('');
-    results.querySelectorAll('[data-q]').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); select(byId.get(a.dataset.q)); }));
-    draw();
-  });
-  document.getElementById('reset').addEventListener('click', () => { qInput.value = ''; query = ''; results.innerHTML = ''; select(null); });
-  draw();
-})();`;
-  return htmlPage({
-    title: "Graph — constelação do trabalho",
-    subtitle: "Sessões, arquivos, specs, skills, linhagem e continuações inferidas",
-    project: ctx.key,
-    active: "graph.html",
-    body,
-    script,
-  }).replace("</style>", `.card canvas{min-height:680px}</style>`);
 }
 
 function renderMermaid(graph) {

@@ -217,6 +217,10 @@ const timelineHtml = fs.readFileSync(path.join(dir, "views", "timeline-test.html
 assert.match(timelineHtml, /Timeline/);
 assert.match(timelineHtml, /Ajustes gerais/);
 assert.match(timelineHtml, /Revisar testes de fatura/);
+assert.match(timelineHtml, /color-scheme: light/);
+assert.ok(!timelineHtml.includes("prefers-color-scheme: dark"), "views must stay light-only");
+assert.match(timelineHtml, /data-children/);
+assert.match(timelineHtml, /Mostrar subagentes/);
 const timelineJson = JSON.parse(runOk("timeline.mjs", ["--root", repo, "--format", "json"], { env }));
 assert.equal(timelineJson.count, 4);
 
@@ -230,7 +234,14 @@ const graphFocus = JSON.parse(runOk("graph.mjs", ["--root", repo, "--around", "a
 assert.ok(graphFocus.focused);
 assert.ok(graphFocus.nodes.filter((n) => n.type === "session").length >= 2);
 runOk("graph.mjs", ["--root", repo, "--output", path.join(dir, "views", "graph-test.html")], { env });
-assert.match(fs.readFileSync(path.join(dir, "views", "graph-test.html"), "utf8"), /const G = /);
+const graphHtml = fs.readFileSync(path.join(dir, "views", "graph-test.html"), "utf8");
+assert.match(graphHtml, /const G = /);
+assert.match(graphHtml, /cy = H \/ 2/);
+assert.ok(!graphHtml.includes("H()"), "graph script must not call H as a function");
+assert.match(graphHtml, /data-filter="subagent"/);
+assert.match(graphHtml, /Limpar filtros/);
+assert.match(graphHtml, /Resultados da busca|renderSearchResults/);
+assert.ok(!graphHtml.includes("prefers-color-scheme: dark"), "graph must stay light-only");
 assert.match(runOk("graph.mjs", ["--root", repo, "--format", "mermaid", "--around", "fatura"], { env }), /flowchart LR/);
 
 // 8. Heatmap.
@@ -276,8 +287,25 @@ const digestMd = runOk("digest.mjs", ["--root", repo, "--since", "2026-01-01", "
 assert.match(digestMd, /Retrospectiva/);
 assert.match(digestMd, /Fios ainda abertos/);
 runOk("digest.mjs", ["--root", repo, "--since", "2026-01-01", "--until", "2026-01-31", "--format", "html", "--output", path.join(dir, "views", "digest-test.html")], { env });
+const digestHtml = fs.readFileSync(path.join(dir, "views", "digest-test.html"), "utf8");
+assert.match(digestHtml, /theme-row/);
+assert.ok(!digestHtml.includes("prefers-color-scheme: dark"));
 
-// 13. Pure redaction check (defense in depth).
+// 13. Overview landing page.
+const overview = JSON.parse(runOk("overview.mjs", ["--root", repo, "--json"], { env }));
+assert.equal(overview.sessions, 4);
+assert.ok(fs.existsSync(overview.output));
+const indexHtml = fs.readFileSync(overview.output, "utf8");
+assert.match(indexHtml, /Início/);
+assert.match(indexHtml, /timeline\.html/);
+assert.match(indexHtml, /graph\.html/);
+assert.match(indexHtml, /heatmap\.html/);
+assert.match(indexHtml, /threads\.html/);
+assert.match(indexHtml, /digest\.html/);
+assert.match(indexHtml, /color-scheme: light/);
+assert.ok(!indexHtml.includes("prefers-color-scheme: dark"));
+
+// 14. Pure redaction check (defense in depth).
 const common = await import(new URL("../skills/handoff-notebook-context/scripts/lib/common.mjs", import.meta.url).href);
 const redacted = common.redactSecrets(`token: ${secretKey}\nemail: a@b.co\nCPF 123.456.789-01`, []);
 assert.ok(!redacted.includes(secretKey));
