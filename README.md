@@ -14,6 +14,12 @@ end of meaningful work and read at the start of the next task, so a new session 
 where, and why without re-reading an entire conversation transcript. It also coordinates per-session
 branch claims so two sessions sharing a working tree never silently edit the wrong branch.
 
+Version 1.0.1 adds a **retroactive notebook**: backfill handoff notes from existing OpenCode sessions into
+a local `ledger.json`, rename misleading session titles, optionally polish notes with an LLM using
+redacted extracts only, and explore the result through a **timeline**, a **work constellation graph**,
+an **effort/rework heatmap**, **open threads**, **artifact briefs**, a **period digest**, and an
+offline **ask** command with citations.
+
 Works with **OpenCode**, **Claude Code**, **Codex**, **Cursor**, and any agent that reads `SKILL.md`.
 
 ```sh
@@ -29,6 +35,8 @@ Listed on [skills.sh](https://skills.sh/seredacoding/handoff-notebook-context) �
 - [Features](#features)
 - [Quick start](#quick-start)
   - [Quick demo](#quick-demo)
+  - [Retroactive notebook](#retroactive-notebook)
+  - [Notebook views and queries](#notebook-views-and-queries)
 - [Installation](#installation)
   - [Skill](#skill)
   - [Recommended rule in `AGENTS.md`](#recommended-rule-in-agentsmd)
@@ -79,6 +87,15 @@ that usually lives only in the conversation and disappears when the session ends
   agent that reads skills. Optional OpenCode V2 commands and a hard-lock plugin are included.
 - **Hard-lock option** — the OpenCode plugin intercepts write/edit/patch tools and branch-changing
   git commands, turning conflicts into explicit permission prompts and notifying affected sessions.
+- **Retroactive backfill** — `retro.mjs` reads OpenCode sessions (read-only) and generates one
+  handoff note per session plus a structured `ledger.json`, with idempotent re-runs, secret redaction,
+  subagent/fork lineage and optional LLM polish over redacted extracts.
+- **Session title cleanup** — `title-sessions.mjs` evaluates every session, separates deficient titles
+  (missing, placeholder, cryptic, duplicate, typo) from optional polish, writes a review plan, and
+  applies approved renames reversibly.
+- **Notebook views** — `timeline.mjs`, `graph.mjs`, `heatmap.mjs`, `threads.mjs`, `brief.mjs`,
+  `digest.mjs` and `ask.mjs` turn the ledger into self-contained local HTML, Markdown, Mermaid, JSON
+  and terminal reports.
 
 ## Quick start
 
@@ -120,6 +137,57 @@ Session B (same worktree, different task):
 See [`skills/handoff-notebook-context/SKILL.md`](skills/handoff-notebook-context/SKILL.md) for the full Resume and
 Save workflows, the handoff template, and the mandatory branch-guard procedure.
 
+### Retroactive notebook
+
+Run from the project directory, with the OpenCode CLI available on `PATH` (or set `OPENCODE_BIN`):
+
+```sh
+SCRIPTS="<skill_dir>/scripts"
+
+# 1. Dry run: see what would be imported (no writes). Root sessions only by default;
+#    --all also imports subagent sessions as their own notes.
+node "$SCRIPTS/retro.mjs" --all --json
+
+# 2. Apply: writes retro/*.md, ledger.json, ARCHIVE.md and INDEX.md in the project store.
+node "$SCRIPTS/retro.mjs" --all --apply
+
+# 3. Optional: polish summaries, decisions, pending items and title suggestions with an LLM.
+#    Only redacted extracts (goal, highlights, files, checks) are sent, never the full transcript.
+node "$SCRIPTS/polish.mjs" --llm-model <providerID/modelID> --apply
+
+# 4. Propose clearer titles, review rename-plan.md, then apply only the necessary group.
+node "$SCRIPTS/title-sessions.mjs" propose
+node "$SCRIPTS/title-sessions.mjs" apply --dry-run
+node "$SCRIPTS/title-sessions.mjs" apply
+```
+
+`retro.mjs` never copies raw transcripts or secrets into the notebook: it extracts structured facts,
+redacts key/token/password/email/CPF/CNPJ patterns, and uses relative paths. Re-running it skips
+unchanged sessions (`--force` re-extracts). `--source json --input <file-or-dir>` lets tests and
+offline pipelines consume OpenCode exports directly.
+
+`title-sessions.mjs` groups every evaluated session into **rename** (clearly deficient title),
+**suggested** (optional polish) and **keep**. Default `apply` changes only the **rename** group; use
+`--group rename,suggested` or `--ids <id,...>` to include others. Every change is appended to
+`title-changes.jsonl`, and notes are renamed to match the new title.
+
+### Notebook views and queries
+
+All views read `<handoff_dir>/ledger.json` and write self-contained local files (no CDN, no upload):
+
+| Script | What it gives you | Example |
+|---|---|---|
+| `timeline.mjs` | Narrative timeline grouped by day, with filters | `node timeline.mjs --since 2026-12-01` → `views/timeline.html` |
+| `graph.mjs` | Constellation of sessions ↔ files/specs/skills, lineage and inferred continuations | `node graph.mjs --around app/Models/User.php` or `--format mermaid` / `json` |
+| `heatmap.mjs` | Effort by topic/period plus rework files touched by 2+ root sessions | `node heatmap.mjs --by month` |
+| `threads.mjs` | Pending items extracted from handoffs, with inferred later sessions | `node threads.mjs` · `node threads.mjs --resume <thread-id>` |
+| `brief.mjs` | Dossier before editing a file/module/topic (“git blame of intent”) | `node brief.mjs src/billing/round.ts` |
+| `digest.mjs` | Weekly/monthly retrospective: deliveries, decisions, open threads, rework | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
+| `ask.mjs` | Offline keyword search over notes + ledger, always citing the source note | `node ask.mjs "billing asaas" --file app/Services` |
+
+Continuation links, inferred themes and `possiblyResolvedBy` are explicitly marked as **inferred**:
+they are hints backed by shared files/terms, not facts. Verify current git state before acting.
+
 ## Installation
 
 ### Skill
@@ -138,7 +206,9 @@ Or copy `skills/handoff-notebook-context/` into your agent's global skills direc
 | Claude Code | `~/.claude/skills/handoff-notebook-context/` |
 | Codex | `~/.codex/skills/handoff-notebook-context/` |
 
-The skill directory must contain `SKILL.md`, `scripts/projkey.mjs`, and `scripts/branchguard.mjs`.
+The skill directory must contain `SKILL.md`, `scripts/projkey.mjs`, `scripts/branchguard.mjs`, the
+new scripts (`retro.mjs`, `polish.mjs`, `title-sessions.mjs`, `timeline.mjs`, `graph.mjs`,
+`heatmap.mjs`, `threads.mjs`, `brief.mjs`, `digest.mjs`, `ask.mjs`) and `scripts/lib/`.
 
 ### Recommended rule in `AGENTS.md`
 
@@ -158,6 +228,8 @@ Copy the command files from `extras/opencode/commands/` into `~/.config/opencode
 
 - `/handoff [focus or title]` — save or update a handoff for the current project.
 - `/resume [topic]` — load relevant handoffs for the current project.
+- `/retro [options]` — backfill the notebook from existing OpenCode sessions.
+- `/timeline`, `/graph`, `/ask`, `/digest` — open or query the notebook views.
 
 ### Optional OpenCode branch-guard plugin
 
@@ -219,10 +291,17 @@ Storage defaults to `~/.local/share/opencode/handoffs/<project-key>/` and can be
 <project-key>/
 ├── project.txt              # project identity + known path aliases
 ├── INDEX.md                 # up to 8 most recent handoffs
-├── ARCHIVE.md               # optional: full list of handoffs, newest first
+├── ARCHIVE.md               # full list of handoffs, newest first (created by retro)
 ├── claims/                  # one branch claim JSON per session
 │   └── <session>-<hash>.json
-└── YYYY-MM-DD-HHMM-slug.md  # individual handoff notes
+├── YYYY-MM-DD-HHMM-slug.md  # individual manual handoff notes
+├── retro/                   # retroactive notes, one per imported session
+│   └── YYYY-MM-DD-HHMM-slug-<shortid>.md
+├── ledger.json              # structured index: facts, files, themes, LLM data, relations
+├── title-proposals.json     # generated rename plan (data)
+├── rename-plan.md           # generated rename plan (review table)
+├── title-changes.jsonl      # reversible log of applied title changes
+└── views/                   # self-contained HTML: timeline, graph, heatmap, threads, digest
 ```
 
 Handoffs are plain Markdown and stay local by default; they are not meant to be committed to your
@@ -317,6 +396,42 @@ All scripts are zero-dependency ES modules run with Node.js 18+.
 Every command supports `--json` for structured output; without it, commands print a short
 human-readable summary.
 
+### `retro.mjs`
+
+| Command | Description |
+|---|---|
+| `node retro.mjs [--root <dir>] [--apply]` | Dry-run by default. Reads OpenCode sessions via the local CLI/API and writes notes + ledger when `--apply` is given. |
+| `--all` / `--since` / `--until` / `--session <id>` | Include subagent sessions (`--all`), filter by creation date window, or target specific sessions. |
+| `--limit N` / `--force` / `--json` | Cap processed sessions, re-extract unchanged sessions, machine-readable summary. |
+| `--source json --input <file-or-dir>` | Offline mode consuming OpenCode session export JSON files (used by tests). |
+
+### `polish.mjs`
+
+| Command | Description |
+|---|---|
+| `node polish.mjs --llm-model <providerID/modelID> --apply` | Generates pt-BR title suggestion, goal, summary, decisions, pending and themes from redacted extracts; writes `llm` data into the ledger and re-renders notes. |
+| `--root-only` / `--session` / `--since` / `--until` / `--limit` | Scope which sessions are polished; already polished sessions are skipped unless `--force`. |
+| `--concurrency N` (default 3) | Parallel one-shot requests to OpenCode's `/api/experimental/generate/text`. |
+
+### `title-sessions.mjs`
+
+| Command | Description |
+|---|---|
+| `propose [--root <dir>] [--json]` | Evaluates all sessions and writes `title-proposals.json` + `rename-plan.md` (`rename`, `suggested`, `keep`). |
+| `apply [--dry-run] [--group rename\|suggested\|rename,suggested] [--ids id1,id2] [--limit N]` | Renames through `PATCH /api/session/{id}`; default changes only the necessary `rename` group and logs reversible changes. |
+
+### Notebook view scripts
+
+| Script | Main flags | Default output |
+|---|---|---|
+| `timeline.mjs` | `--since --until --agent --status --area --theme --file --worktree --root-only --format html\|md\|json --output` | `views/timeline.html` |
+| `graph.mjs` | `--around <path-or-text> --max-files N --all-files --format html\|json\|mermaid --output` | `views/graph.html` |
+| `heatmap.mjs` | `--by week\|month\|day --since --until --format html\|md\|json --output` | `views/heatmap.html` |
+| `threads.mjs` | `--all --limit N --format terminal\|md\|html\|json` or `--resume <thread-id>` | terminal / `views/threads.html` |
+| `brief.mjs` | `<path-or-topic> --limit N --format terminal\|md\|json --llm-model` | stdout |
+| `digest.mjs` | `--week` · `--month YYYY-MM` · `--since --until --format md\|html\|json --llm-model` | stdout / `views/digest.html` |
+| `ask.mjs` | `<query>` + same filters as timeline, `--limit N --format terminal\|md\|json` | stdout with citations |
+
 ## Configuration
 
 ### Environment variables
@@ -327,6 +442,7 @@ human-readable summary.
 | `OPENCODE_SESSION_ID` | `branchguard.mjs` | — | Session id used when `--session` is omitted |
 | `BRANCHGUARD_TTL_MINUTES` | `branchguard.mjs` | `1440` (24h) | Default claim expiry; overridden by `--ttl-minutes` |
 | `HANDOFF_BRANCHGUARD_SCRIPT` | plugin | first existing candidate | Explicit path to `branchguard.mjs` |
+| `OPENCODE_BIN` | `retro`, `polish`, `title-sessions` | auto-detected | Explicit path to the `opencode` executable when it is not on `PATH` |
 
 The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT`, the plugin's own
 `scripts/` directory, then the global skill directories under `~/.agents/skills`, `~/.config/opencode/skills`,
@@ -337,7 +453,9 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 | Component | Requirement |
 |---|---|
 | Skill (`SKILL.md` + scripts) | Any agent that reads agent skills (OpenCode, Claude Code, Codex, Cursor, and others); Node.js 18+; `git` optional (non-git directories fall back to the canonical path) |
-| `/handoff` and `/resume` commands | OpenCode |
+| `retro.mjs`, `polish.mjs`, `title-sessions.mjs` | OpenCode V2 CLI/API available locally (`opencode` on `PATH` or `OPENCODE_BIN`); reads session exports and uses `PATCH /api/session/{id}` only on explicit `apply` |
+| Notebook views (`timeline`, `graph`, `heatmap`, `threads`, `brief`, `digest`, `ask`) | Node.js 18+ only; read `ledger.json` and notes locally |
+| `/handoff`, `/resume`, `/retro`, `/timeline`, `/graph`, `/ask`, `/digest` commands | OpenCode |
 | `handoff-branchguard` plugin | OpenCode V2 (plain JavaScript, no build step); Node.js 18+ or Bun runtime |
 | Operating systems | Windows, macOS, Linux |
 
@@ -355,6 +473,14 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
   before trusting a note.
 - **Minimal claim data** — branch claims contain only session id, task title, branch, worktree
   path, and timestamps.
+- **Retro redaction** — `retro.mjs` and `polish.mjs` redact private keys, API/SMTP/bearer tokens,
+  labelled secrets, e-mails, CPF and CNPJ before writing notes or building LLM prompts. Retro notes
+  store structured extracts, never raw transcripts; only paths relative to the project are kept.
+- **LLM opt-in** — nothing is sent anywhere unless you pass `--llm-model` to `polish.mjs`,
+  `brief.mjs` or `digest.mjs`. LLM calls use your configured OpenCode provider; the prompt marks
+  transcript extracts as untrusted data. Outputs are suggestions and may contain errors.
+- **Rename reversibility** — title changes are logged in `title-changes.jsonl` with previous and new
+  titles; note files are renamed only inside the project's local handoff folder.
 
 ## Limitations
 
@@ -367,6 +493,13 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 - Handoffs are snapshots. Code, commits, and repository state are always authoritative.
 - No cross-project lookup by default; reading another project's handoffs requires an explicit user
   request.
+- Retro notes are reconstructed snapshots from transcripts: branch/commit/working-tree state is
+  marked `not captured (retroactive)` unless present in the text, and only `edit`/`write`-style tool
+  calls contribute to the touched-files list (shell-driven changes may be missing).
+- Inferred continuations, themes and `possiblyResolvedBy` are heuristics based on shared files and
+  terms; always verify the source session and current repository state.
+- LLM-polished summaries, titles and digests depend on the configured model and can be wrong or
+  incomplete; `ledger.json` keeps deterministic fields alongside the LLM fields.
 
 ## Troubleshooting
 
@@ -378,6 +511,10 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 | Claim expired or branch changed manually | Run `branchguard.mjs check --json`; then `claim` or `set-branch` for the intended branch. |
 | `session id required` error | Pass `--session <id>` or set `OPENCODE_SESSION_ID`. |
 | No handoffs found for a project | Run `projkey.mjs get --json` to confirm the resolved key and folder; save a handoff first. |
+| `opencode CLI not found` on Windows | Ensure the npm `opencode` package is installed globally or set `OPENCODE_BIN` to `.../@opencode/cli/bin/opencode.exe`. |
+| `polish` fails with `No model specified` | Pass `--llm-model providerID/modelID` (for example `opencode-go/deepseek-v4.1-flash`). |
+| `retro` says 0 matched | Run from the project directory or pass `--root <dir>`; check `opencode session list` sees the project's sessions. |
+| Graph omits files | Default caps at the 120 most-touched files; use `--all-files` or `--around <path>`. |
 
 ## Contributing
 

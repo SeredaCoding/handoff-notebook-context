@@ -23,8 +23,26 @@ jobs:
         run: |
           node --check skills/handoff-notebook-context/scripts/projkey.mjs
           node --check skills/handoff-notebook-context/scripts/branchguard.mjs
+          node --check skills/handoff-notebook-context/scripts/retro.mjs
+          node --check skills/handoff-notebook-context/scripts/polish.mjs
+          node --check skills/handoff-notebook-context/scripts/title-sessions.mjs
+          node --check skills/handoff-notebook-context/scripts/timeline.mjs
+          node --check skills/handoff-notebook-context/scripts/graph.mjs
+          node --check skills/handoff-notebook-context/scripts/heatmap.mjs
+          node --check skills/handoff-notebook-context/scripts/threads.mjs
+          node --check skills/handoff-notebook-context/scripts/brief.mjs
+          node --check skills/handoff-notebook-context/scripts/digest.mjs
+          node --check skills/handoff-notebook-context/scripts/ask.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/common.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/opencode.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/extract.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/ledger.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/insights.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/titles.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/html.mjs
           node --check extras/opencode/plugins/handoff-branchguard/index.js
       - name: Run tests
         run: |
           node tests/branchguard.test.mjs
           node tests/plugin.test.mjs
+          node tests/retro.test.mjs
