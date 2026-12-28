@@ -3,6 +3,7 @@
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Cobertura do hub em ingles simples e acoes locais (v1.2.0) | Antes: asserts em portugues e 9 paginas | Depois: 10 paginas em ingles simples, displayNames, ajuda, chips, acoes e API do servidor local
 // @data 28-12-2026 13:44 | Tipo: melhoria | Motivo: Cobertura do hub interativo artesanal (v1.3.0) | Antes: 10 paginas e APIs update/archive | Depois: 11 paginas com project.html, triagem, pin/rename, History compacto, Search com teclado e servidor com /api/topic e /api/project
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Atualizar versao esperada para v1.3.1 | Antes: asserts em 1.3.0 | Depois: asserts em 1.3.1
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Cobrir timeline clara e enriquecimento OpenCode DB (v1.4.0) | Antes: asserts em 1.3.1 e labels W22 | Depois: asserts em 1.4.0, meses/semanas legiveis e fixture SQLite read-only com fallback
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -13,10 +14,14 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
 import { createHubServer } from "../skills/handoff-notebook-context/scripts/lib/hubserver.mjs";
 import { archiveProject, setProjectSettings, setTopicState, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
+
+// Keep the main fixture hermetic: never read the machine's real OpenCode DB here.
+process.env.HANDOFF_OPENCODE_DB = "off";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPTS = path.resolve(HERE, "../skills/handoff-notebook-context/scripts");
@@ -242,8 +247,10 @@ for (const page of PAGES) {
 ok("all 11 hub pages are plain-English, self-contained and free of absolute temp paths");
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
-assert.equal(ledger.version, 4);
-assert.equal(ledger.appVersion, "1.3.1");
+assert.equal(ledger.version, 5);
+assert.equal(ledger.appVersion, "1.4.0");
+assert.equal(ledger.opencode.available, false);
+assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
 assert.equal(ledger.config.displayNames[fx.alpha.key], "Alpha Project");
 assert.equal(ledger.projectNames[fx.alpha.key], "Alpha Project");
@@ -324,7 +331,16 @@ ok("project.html gives a hub-native English project view for every project");
 
 const timelineHtml = read(path.join(store, "views", "timeline.html"));
 assert.ok(timelineHtml.includes("<svg"));
+assert.ok(timelineHtml.includes("Work over time by project"));
+assert.ok(timelineHtml.includes("Work by month and project"));
 assert.ok(timelineHtml.includes("Work by week and project"));
+assert.ok(timelineHtml.includes("Each bar is one calendar month"));
+assert.ok(timelineHtml.includes("Dec 2026"));
+assert.ok(timelineHtml.includes("timeline.html?month="));
+assert.ok(timelineHtml.includes("granularity=week"));
+assert.ok(!/>W\d\d<\/text>/.test(timelineHtml), "timeline does not show bare W22 labels");
+assert.ok(timelineHtml.includes("tlGranularity"));
+assert.ok(timelineHtml.includes("tlMonth"));
 assert.ok(timelineHtml.includes("tlProject"));
 assert.ok(timelineHtml.includes("tlWeek"));
 assert.ok(timelineHtml.includes("tlKind"));
@@ -344,7 +360,7 @@ assert.ok(!timelineHtml.includes("C:\\Users\\Test"), "timeline scrubs local abso
 assert.ok(timelineHtml.includes("…/file.js"));
 assert.ok(!timelineHtml.includes("Atividade semanal por projeto"));
 assert.ok(!timelineHtml.includes("Subagente"));
-ok("History uses compact client rendering with type/status/subtask/month/density controls");
+ok("History uses compact client rendering, readable month/week charts and date-range controls");
 
 const searchHtml = read(path.join(store, "views", "search.html"));
 assert.ok(searchHtml.includes('id="search-index"'));
@@ -442,6 +458,7 @@ assert.ok(healthHtml.includes("Needs a page update"));
 assert.ok(healthHtml.includes("Backup copies"));
 assert.ok(healthHtml.includes("healthStatus"));
 assert.ok(healthHtml.includes("healthChips"));
+assert.ok(healthHtml.includes("OpenCode database: not used"));
 assert.ok(!healthHtml.includes("views ausentes"));
 ok("Health groups issues, supports per-project update and collapsible technical details");
 
@@ -472,6 +489,8 @@ assert.ok(helpHtml.includes("displayNames"));
 assert.ok(helpHtml.includes("node hub.mjs serve"));
 assert.ok(helpHtml.includes("Ctrl/Cmd + K"));
 assert.ok(helpHtml.includes("Quick Look"));
+assert.ok(helpHtml.includes("OpenCode activity"));
+assert.ok(helpHtml.includes("read-only mode"));
 ok("Help page has guide, glossary, FAQ, shortcuts and privacy in plain English");
 
 // --- Incremental build ---
@@ -514,7 +533,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "1.3.1");
+assert.equal(status.hubVersion, "1.4.0");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -723,6 +742,152 @@ assert.deepEqual(storeDirs, ["ghost-1234"]);
 const ghostConfig = JSON.parse(read(path.join(ghostStore, "hub-config.json")));
 assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {}, pinned: [], topicStates: {} });
 ok("update skips unavailable project roots gracefully and honors --output");
+
+// --- OpenCode SQLite enrichment (fixture, read-only) ---
+{
+  let DatabaseSync = null;
+  try {
+    const req = createRequire(import.meta.url);
+    const original = process.emitWarning;
+    process.emitWarning = function (warning, ...args) {
+      if (String((warning && warning.message) || warning || "").includes("SQLite is an experimental feature")) return;
+      return original.call(process, warning, ...args);
+    };
+    try {
+      DatabaseSync = req("node:sqlite").DatabaseSync;
+    } finally {
+      process.emitWarning = original;
+    }
+  } catch {}
+  if (!DatabaseSync) {
+    passed++;
+    console.log("ok - OpenCode DB enrichment skipped (node:sqlite unavailable)");
+  } else {
+    const ocBase = fs.mkdtempSync(path.join(os.tmpdir(), "hub-opencode-"));
+    const ocStore = path.join(ocBase, "handoffs");
+    fs.mkdirSync(path.join(ocStore, "views"), { recursive: true });
+    const ocProj = makeProject(ocBase, ocStore, "omega", {
+      created: NOW - 1 * DAY,
+      sessionStatus: "done",
+      files: ["src/app.js"],
+    });
+    const dbPath = path.join(ocBase, "opencode.db");
+    const db = new DatabaseSync(dbPath);
+    db.exec(`
+      CREATE TABLE project (id TEXT PRIMARY KEY, worktree TEXT NOT NULL);
+      CREATE TABLE session_v2 (
+        id TEXT PRIMARY KEY, project_id TEXT, directory TEXT, parent_id TEXT, fork_session_id TEXT,
+        cost REAL, tokens_input INTEGER, tokens_output INTEGER, tokens_reasoning INTEGER,
+        tokens_cache_read INTEGER, tokens_cache_write INTEGER, summary_files INTEGER,
+        summary_additions INTEGER, summary_deletions INTEGER, agent TEXT, model TEXT,
+        time_created INTEGER, time_updated INTEGER, time_archived INTEGER, time_suspended INTEGER
+      );
+      CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, type TEXT, seq INTEGER, time_created INTEGER, time_updated INTEGER, data TEXT);
+      CREATE TABLE session_part (message_id TEXT, session_id TEXT, ordinal INTEGER, type TEXT, call_id TEXT, time_created INTEGER, time_updated INTEGER, data TEXT, PRIMARY KEY(message_id, ordinal));
+      CREATE TABLE todo (session_id TEXT, content TEXT, status TEXT, priority TEXT, position INTEGER, time_created INTEGER, time_updated INTEGER, PRIMARY KEY(session_id, position));
+    `);
+    const outsideRoot = path.join(ocBase, "outside-project");
+    fs.mkdirSync(outsideRoot, { recursive: true });
+    const model = JSON.stringify({ id: "test-model", providerID: "local" });
+    db.prepare("INSERT INTO project (id, worktree) VALUES (?, ?)").run("proj_omega", ocProj.root);
+    db.prepare("INSERT INTO project (id, worktree) VALUES (?, ?)").run("proj_outside", outsideRoot);
+    db.prepare(
+      `INSERT INTO session_v2 (id, project_id, directory, parent_id, fork_session_id, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, summary_files, summary_additions, summary_deletions, agent, model, time_created, time_updated, time_archived, time_suspended)
+       VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`
+    ).run("ses_omega", "proj_omega", ocProj.root, 1.25, 1000, 500, 100, 200, 50, 2, 30, 5, "build", model, NOW - 3600000, NOW - 60000);
+    db.prepare(
+      `INSERT INTO session_v2 (id, project_id, directory, parent_id, fork_session_id, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, summary_files, summary_additions, summary_deletions, agent, model, time_created, time_updated, time_archived, time_suspended)
+       VALUES (?, ?, ?, NULL, NULL, 99, 9, 9, 9, 9, 9, 9, 9, 9, 'x', 'x', ?, ?, NULL, NULL)`
+    ).run("ses_outside", "proj_outside", outsideRoot, NOW - 3600000, NOW - 60000);
+    const msg = db.prepare("INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    ["user", "assistant", "assistant", "compaction", "agent-switched"].forEach((type, idx) => msg.run(`msg_${idx}`, "ses_omega", type, idx, NOW - 3000000 + idx, NOW - 3000000 + idx, "{}"));
+    const part = db.prepare("INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    part.run("msg_1", "ses_omega", 0, "tool", "c1", NOW - 2000000, NOW - 1900000, JSON.stringify({ type: "tool", name: "edit", state: { status: "completed", input: { path: path.join(ocProj.root, "src", "app.js") } }, time: { created: NOW - 2000000, completed: NOW - 1900000 } }));
+    part.run("msg_1", "ses_omega", 1, "tool", "c2", NOW - 1800000, NOW - 1700000, JSON.stringify({ type: "tool", name: "shell", state: { status: "error", input: { command: "echo fail" } }, time: { created: NOW - 1800000, completed: NOW - 1700000 } }));
+    part.run("msg_1", "ses_omega", 2, "tool", "c3", NOW - 1600000, NOW - 1500000, JSON.stringify({ type: "tool", name: "shell", state: { status: "completed", input: { command: "echo ok" } }, time: { created: NOW - 1600000, completed: NOW - 1500000 } }));
+    part.run("msg_1", "ses_omega", 3, "text", null, NOW - 1400000, NOW - 1400000, JSON.stringify({ type: "text", text: "not a tool" }));
+    const todo = db.prepare("INSERT INTO todo (session_id, content, status, priority, position, time_created, time_updated) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    todo.run("ses_omega", "Done item", "completed", "medium", 0, NOW - 3600000, NOW - 3000000);
+    todo.run("ses_omega", "Fix C:\\Users\\Test\\secret\\thing", "pending", "high", 1, NOW - 3600000, NOW - 2000000);
+    todo.run("ses_omega", "Ship it", "in_progress", "medium", 2, NOW - 3600000, NOW - 1000000);
+    db.close();
+
+    try {
+      process.env.HANDOFF_OPENCODE_DB = dbPath;
+      const ocBuild = runHub(["build", "--store", ocStore, "--now", String(NOW), "--force", "--json"]);
+      assert.equal(ocBuild.totals.projects, 1);
+      const ocLedger = JSON.parse(read(path.join(ocStore, "global-ledger.json")));
+      assert.equal(ocLedger.opencode.available, true);
+      assert.equal(ocLedger.opencode.source, "opencode.db");
+      assert.equal(ocLedger.opencode.projects[ocProj.key].sessions, 1);
+      assert.equal(ocLedger.opencode.totals.projects, 1);
+      assert.equal(ocLedger.opencode.totals.sessions, 1);
+      assert.ok(!JSON.stringify(ocLedger).includes(ocBase), "ledger does not embed temp or DB paths");
+      const ocProject = ocLedger.opencode.projects[ocProj.key];
+      assert.equal(ocProject.tools.total, 3);
+      assert.equal(ocProject.tools.errors, 1);
+      assert.equal(ocProject.tools.top[0].name, "shell");
+      assert.equal(ocProject.tools.top[0].count, 2);
+      assert.equal(ocProject.files[0].path, "src/app.js");
+      assert.equal(ocProject.todos.total, 3);
+      assert.equal(ocProject.todos.done, 1);
+      assert.equal(ocProject.todos.open, 2);
+      assert.ok(ocProject.todos.items.some((item) => item.text.includes("Fix …/thing")));
+      assert.ok(!ocProject.todos.items.some((item) => item.text.includes("C:\\Users\\Test")));
+      assert.equal(ocProject.cost, 1.25);
+      assert.equal(ocProject.tokens.total, 1600);
+      assert.equal(ocProject.messages.compaction, 1);
+      assert.equal(ocProject.messages.agentSwitched, 1);
+
+      const ocProjectHtml = read(path.join(ocStore, "views", "project.html"));
+      assert.ok(ocProjectHtml.includes("How the work happened"));
+      assert.ok(ocProjectHtml.includes("Most used tools"));
+      assert.ok(ocProjectHtml.includes("Real checklists from work sessions"));
+      assert.ok(ocProjectHtml.includes("1/3"));
+      assert.ok(ocProjectHtml.includes("Fix …/thing"));
+      assert.ok(ocProjectHtml.includes("local/test-model"));
+      assert.ok(!ocProjectHtml.includes("C:\\Users\\Test"));
+      assert.ok(!ocProjectHtml.includes(ocBase));
+      const ocTimelineHtml = read(path.join(ocStore, "views", "timeline.html"));
+      assert.ok(ocTimelineHtml.includes("3 tool calls"));
+      assert.ok(ocTimelineHtml.includes("1 failed"));
+      assert.ok(ocTimelineHtml.includes("1 compaction"));
+      const ocDigestHtml = read(path.join(ocStore, "views", "digest.html"));
+      assert.ok(ocDigestHtml.includes("OpenCode sessions"));
+      assert.ok(ocDigestHtml.includes("OpenCode tracked 1 execution session"));
+      assert.ok(ocDigestHtml.includes("OpenCode activity by project"));
+      const ocHealthHtml = read(path.join(ocStore, "views", "health.html"));
+      assert.ok(ocHealthHtml.includes("OpenCode activity"));
+      assert.ok(ocHealthHtml.includes("3 tool call(s)"));
+      assert.ok(ocHealthHtml.includes("OpenCode database: available"));
+
+      const ocCached = runHub(["build", "--store", ocStore, "--now", String(NOW), "--json"]);
+      assert.equal(ocCached.changed, false);
+      assert.equal(ocCached.skipped, true);
+
+      const db2 = new DatabaseSync(dbPath);
+      db2.prepare("INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
+        "msg_1",
+        "ses_omega",
+        4,
+        "tool",
+        "c4",
+        NOW - 1000000,
+        NOW - 900000,
+        JSON.stringify({ type: "tool", name: "read", state: { status: "completed", input: { path: "README.md" } }, time: { created: NOW - 1000000, completed: NOW - 900000 } })
+      );
+      db2.close();
+      const ocChanged = runHub(["build", "--store", ocStore, "--now", String(NOW), "--json"]);
+      assert.equal(ocChanged.changed, true);
+      const ocLedger2 = JSON.parse(read(path.join(ocStore, "global-ledger.json")));
+      assert.equal(ocLedger2.opencode.projects[ocProj.key].tools.total, 4);
+    } finally {
+      process.env.HANDOFF_OPENCODE_DB = "off";
+      fs.rmSync(ocBase, { recursive: true, force: true });
+    }
+    ok("OpenCode SQLite enrichment is read-only, cached, path-safe and feeds Project, History, Period Summary and Health");
+  }
+}
 
 fs.rmSync(fx.base, { recursive: true, force: true });
 console.log(`\n${passed} checks passed`);

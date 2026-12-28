@@ -5,6 +5,7 @@
 // @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Quick Peek sem duplicar JSON em decisoes | Antes: data-peek repetia o texto de cada decisao | Depois: data-peek-kind le o proprio cartao no cliente
 // @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Correcao visual apos screenshots reais (v1.3.1) | Antes: titulos serifados, overflow mobile e cartoes pesados | Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Ajuste fino mobile e tipografia apos novas capturas | Antes: grid de projetos estourava 390px e texto de triagem pesado | Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) | Antes: sem estilos para alternar graficos e sem formatadores compactos | Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -230,6 +231,20 @@ a.badge { transition: border-color .14s ease, color .14s ease, background .14s e
 .density-toggle { display: inline-flex; gap: 4px; }
 .timeline-controls .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 .timeline-controls .check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.chart-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.chart-head h2 { margin: 0; }
+.chart-head .field { display: flex; align-items: center; gap: 6px; margin: 0; }
+.chart-head .field label { margin: 0; font-size: 12px; white-space: nowrap; }
+.tl-chart[hidden] { display: none; }
+.tl-chart .chart { overflow-x: auto; }
+.tl-chart .chart svg { display: block; }
+@media (max-width: 720px) {
+  .tl-chart .chart svg { min-width: 920px; }
+}
+.work-facts { display: grid; gap: 10px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+@media (max-width: 800px) { .work-facts { grid-template-columns: 1fr; } }
+.checklist-items { margin: 6px 0 0; padding: 0; list-style: none; }
+.checklist-items li { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
 mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1px; }
 .recent-searches { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: -6px 0 12px; }
 .recent-searches button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 3px 9px; cursor: pointer; font-size: 12px; color: var(--ink-soft); }
@@ -791,6 +806,46 @@ export function formatBytes(n) {
   if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
   if (value >= 1024) return `${Math.round(value / 1024)} KB`;
   return `${value} B`;
+}
+
+export function compactNumber(n) {
+  const value = Number(n) || 0;
+  const abs = Math.abs(value);
+  if (abs >= 1e9) return `${(value / 1e9).toFixed(1).replace(/\.0$/, "")}B`;
+  if (abs >= 1e6) return `${(value / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+  if (abs >= 1e4) return `${(value / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(Math.round(value));
+}
+
+export function formatTokens(n) {
+  const value = Number(n) || 0;
+  if (!value) return "0";
+  return compactNumber(value);
+}
+
+export function formatCost(n) {
+  const value = Number(n) || 0;
+  if (value <= 0) return "$0.00";
+  if (value < 0.01) return "<$0.01";
+  return `$${value.toFixed(2)}`;
+}
+
+export function formatDurationShort(ms) {
+  const value = Number(ms) || 0;
+  if (value <= 0) return "—";
+  const sec = Math.round(value / 1000);
+  if (sec < 60) return `${sec}s`;
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min} min`;
+  const hours = value / 3600000;
+  if (hours < 48) return `${hours.toFixed(hours < 10 ? 1 : 0)} h`;
+  return `${(hours / 24).toFixed(1)} d`;
+}
+
+export function openCodeForProject(gl, key) {
+  if (!gl || !gl.opencode || !gl.opencode.available) return null;
+  const project = gl.opencode.projects && gl.opencode.projects[key];
+  return project && project.sessions > 0 ? project : null;
 }
 
 export function ago(ms, now = Date.now()) {

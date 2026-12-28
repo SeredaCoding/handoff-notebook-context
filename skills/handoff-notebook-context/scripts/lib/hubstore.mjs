@@ -6,6 +6,7 @@
 // @data 28-12-2026 13:44 | Tipo: correcao | Motivo: Evitar links para views antigas em portugues | Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads | Depois: links para project.html e timeline do hub
 // @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) | Antes: Agent com UUID inteiro na interface | Depois: Agent <8 hex> e limite de 38 caracteres
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) | Antes: texto longo da decisao em negrito como titulo | Depois: titulo da nota em destaque e decisao como resumo
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) | Antes: hub limitado ao ledger exportado | Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -34,8 +35,14 @@ import {
 } from "./ledger.mjs";
 import { noteTitleFor } from "./extract.mjs";
 import { buildCanonicalThreads, normalizeText } from "./insights.mjs";
+import {
+  openCodeDbStamp,
+  readOpenCodeEnrichment,
+  resolveOpenCodeDbPath,
+  unavailableOpenCodeEnrichment,
+} from "./opencode-db.mjs";
 
-export const HUB_DATA_VERSION = 4;
+export const HUB_DATA_VERSION = 5;
 export const HUB_PAGE_FILES = [
   "index.html",
   "project.html",
@@ -811,7 +818,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
   const config = loadHubConfig(store);
   const keys = listProjectDirs(store);
   const prev = cache && cache.dataVersion === HUB_DATA_VERSION && cache.projects ? cache : { dataVersion: HUB_DATA_VERSION, projects: {} };
-  const nextCache = { dataVersion: HUB_DATA_VERSION, projects: {} };
+  const nextCache = { dataVersion: HUB_DATA_VERSION, projects: {}, opencode: null };
   const rescanned = [];
   const reused = [];
   const scanned = [];
@@ -830,6 +837,24 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     nextCache.projects[key] = { fingerprint, data };
     scanned.push(data);
   }
+
+  const opencodeDbPath = resolveOpenCodeDbPath();
+  const opencodeStamp = openCodeDbStamp(opencodeDbPath);
+  const rootEntries = storeRootsForHub(store);
+  const opencodeCacheKey = opencodeStamp
+    ? sha256(JSON.stringify({ stamp: opencodeStamp, roots: sha256(JSON.stringify(rootEntries.map((entry) => [entry.key, entry.roots]))) }))
+    : "unavailable";
+  let opencodeData;
+  if (!opencodeDbPath) {
+    opencodeData = unavailableOpenCodeEnrichment("OpenCode database enrichment is disabled", now);
+  } else if (!opencodeStamp) {
+    opencodeData = unavailableOpenCodeEnrichment("OpenCode database was not found", now);
+  } else if (!force && cache && cache.opencode && cache.opencode.key === opencodeCacheKey && cache.opencode.data) {
+    opencodeData = cache.opencode.data;
+  } else {
+    opencodeData = readOpenCodeEnrichment({ dbPath: opencodeDbPath, projects: rootEntries, now });
+  }
+  nextCache.opencode = { key: opencodeCacheKey, data: opencodeData };
 
   const projects = scanned.map((data) => ({
     key: data.key,
@@ -1104,6 +1129,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
       config,
       day,
       projects: keys.map((key) => [key, nextCache.projects[key].fingerprint]),
+      opencode: opencodeCacheKey,
     })
   );
 
@@ -1130,6 +1156,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     relations,
     health,
     archive,
+    opencode: opencodeData,
   };
 
   return { globalLedger, cache: nextCache, rescanned, reused, inputsHash };

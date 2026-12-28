@@ -5,16 +5,37 @@
 // @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Evitar HTML gigante em Decisions | Antes: data-peek com JSON completo por decisao (3.1MB) | Depois: data-peek-kind le o proprio cartao no cliente
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Melhorar leitura visual de Connections e Period Summary (v1.3.1) | Antes: grafo minúsculo/espalhado e select de periodo cortado | Depois: elipse larga com 12 nos e select de 370px
 
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Period Summary com custo, tokens, tools e checklists reais do OpenCode (v1.4.0) | Antes: resumo so com ledger e notas | Depois: destaque e detalhes agregados por periodo a partir do opencode.db
+
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
-import { localDateKey, localIsoWeek, localMonthKey } from "../common.mjs";
+import { localIsoWeek, localMonthKey } from "../common.mjs";
 import { rangeForPeriod } from "../insights.mjs";
+
+const PERIOD_MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PERIOD_MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function periodDateRange(since, until) {
+  const s = new Date(Number(since));
+  const e = new Date(Number(until));
+  const sy = s.getFullYear();
+  const ey = e.getFullYear();
+  if (sy === ey) return `${PERIOD_MONTH_SHORT[s.getMonth()]} ${s.getDate()} – ${PERIOD_MONTH_SHORT[e.getMonth()]} ${e.getDate()}, ${sy}`;
+  return `${PERIOD_MONTH_SHORT[s.getMonth()]} ${s.getDate()}, ${sy} – ${PERIOD_MONTH_SHORT[e.getMonth()]} ${e.getDate()}, ${ey}`;
+}
+
+function periodMonthLabel(key) {
+  const [year, month] = String(key).split("-").map(Number);
+  return `${PERIOD_MONTH_FULL[Math.min(12, Math.max(1, month || 1)) - 1]} ${year || ""}`.trim();
+}
 import {
   badge,
   categoryLabel,
   DAY_MS,
   esc,
   fmt,
+  formatCost,
+  formatTokens,
   helpTip,
   hubPage,
   kindBadge,
@@ -391,6 +412,29 @@ function buildDigestSection(gl, entry, now, previous = null) {
   const pending = gl.pending.filter((p) => inRange(p.date, since, until));
   const roots = sessions.filter((s) => !s.parentId).length;
   const subagents = sessions.length - roots;
+  const openCodeSessions = gl.opencode && gl.opencode.available && Array.isArray(gl.opencode.sessions)
+    ? gl.opencode.sessions.filter((s) => inRange(s.createdAt, since, until))
+    : [];
+  const tracked = { sessions: openCodeSessions.length, toolCalls: 0, toolErrors: 0, cost: 0, tokens: 0, todosDone: 0, compactions: 0, switches: 0 };
+  const trackedByProject = new Map();
+  for (const s of openCodeSessions) {
+    tracked.toolCalls += Number(s.toolCalls) || 0;
+    tracked.toolErrors += Number(s.toolErrors) || 0;
+    tracked.cost += Number(s.cost) || 0;
+    tracked.tokens += Number(s.tokensTotal) || 0;
+    tracked.todosDone += Number(s.todoDone) || 0;
+    tracked.compactions += Number(s.compactions) || 0;
+    tracked.switches += (Number(s.agentSwitched) || 0) + (Number(s.modelSwitched) || 0);
+    if (!trackedByProject.has(s.project)) trackedByProject.set(s.project, { key: s.project, sessions: 0, toolCalls: 0, toolErrors: 0, cost: 0, tokens: 0, todosDone: 0 });
+    const row = trackedByProject.get(s.project);
+    row.sessions++;
+    row.toolCalls += Number(s.toolCalls) || 0;
+    row.toolErrors += Number(s.toolErrors) || 0;
+    row.cost += Number(s.cost) || 0;
+    row.tokens += Number(s.tokensTotal) || 0;
+    row.todosDone += Number(s.todoDone) || 0;
+  }
+  const trackedProjects = [...trackedByProject.values()].sort((a, b) => b.toolCalls - a.toolCalls || b.tokens - a.tokens || a.key.localeCompare(b.key));
 
   const byProject = new Map();
   const ensure = (k) => {
@@ -484,6 +528,13 @@ function buildDigestSection(gl, entry, now, previous = null) {
   const highlights = [];
   if (topProject) highlights.push(`${nameFor(gl, topProject.key)} had the most activity (${topProject.sessions} work session(s), ${topProject.manuals} handoff note(s)).`);
   highlights.push(`${decisions.length} decision(s) recorded and ${pending.length} open item(s) still waiting.`);
+  if (tracked.sessions) {
+    const failed = tracked.toolErrors ? ` (${tracked.toolErrors} failed)` : "";
+    const parts = [`${tracked.toolCalls} tool call(s)${failed}`, `${formatTokens(tracked.tokens)} tokens`];
+    if (tracked.cost > 0) parts.push(`${formatCost(tracked.cost)} recorded cost`);
+    if (tracked.todosDone > 0) parts.push(`${tracked.todosDone} checklist item(s) done`);
+    highlights.push(`OpenCode tracked ${tracked.sessions} execution session(s): ${parts.join(", ")}.`);
+  }
   if (previous && prevDelta != null) {
     const word = prevDelta > 0 ? `+${prevDelta}` : String(prevDelta);
     const noteWord = prevNoteDelta > 0 ? `+${prevNoteDelta}` : String(prevNoteDelta);
@@ -491,10 +542,16 @@ function buildDigestSection(gl, entry, now, previous = null) {
   } else {
     highlights.push(`No previous ${entry.gran} to compare yet.`);
   }
+  const trackedList = capList(
+    trackedProjects,
+    (r) => `<li><a class="badge" href="${projectPageHref(r.key)}">${esc(nameFor(gl, r.key))}</a> ${r.sessions} tracked session(s) · ${r.toolCalls} tool call(s)${r.toolErrors ? ` (${r.toolErrors} failed)` : ""} · ${formatTokens(r.tokens)} tokens${r.cost > 0 ? ` · ${formatCost(r.cost)} recorded cost` : ""}${r.todosDone ? ` · ${r.todosDone} checklist item(s) done` : ""}</li>`,
+    20
+  );
   const summaryText = [
     `Summary - ${entry.label}`,
     ...highlights.map((h) => `- ${h}`),
     `Completed work: ${deliveries.length} · Decisions: ${decisions.length} · Open items: ${pending.length} · Files revisited: ${rework.length}`,
+    ...(tracked.sessions ? [`OpenCode tracked: ${tracked.sessions} session(s) · ${tracked.toolCalls} tool call(s) · ${formatTokens(tracked.tokens)} tokens${tracked.cost > 0 ? ` · ${formatCost(tracked.cost)}` : ""}`] : []),
   ].join("\n");
 
   return `
@@ -506,6 +563,7 @@ function buildDigestSection(gl, entry, now, previous = null) {
   <div class="card metric"><div class="n">${decisions.length}</div><div class="l">decisions</div><div class="small muted">${pending.length} open item(s)</div></div>
   <div class="card metric"><div class="n">${rework.length}</div><div class="l">files worked on more than once</div></div>
   <div class="card metric"><div class="n">${projectRows.length}</div><div class="l">active projects in period</div></div>
+  ${tracked.sessions ? `<div class="card metric"><div class="n">${tracked.sessions}</div><div class="l">OpenCode sessions</div><div class="small muted">${tracked.toolCalls} tool calls · ${formatTokens(tracked.tokens)} tokens</div></div>` : ""}
 </div>
 <div class="callout" style="margin-top:12px">
   <ul class="plain-list highlights">${highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
@@ -518,6 +576,7 @@ ${projectTable}
   <div class="chart-panel"><h3>Decisions</h3>${decisionList}</div>
   <div class="chart-panel"><h3>Open items</h3>${pendingList}</div>
   <div class="chart-panel"><h3>Files revisited (worked on more than once)</h3>${reworkList}</div>
+  ${tracked.sessions ? `<div class="chart-panel"><h3>OpenCode activity by project</h3>${trackedList}</div>` : ""}
 </div></details>`;
 }
 
@@ -546,12 +605,12 @@ function renderDigestPage(gl, { now = gl.now || Date.now() } = {}) {
   for (const key of [...weekKeys].sort().reverse().slice(0, 8)) {
     const r = rangeForPeriod(key, "week");
     if (!r) continue;
-    entries.push({ key, gran: "week", label: `Week ${key} (${localDateKey(r.since)} - ${localDateKey(r.until)})`, since: r.since, until: r.until });
+    entries.push({ key, gran: "week", label: `Week of ${periodDateRange(r.since, r.until)}`, since: r.since, until: r.until });
   }
   for (const key of [...monthKeys].sort().reverse().slice(0, 12)) {
     const r = rangeForPeriod(key, "month");
     if (!r) continue;
-    entries.push({ key, gran: "month", label: `Month ${key}`, since: r.since, until: r.until });
+    entries.push({ key, gran: "month", label: periodMonthLabel(key), since: r.since, until: r.until });
   }
   if (!entries.length) entries.push({ key: "all", gran: "all", label: "All time", since: 0, until: now });
   const withActivity = entries.find((entry) => periodHasActivity(gl, entry));

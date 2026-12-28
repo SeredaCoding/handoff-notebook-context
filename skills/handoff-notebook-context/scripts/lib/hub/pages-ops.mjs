@@ -7,13 +7,18 @@
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: Health sem grupos/update individual e Archive sem Undo/mobile | Depois: grupos e update por projeto, confirmacao com nome/Undo, tabela em cartoes no mobile
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Compactar Health e Archive apos screenshots (v1.3.1) | Antes: cartoes de Health altos e Archive com 9 colunas/acoes apertadas | Depois: cartoes compactos e tabela com 7 colunas legiveis
 
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Health mostra atividade agregada do OpenCode DB (v1.4.0) | Antes: Health apenas validava notebooks | Depois: secao OpenCode activity com tools, erros, tokens, custo e checklists, com fallback visivel
+
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
 import {
   badge,
+  compactNumber,
   DAY_MS,
   esc,
   formatBytes,
+  formatCost,
+  formatTokens,
   helpTip,
   hubPage,
   levelBadge,
@@ -247,6 +252,36 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
     })
     .join("\n");
 
+  const oc = gl.opencode || null;
+  const ocAvailable = Boolean(oc && oc.available);
+  const ocTotals = ocAvailable && oc.totals ? oc.totals : null;
+  const ocToolRows = ocAvailable && Array.isArray(oc.tools)
+    ? oc.tools
+        .slice(0, 8)
+        .map((tool) => `<tr><td class="mono">${esc(tool.name)}</td><td class="num">${tool.count}</td><td class="num">${tool.errors || 0}</td></tr>`)
+        .join("")
+    : "";
+  const ocSummaryBits = ocTotals
+    ? [
+        `${compactNumber(ocTotals.sessions)} tracked session(s) across ${ocTotals.projects} project(s)`,
+        `${compactNumber(ocTotals.tools.total)} tool call(s)${ocTotals.tools.errors ? ` (${ocTotals.tools.errors} failed)` : ""}`,
+        `${formatTokens(ocTotals.tokens.total)} tokens`,
+        ...(ocTotals.cost > 0 ? [`${formatCost(ocTotals.cost)} recorded cost`] : []),
+        ...(ocTotals.todos.total > 0 ? [`${ocTotals.todos.done}/${ocTotals.todos.total} checklist item(s) done`] : []),
+      ]
+    : [];
+  const ocSection = ocAvailable && ocTotals && ocTotals.sessions
+    ? `<section class="section-card" style="margin-bottom:12px" data-opencode-summary>
+  <div class="hub-section-head" style="margin-top:0"><h3>OpenCode activity</h3><span class="small muted">Read-only local summary · no conversation content</span></div>
+  <p class="small muted" style="margin-top:0">${ocSummaryBits.join(" · ")}.</p>
+  <div class="chips">${(oc.tools || []).slice(0, 6).map((tool) => `<span class="chip" title="${esc(`${tool.count} call(s)${tool.errors ? `, ${tool.errors} failed` : ""}`)}">${esc(tool.name)} · ${compactNumber(tool.count)}${tool.errors ? ` · ${tool.errors} failed` : ""}</span>`).join("")}</div>
+  <details class="tech-details"><summary>Show tool and activity details</summary><div>
+    ${ocToolRows ? `<div class="table-wrap"><table><thead><tr><th>Tool</th><th class="num">Calls</th><th class="num">Failed</th></tr></thead><tbody>${ocToolRows}</tbody></table></div>` : '<p class="small muted">No tool calls recorded yet.</p>'}
+    <p class="small muted">Messages tracked: ${compactNumber(ocTotals.messages.total)} (${compactNumber(ocTotals.messages.user)} user, ${compactNumber(ocTotals.messages.assistant)} assistant, ${ocTotals.messages.compaction} compaction(s), ${ocTotals.messages.agentSwitched + ocTotals.messages.modelSwitched} agent/model switch(es)). Forks: ${ocTotals.forks} · subtask sessions: ${ocTotals.subagents} · archived: ${ocTotals.archived}. Code churn summary: +${compactNumber(ocTotals.churn.additions)}/-${compactNumber(ocTotals.churn.deletions)} across ${ocTotals.churn.files} file(s).</p>
+  </div></details>
+</section>`
+    : "";
+
   const backupRows = (health.backups || [])
     .map(
       (b) => `<tr>
@@ -273,6 +308,8 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
   <div class="card metric"><div class="n">${formatBytes(summary.totalBytes ?? 0)}</div><div class="l">total notebook size</div></div>
   <div class="card metric"><div class="n">${(health.backups || []).length}</div><div class="l">backup copies found</div><div class="small muted">${formatBytes(summary.backups ?? 0)}</div></div>
 </div>
+
+${ocSection}
 
 <div class="hub-section-head"><h2>Health</h2><span class="small muted">Check each project notebook below</span></div>
 <form class="toolbar hub-toolbar" id="healthToolbar" action="health.html" method="get">
@@ -307,6 +344,7 @@ ${
 <details class="tech-details"><summary>Technical details</summary><div>
   <p class="small muted">Hub data version <span class="mono">${esc(gl.version ?? "?")}</span> · app <span class="mono">${esc(gl.appVersion || "?")}</span> · generated <span class="mono">${esc(nowStamp(now))}</span></p>
   <p class="small muted">Projects: ${(gl.projects || []).length} · work sessions: ${(gl.sessions || []).length} · handoff notes: ${(gl.manualNotes || []).length} · open topics: ${(gl.threads || []).length}</p>
+  <p class="small muted">OpenCode database: ${ocAvailable ? `available (${esc(oc.source || "opencode.db")})` : `not used (${esc((oc && oc.reason) || "unavailable")})`}.</p>
   <pre>node hub.mjs update\nnode hub.mjs health</pre>
 </div></details>`;
 

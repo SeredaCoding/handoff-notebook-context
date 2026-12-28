@@ -103,9 +103,12 @@ that usually lives only in the conversation and disappears when the session ends
   History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive, Help),
   with an editorial Home, Simple/Advanced mode, readable project names, Quick Peek panels, a
   keyboard command palette (`Ctrl/Cmd+K` or `/`), topic triage (Snooze/Done/Restore), pin/rename,
-  compact client-rendered History, highlighted keyboard Search, explorable Connections, visual
-  Period Summary, grouped Health with per-project update, Archive with Undo, one-click actions via
-  the local `serve` command and incremental updates.
+  readable month/week History charts (consecutive periods and full dates), highlighted keyboard
+  Search, explorable Connections, visual Period Summary, grouped Health with per-project update,
+  Archive with Undo, one-click actions via the local `serve` command and incremental updates.
+  When available, it also reads the local OpenCode SQLite database in read-only mode for compact
+  project/period summaries (tracked sessions, tool calls, tokens, cost and real checklists) and
+  falls back cleanly to the saved notes when SQLite support or the database is unavailable.
 
 ## Quick start
 
@@ -195,7 +198,7 @@ All views read `<handoff_dir>/ledger.json` and write self-contained local files 
 | `brief.mjs` | Dossier before editing a file/module/topic (“git blame of intent”) | `node brief.mjs src/billing/round.ts` |
 | `digest.mjs` | Weekly/monthly retrospective with 30-second summary, clickable charts, in-page period navigation (`?period=...`), “Para retomar agora” and top threads | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
 | `ask.mjs` | Offline keyword search over notes + ledger, always citing the source note | `node ask.mjs "billing asaas" --file app/Services` |
-| `hub.mjs` | Plain-English cross-project hub in `$HANDOFF_HOME/views/`: Home, Project, History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive and Help; command palette, Quick Peek, triage, one-click actions through `serve` | `node hub.mjs update` / `node hub.mjs serve` |
+| `hub.mjs` | Plain-English cross-project hub in `$HANDOFF_HOME/views/`: Home, Project, History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive and Help; month/week History charts, command palette, Quick Peek, triage, one-click actions through `serve`, optional read-only OpenCode SQLite enrichment | `node hub.mjs update` / `node hub.mjs serve` |
 
 All HTML views are self-contained, use a fixed light theme (no dark-mode media query and no CDN),
 and share navigation with the `Início` landing page. Charts are inline SVG generated locally
@@ -214,16 +217,16 @@ and `$HANDOFF_HOME/hub-config.json`:
 | Page | Contents |
 |---|---|
 | `index.html` | Home: “What should I pick up next?” editorial lead, triage columns (Ready to pick up / Waiting / No follow-up yet) with Snooze/Done/Restore, handled-recently list, changed in the last 7 days, project groups (Active / Quiet for a while / Archived) with pin, inline rename, sparkline, Quick Peek and single primary Open action, filters/chips, copy summary, print overview, first-visit “Start here” |
-| `project.html` | Project page in plain English (`?key=PROJECT_KEY`): short summary, next step, open topics, open items, recent work (expandable), decisions, active edits and collapsible technical details; replaces old Portuguese notebook views as the main path |
-| `timeline.html` | History: compact JSON + client-side rendering (preview of 40), weekly chart, filters by project/week/type/status/time/text, hide subtasks, compact density, month headers and Show more (`?project=`, `?week=`, `?kind=`, `?status=`, `?period=`, `?q=`) |
+| `project.html` | Project page in plain English (`?key=PROJECT_KEY`): short summary, next step, open topics, open items, recent work (expandable), decisions, active edits, **How the work happened** (read-only OpenCode metrics: tracked sessions, tool calls/errors, tokens, cost, top tools, open checklists; details for files/models/agents) and collapsible technical details; replaces old Portuguese notebook views as the main path |
+| `timeline.html` | History: compact JSON + client-side rendering (preview of 40), **monthly chart by default with a Months/Weeks toggle** (`?granularity=week`; 12 consecutive months or 26 continuous weeks including quiet ones), readable date/month labels and range tooltips, filters by project/month/week/type/status/time/text, runtime chips on tracked sessions, hide subtasks, compact density, month headers and Show more (`?project=`, `?month=`, `?week=`, `?kind=`, `?status=`, `?period=`, `?q=`) |
 | `search.html` | Search: embedded global index across Work sessions, Handoff notes, Decisions and Open topics, highlight `<mark>`, ↑/↓/Enter keyboard navigation, recent searches, suggestion chips, “Only this project” toggle (`?q=`, `?kind=`, `?project=`) |
 | `relations.html` | Connections: “How projects are connected” SVG map with hover highlight, node Quick Peek and shared-items peek, filter by project/type (Files/Topics/Skills/Folders) and search (`?project=`, `?type=`, `?q=`) |
 | `decisions.html` | Decisions from session summaries and handoff notes with Quick Peek (`?project=`, `?period=`, `?q=`) |
-| `digest.html` | Period Summary: highlights, previous-period comparison, mini project bars, Copy summary, by-project standing, detail lists inside “Show details”, pre-rendered week/month periods (`?period=KEY`) |
+| `digest.html` | Period Summary: highlights, previous-period comparison, mini project bars, readable week/month labels (`Week of Dec 28, 2026 – Jan 3, 2027`, `December 2026`), Copy summary, by-project standing, OpenCode sessions/tool/tokens/checklists summary and detail list, detail lists inside “Show details”, pre-rendered week/month periods (`?period=KEY`) |
 | `claims.html` | Active Edits: active/expired/finished edits, expiry and folder/branch conflicts (`?state=`, `?project=`, `?q=`) |
-| `health.html` | Health: friendly verdict, issue groups (Needs a page update / Folder not found / No history yet / Small notes to tidy), “No history yet” without alarm, per-project Update, collapsible technical details and backups (`?status=`, `?q=`) |
+| `health.html` | Health: friendly verdict, issue groups (Needs a page update / Folder not found / No history yet / Small notes to tidy), “No history yet” without alarm, per-project Update, **OpenCode activity** summary with tool error table and message/churn details (or a plain fallback note), collapsible technical details and backups (`?status=`, `?q=`) |
 | `archive.html` | Archive: active/no-recent-activity/archived projects, note ages, sizes, suggestions, Archive/Reactivate with contextual confirmation + Undo, mobile card layout (`?status=`, `?q=`) |
-| `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, keyboard shortcuts, Quick Peek/triage, glossary, FAQ and privacy |
+| `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, keyboard shortcuts, Quick Peek/triage, glossary (including OpenCode activity), FAQ and privacy |
 
 Simple view is the default navigation (Home, Projects, History, Search, Help). The
 **Advanced view** button (or `?mode=advanced`) adds Connections, Decisions, Period Summary, Active
@@ -240,6 +243,18 @@ is deleted. Builds are incremental: per-project fingerprints are cached in `view
 rendering is skipped when `views/.hub-build.json` matches the inputs hash, and `hub.mjs update`
 re-renders each store's own views only when its ledger or views changed. `hub.mjs build --force`
 rescans every store.
+
+When Node.js exposes `node:sqlite` and the local OpenCode database exists
+(`$XDG_DATA_HOME/opencode/opencode.db` or `~/.local/share/opencode/opencode.db`), the hub also
+opens it **read-only** and stores only small aggregates per project/session in `global-ledger.json`
+and the cache: tracked sessions, durations, cost/tokens, tool call/error counts, edited file names
+(sanitized relative paths), message event counts, agents/models and real `todo` checklists. It
+never reads `account`, `auth.json` or credentials, and never copies conversation content. Projects
+are matched by normalizing Windows/WSL paths from `project.worktree`, `worktree` and session
+directories to the store's `project.txt` roots. The enrichment is cached by database/WAL stat plus
+root mapping in `views/.hub-cache.json`. If `node:sqlite` or the database is unavailable, the hub
+keeps working from saved notes and shows a plain fallback note in Health. Use
+`HANDOFF_OPENCODE_DB=<path>` to point elsewhere or `HANDOFF_OPENCODE_DB=off` to disable it.
 
 One-click actions (`Update project pages`, `Archive`, `Reactivate`) work when the hub is opened
 with the local-only server:
@@ -519,6 +534,7 @@ human-readable summary.
 | `BRANCHGUARD_TTL_MINUTES` | `branchguard.mjs` | `1440` (24h) | Default claim expiry; overridden by `--ttl-minutes` |
 | `HANDOFF_BRANCHGUARD_SCRIPT` | plugin | first existing candidate | Explicit path to `branchguard.mjs` |
 | `OPENCODE_BIN` | `retro`, `polish`, `title-sessions` | auto-detected | Explicit path to the `opencode` executable when it is not on `PATH` |
+| `HANDOFF_OPENCODE_DB` | `hub.mjs` | `~/.local/share/opencode/opencode.db` | Override the read-only OpenCode SQLite path for enrichment; `off` disables it |
 
 The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT`, the plugin's own
 `scripts/` directory, then the global skill directories under `~/.agents/skills`, `~/.config/opencode/skills`,
@@ -531,7 +547,7 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 | Skill (`SKILL.md` + scripts) | Any agent that reads agent skills (OpenCode, Claude Code, Codex, Cursor, and others); Node.js 18+; `git` optional (non-git directories fall back to the canonical path) |
 | `retro.mjs`, `polish.mjs`, `title-sessions.mjs` | OpenCode V2 CLI/API available locally (`opencode` on `PATH` or `OPENCODE_BIN`); reads session exports and uses `PATCH /api/session/{id}` only on explicit `apply` |
 | Notebook views (`timeline`, `graph`, `heatmap`, `threads`, `brief`, `digest`, `ask`) | Node.js 18+ only; read `ledger.json` and notes locally |
-| Global hub (`hub.mjs`) | Node.js 18+ only; reads every project folder under `$HANDOFF_HOME` when explicitly run; generates local plain-English HTML/JSON; `serve` binds to `127.0.0.1` only |
+| Global hub (`hub.mjs`) | Node.js 18+ only; reads every project folder under `$HANDOFF_HOME` when explicitly run; generates local plain-English HTML/JSON; `serve` binds to `127.0.0.1` only; optional read-only OpenCode DB enrichment uses `node:sqlite` when available (Node.js 22.5+/24; otherwise falls back to saved notes) |
 | `/handoff`, `/resume`, `/retro`, `/timeline`, `/graph`, `/ask`, `/digest`, `/hub` commands | OpenCode |
 | `handoff-branchguard` plugin | OpenCode V2 (plain JavaScript, no build step); Node.js 18+ or Bun runtime |
 | Operating systems | Windows, macOS, Linux |

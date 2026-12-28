@@ -4,6 +4,48 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-28
+
+### Added
+
+- **Read-only OpenCode SQLite enrichment** for the global hub (`scripts/lib/opencode-db.mjs`):
+  - Opens `opencode.db` with `node:sqlite` in read-only mode and reads only aggregate metadata —
+    never `account`, `auth.json`, credentials or raw conversation content.
+  - Normalizes Windows/WSL paths and maps `project.worktree`, `worktree` and session directories
+    to handoff-store roots, including legacy `session` rows when needed; unmatched projects are
+    ignored.
+  - Aggregates per project/session: tracked sessions, forks/subtasks/archived, session span and
+    median duration, cost, input/output/reasoning/cache tokens, code churn summary, message event
+    counts (assistant/user/compaction/agent and model switches), tool call/error counts, top tools,
+    top edited files (relative/sanitized), top agents/models, and real `todo` checklists with open
+    items and completed counts.
+  - Cached in `views/.hub-cache.json` keyed by database/WAL stat plus root mapping and included in
+    the inputs hash; automatic fallback to saved notes when `node:sqlite` or the database is
+    unavailable. `HANDOFF_OPENCODE_DB=<path>` overrides the database path; `off` disables it.
+  - **Project page**: new **How the work happened** section with compact tracked-session, tool,
+    token, cost and checklist metrics, top tools chips, real open checklist items and collapsible
+    files/models/agents details.
+  - **Period Summary**: OpenCode sessions metric card, plain-sentence tracked-execution highlight,
+    Copy summary line, by-project OpenCode activity list in details, and readable period labels
+    (`Week of Dec 28, 2026 – Jan 3, 2027`, `December 2026`) instead of bare `2026-W53`/`2026-12`.
+  - **Health**: OpenCode activity card with tool failure table, message/switch/compaction, fork and
+    churn details, plus a plain fallback note in technical details when the database is not used.
+  - **History**: tracked session cards show compact runtime chips (tool calls, failed calls,
+    compactions, recorded cost).
+  - **Help**: glossary entry and FAQ explaining OpenCode activity, privacy and fallback.
+- **Readable History timeline**:
+  - Monthly chart by default over 12 consecutive months, with a `Months` / `Weeks` selector
+    (`?granularity=week`) rendered server-side for both scales.
+  - Weekly view covers 26 continuous weeks including quiet weeks; labels use dates, tooltips and
+    captions show full ranges with years (`July 6–12, 2026 (week 28)`), and no bare `W22` axis
+    labels remain.
+  - Month filter (`?month=YYYY-MM`), readable week filter options (date range + week number),
+    month-bar click filtering, dynamic chart hint, and horizontally scrollable chart on mobile.
+- Hub data version 5; `global-ledger.json` now includes an `opencode` section with per-project
+  aggregates and compact per-session metrics. Tests expanded to 28 checks with a temporary SQLite
+  fixture covering read-only aggregation, path sanitization, cache reuse/invalidation and HTML
+  integration; the main fixture sets `HANDOFF_OPENCODE_DB=off` to stay hermetic.
+
 ## [1.3.1] - 2026-12-28
 
 ### Fixed

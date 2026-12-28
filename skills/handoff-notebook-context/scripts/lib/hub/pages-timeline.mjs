@@ -1,16 +1,130 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: History mais leve e interativa (v1.3.0) | Antes: todos os eventos no HTML (2MB) | Depois: preview + JSON compacto, filtros por tipo/status, subtasks, mes e densidade
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Timeline clara com meses por padrao, semanas continuas e datas completas (v1.4.0) | Antes: rotulos W22 sem ano e apenas semanas ativas | Depois: graficos Meses/Semanas, eixo com datas, tooltips e filtros legiveis
 
 // Plain-English History page with compact data and client-side rendering.
 
-import { scrubAbsolutePaths } from "../common.mjs";
+import { localMonthKey, scrubAbsolutePaths } from "../common.mjs";
 import { stackedBars } from "../charts.mjs";
-import { badge, DAY_MS, esc, hubPage, localIsoWeek, nameFor, PALETTE, safeJson, taskStatusBadge, timeTag } from "./base.mjs";
+import { badge, DAY_MS, esc, formatCost, hubPage, localIsoWeek, nameFor, PALETTE, safeJson, taskStatusBadge, timeTag } from "./base.mjs";
+
+function runtimeChips(runtime) {
+  if (!runtime) return [];
+  const out = [];
+  if (runtime.toolCalls > 0) out.push(`${runtime.toolCalls} tool call${runtime.toolCalls === 1 ? "" : "s"}`);
+  if (runtime.toolErrors > 0) out.push(`${runtime.toolErrors} failed`);
+  if (runtime.compactions > 0) out.push(`${runtime.compactions} compaction${runtime.compactions === 1 ? "" : "s"}`);
+  if (runtime.cost > 0) out.push(formatCost(runtime.cost));
+  return out;
+}
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function monthParts(key) {
+  const [year, month] = String(key || "").split("-").map(Number);
+  return { year: year || 0, month: month || 1 };
+}
+
+function monthLabelFull(key) {
+  const { year, month } = monthParts(key);
+  return `${MONTH_NAMES[Math.min(12, Math.max(1, month)) - 1]} ${year}`;
+}
+
+function monthLabelShort(key) {
+  const { year, month } = monthParts(key);
+  return `${MONTH_SHORT[Math.min(12, Math.max(1, month)) - 1]} ${year}`;
+}
+
+function monthKeysEndingAt(ms, count) {
+  const d = new Date(Number(ms) || Date.now());
+  const out = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+
+function isoWeekMonday(key) {
+  const match = /^(\d{4})-W(\d{2})$/.exec(String(key || ""));
+  if (!match) return null;
+  const year = Number(match[1]);
+  const week = Number(match[2]);
+  const jan4 = new Date(year, 0, 4);
+  const jan4Day = (jan4.getDay() + 6) % 7;
+  const week1Monday = new Date(year, 0, 4 - jan4Day);
+  return new Date(week1Monday.getFullYear(), week1Monday.getMonth(), week1Monday.getDate() + (week - 1) * 7);
+}
+
+function isoWeekStartDay(ms) {
+  const d = new Date(Number(ms) || Date.now());
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+function weekKeysEndingAt(ms, count) {
+  const monday = isoWeekStartDay(ms);
+  const out = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - i * 7);
+    out.push(localIsoWeek(x.getTime()));
+  }
+  return out;
+}
+
+function weekNumber(key) {
+  const match = /^(\d{4})-W(\d{2})$/.exec(String(key || ""));
+  return match ? Number(match[2]) : 0;
+}
+
+function weekRange(key) {
+  const start = isoWeekMonday(key);
+  if (!start) return null;
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  return { start, end };
+}
+
+function weekRangeLabel(key) {
+  const range = weekRange(key);
+  if (!range) return String(key || "");
+  const { start, end } = range;
+  const sy = start.getFullYear();
+  const ey = end.getFullYear();
+  if (sy !== ey) return `${MONTH_NAMES[start.getMonth()]} ${start.getDate()}, ${sy} – ${MONTH_NAMES[end.getMonth()]} ${end.getDate()}, ${ey}`;
+  if (start.getMonth() === end.getMonth()) return `${MONTH_NAMES[start.getMonth()]} ${start.getDate()}–${end.getDate()}, ${sy}`;
+  return `${MONTH_NAMES[start.getMonth()]} ${start.getDate()} – ${MONTH_NAMES[end.getMonth()]} ${end.getDate()}, ${sy}`;
+}
+
+function dateSpanLabel(start, end) {
+  if (!start || !end) return "";
+  const sy = start.getFullYear();
+  const ey = end.getFullYear();
+  if (sy === ey) return `${MONTH_SHORT[start.getMonth()]} ${start.getDate()} – ${MONTH_SHORT[end.getMonth()]} ${end.getDate()}, ${sy}`;
+  return `${MONTH_SHORT[start.getMonth()]} ${start.getDate()}, ${sy} – ${MONTH_SHORT[end.getMonth()]} ${end.getDate()}, ${ey}`;
+}
 
 function collectEvents(gl) {
   const events = [];
+  const opencode = gl.opencode && gl.opencode.available && Array.isArray(gl.opencode.sessions) ? gl.opencode.sessions : [];
+  const runtimeById = new Map(opencode.map((s) => [s.id, s]));
   for (const s of gl.sessions || []) {
     const kind = s.parentId ? "subagent" : "session";
+    const oc = runtimeById.get(s.id);
     events.push({
       type: "session",
       kind,
@@ -23,6 +137,16 @@ function collectEvents(gl) {
       href: s.noteFile ? `../${s.project}/${s.noteFile}` : `project.html?key=${encodeURIComponent(s.project)}`,
       themes: s.themes || [],
       files: s.files || [],
+      ...(oc
+        ? {
+            runtime: {
+              toolCalls: Number(oc.toolCalls) || 0,
+              toolErrors: Number(oc.toolErrors) || 0,
+              compactions: Number(oc.compactions) || 0,
+              cost: Number(oc.cost) || 0,
+            },
+          }
+        : {}),
     });
   }
   for (const n of gl.manualNotes || []) {
@@ -51,7 +175,11 @@ function kindText(kind) {
 function eventCardServer(gl, e, now) {
   const cls = e.kind === "manual" ? "manual" : e.kind === "subagent" ? "child" : "session-root";
   const text = kindText(e.kind);
-  const chips = [...(e.themes || []).slice(0, 4).map((t) => `<span class="chip">${esc(t)}</span>`), ...(e.files || []).slice(0, 3).map((f) => `<span class="chip mono neutral">${esc(f)}</span>`)].join("");
+  const chips = [
+    ...runtimeChips(e.runtime).map((c) => `<span class="chip neutral">${esc(c)}</span>`),
+    ...(e.themes || []).slice(0, 4).map((t) => `<span class="chip">${esc(t)}</span>`),
+    ...(e.files || []).slice(0, 3).map((f) => `<span class="chip mono neutral">${esc(f)}</span>`),
+  ].join("");
   return `<article class="event-card ${cls}" data-project="${esc(e.project)}" data-week="${esc(localIsoWeek(e.date))}" data-date="${e.date}" data-kind="${esc(e.kind)}">
     <div class="meta">
       <span class="when small muted">${timeTag(e.date, now)}</span>
@@ -82,48 +210,109 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   const projects = gl.projects || [];
   const projectOptions = projects.map((p) => ({ key: p.key, name: p.name || nameFor(gl, p.key) })).sort((a, b) => a.name.localeCompare(b.name));
   const weekCounts = new Map();
+  const monthCounts = new Map();
   const projectTotals = new Map();
+  let latestEventAt = 0;
   for (const e of events) {
+    const created = Number(e.date) || 0;
+    latestEventAt = Math.max(latestEventAt, created);
     const week = localIsoWeek(e.date);
     if (!weekCounts.has(week)) weekCounts.set(week, { total: 0, projects: new Map() });
     const w = weekCounts.get(week);
     w.total++;
     w.projects.set(e.project, (w.projects.get(e.project) || 0) + 1);
+    const month = localMonthKey(e.date);
+    if (!monthCounts.has(month)) monthCounts.set(month, { total: 0, projects: new Map() });
+    const m = monthCounts.get(month);
+    m.total++;
+    m.projects.set(e.project, (m.projects.get(e.project) || 0) + 1);
     projectTotals.set(e.project, (projectTotals.get(e.project) || 0) + 1);
   }
-  const chartWeeks = [...weekCounts.keys()].sort().slice(-26);
+  const anchorMs = latestEventAt || Number(now) || Date.now();
+  const chartMonths = monthKeysEndingAt(anchorMs, 12);
+  const chartWeeks = weekKeysEndingAt(anchorMs, 26);
   const topProjects = [...projectTotals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6).map(([k]) => k);
   const hasOthers = [...projectTotals.keys()].some((k) => !topProjects.includes(k));
   const series = topProjects.map((k, i) => ({ key: k, label: nameFor(gl, k), color: PALETTE[i % PALETTE.length] }));
   if (hasOthers) series.push({ key: "__others", label: "Others", color: "#64748b" });
-  const chartRows = chartWeeks.map((week) => {
-    const w = weekCounts.get(week);
-    const values = {};
-    let others = 0;
-    for (const [k, n] of w.projects) {
-      if (topProjects.includes(k)) values[k] = n;
-      else others += n;
-    }
-    if (hasOthers) values.__others = others;
-    return { key: week, label: week.slice(5), values, href: `timeline.html?week=${encodeURIComponent(week)}`, title: `${week}: ${w.total} update(s) - click to show this week` };
+  const buildRows = (keys, counts, { labelFor, hrefFor, titleFor }) =>
+    keys.map((key) => {
+      const bucket = counts.get(key) || { total: 0, projects: new Map() };
+      const values = {};
+      let others = 0;
+      for (const [k, n] of bucket.projects) {
+        if (topProjects.includes(k)) values[k] = n;
+        else others += n;
+      }
+      if (hasOthers) values.__others = others;
+      return {
+        key,
+        label: labelFor(key),
+        values,
+        href: bucket.total > 0 ? hrefFor(key) : "",
+        title: titleFor(key, bucket.total),
+      };
+    });
+  const monthRows = buildRows(chartMonths, monthCounts, {
+    labelFor: monthLabelShort,
+    hrefFor: (key) => `timeline.html?month=${encodeURIComponent(key)}`,
+    titleFor: (key, total) => (total > 0 ? `${monthLabelFull(key)}: ${total} update(s) - click to show this month` : `${monthLabelFull(key)}: no updates`),
   });
-  const chartHtml = chartRows.length
-    ? stackedBars({ rows: chartRows, series, width: 1000, height: 230, ariaLabel: "Work by week and project", legend: true })
-    : '<p class="empty-state">No history to show yet. Work sessions and handoff notes will appear here.</p>';
+  const weekRows = buildRows(chartWeeks, weekCounts, {
+    labelFor: (key) => {
+      const start = isoWeekMonday(key);
+      return start ? `${MONTH_SHORT[start.getMonth()]} ${start.getDate()}` : key;
+    },
+    hrefFor: (key) => `timeline.html?week=${encodeURIComponent(key)}&granularity=week`,
+    titleFor: (key, total) =>
+      total > 0
+        ? `${weekRangeLabel(key)} (week ${weekNumber(key)}): ${total} update(s) - click to show this week`
+        : `${weekRangeLabel(key)} (week ${weekNumber(key)}): no updates`,
+  });
+  const monthCaption = chartMonths.length ? `${monthLabelShort(chartMonths[0])} – ${monthLabelShort(chartMonths[chartMonths.length - 1])}` : "";
+  const firstWeekStart = chartWeeks.length ? isoWeekMonday(chartWeeks[0]) : null;
+  const lastWeekStart = chartWeeks.length ? isoWeekMonday(chartWeeks[chartWeeks.length - 1]) : null;
+  const lastWeekEnd = lastWeekStart ? new Date(lastWeekStart.getFullYear(), lastWeekStart.getMonth(), lastWeekStart.getDate() + 6) : null;
+  const weekCaption = dateSpanLabel(firstWeekStart, lastWeekEnd);
+  const emptyHint = "No updates yet. Work sessions and handoff notes will appear here.";
+  const monthHint = events.length ? `Each bar is one calendar month (${monthCaption}). Click a bar to show only that month below. ${events.length} update(s) in total.` : emptyHint;
+  const weekHint = events.length ? `Each bar is one week (${weekCaption}), including weeks with no activity. Click a bar to show only that week below. ${events.length} update(s) in total.` : emptyHint;
+  const monthChartHtml = events.length
+    ? stackedBars({ rows: monthRows, series, width: 1000, height: 230, ariaLabel: "Work by month and project", legend: true })
+    : "";
+  const weekChartHtml = events.length
+    ? stackedBars({ rows: weekRows, series, width: 1000, height: 230, ariaLabel: "Work by week and project", legend: true })
+    : "";
   const weeksDesc = [...weekCounts.keys()].sort().reverse();
+  const monthsDesc = [...monthCounts.keys()].sort().reverse();
   const preview = events.slice(0, 40).map((e) => eventCardServer(gl, e, now)).join("\n");
   const compactEvents = events.map(sanitizeEvent);
 
   const body = `
 <div class="chart-panel">
-  <h2>Work by week and project</h2>
-  <p class="hint">Each bar is one week. Click a bar to show only that week below. ${events.length} update(s) in total.</p>
-  ${chartHtml}
+  <div class="chart-head">
+    <h2>Work over time by project</h2>
+    <div class="field">
+      <label for="tlGranularity">View by</label>
+      <select id="tlGranularity" aria-label="Chart time scale">
+        <option value="month">Months</option>
+        <option value="week">Weeks</option>
+      </select>
+    </div>
+  </div>
+  <p class="hint" id="tlChartHint" data-month="${esc(monthHint)}" data-week="${esc(weekHint)}">${esc(monthHint)}</p>
+  ${
+    events.length
+      ? `<div id="tlChartMonth" class="tl-chart">${monthChartHtml}</div>
+  <div id="tlChartWeek" class="tl-chart" hidden>${weekChartHtml}</div>`
+      : '<p class="empty-state">No history to show yet. Work sessions and handoff notes will appear here.</p>'
+  }
 </div>
 
 <form class="toolbar hub-toolbar timeline-controls" id="timelineToolbar" action="timeline.html" method="get">
   <div class="field"><label for="tlProject">Project</label><select id="tlProject"><option value="">All projects</option>${projectOptions.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("")}</select></div>
-  <div class="field"><label for="tlWeek">Week</label><select id="tlWeek"><option value="">Any week</option>${weeksDesc.map((w) => `<option value="${esc(w)}">${esc(w)}</option>`).join("")}</select></div>
+  <div class="field"><label for="tlMonth">Month</label><select id="tlMonth"><option value="">Any month</option>${monthsDesc.map((m) => `<option value="${esc(m)}">${esc(monthLabelFull(m))}</option>`).join("")}</select></div>
+  <div class="field"><label for="tlWeek">Week</label><select id="tlWeek"><option value="">Any week</option>${weeksDesc.map((w) => `<option value="${esc(w)}">${esc(weekRangeLabel(w))} (week ${weekNumber(w)})</option>`).join("")}</select></div>
   <div class="field"><label for="tlKind">Type</label><select id="tlKind"><option value="">All types</option><option value="session">Work sessions</option><option value="manual">Handoff notes</option><option value="subagent">Subtasks</option></select></div>
   <div class="field"><label for="tlStatus">Status</label><select id="tlStatus"><option value="">Any status</option><option value="done">Done</option><option value="in progress">In progress</option><option value="blocked">Blocked</option></select></div>
   <div class="field"><label for="tlPeriod">Time range</label><select id="tlPeriod"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select></div>
@@ -148,7 +337,12 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   let events = [];
   try { events = JSON.parse(store.textContent || "[]"); } catch (e) { events = []; }
   const projectSel = document.getElementById("tlProject");
+  const monthSel = document.getElementById("tlMonth");
   const weekSel = document.getElementById("tlWeek");
+  const granSel = document.getElementById("tlGranularity");
+  const chartHint = document.getElementById("tlChartHint");
+  const chartMonth = document.getElementById("tlChartMonth");
+  const chartWeek = document.getElementById("tlChartWeek");
   const kindSel = document.getElementById("tlKind");
   const statusSel = document.getElementById("tlStatus");
   const periodSel = document.getElementById("tlPeriod");
@@ -173,6 +367,17 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
     const week = 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * 24 * 3600 * 1000));
     return d.getFullYear() + "-W" + String(week).padStart(2, "0");
   }
+  function monthKey(ms) {
+    const d = new Date(Number(ms));
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+  function applyGranularity(updateUrl) {
+    const value = granSel && granSel.value === "week" ? "week" : "month";
+    if (chartMonth) chartMonth.hidden = value !== "month";
+    if (chartWeek) chartWeek.hidden = value !== "week";
+    if (chartHint) chartHint.textContent = chartHint.dataset[value] || "";
+    if (updateUrl) setParam("granularity", value === "week" ? "week" : "");
+  }
   function kindLabel(kind) { return kind === "manual" ? "Handoff note" : kind === "subagent" ? "Subtask" : "Work session"; }
   function kindClass(kind) { return kind === "manual" ? "kind-manual" : kind === "subagent" ? "neutral" : "kind-retro"; }
   function statusHtml(status) {
@@ -182,10 +387,19 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
     if (status === "blocked") return '<span class="badge status-blocked">Blocked</span>';
     return '<span class="badge neutral">' + escHtml(status) + '</span>';
   }
+  function runtimeItems(r) {
+    if (!r) return [];
+    const out = [];
+    if (r.toolCalls > 0) out.push(r.toolCalls + " tool call" + (r.toolCalls === 1 ? "" : "s"));
+    if (r.toolErrors > 0) out.push(r.toolErrors + " failed");
+    if (r.compactions > 0) out.push(r.compactions + " compaction" + (r.compactions === 1 ? "" : "s"));
+    if (r.cost > 0) out.push("$" + Number(r.cost).toFixed(2));
+    return out;
+  }
   function cardHtml(e) {
     const cls = e.kind === "manual" ? "manual" : e.kind === "subagent" ? "child" : "session-root";
     const label = kindLabel(e.kind);
-    const chipsHtml = (e.themes || []).slice(0, 4).map((t) => '<span class="chip">' + escHtml(t) + '</span>').concat((e.files || []).slice(0, 3).map((f) => '<span class="chip mono neutral">' + escHtml(f) + '</span>')).join("");
+    const chipsHtml = runtimeItems(e.runtime).map((c) => '<span class="chip neutral">' + escHtml(c) + '</span>').concat((e.themes || []).slice(0, 4).map((t) => '<span class="chip">' + escHtml(t) + '</span>')).concat((e.files || []).slice(0, 3).map((f) => '<span class="chip mono neutral">' + escHtml(f) + '</span>')).join("");
     const iso = new Date(e.date).toISOString();
     return '<article class="event-card ' + cls + '">' +
       '<div class="meta">' +
@@ -204,17 +418,19 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   }
   function apply(updateUrl, keepPage) {
     const project = projectSel.value;
+    const month = monthSel ? monthSel.value : "";
     const week = weekSel.value;
     const kind = kindSel.value;
     const status = statusSel.value;
     const period = periodSel.value;
     const q = qInput.value.trim().toLowerCase();
     const hide = hideSub.checked;
-    if (updateUrl) { setParam("project", project); setParam("week", week); setParam("kind", kind); setParam("status", status); setParam("period", period); setParam("q", q); }
+    if (updateUrl) { setParam("project", project); setParam("month", month); setParam("week", week); setParam("kind", kind); setParam("status", status); setParam("period", period); setParam("q", q); }
     if (!keepPage) shown = PAGE;
     const cutoff = period ? NOW - Number(period) * 86400000 : null;
     const matched = events.filter((e) => {
       if (project && e.project !== project) return false;
+      if (month && monthKey(e.date) !== month) return false;
       if (week && isoWeek(e.date) !== week) return false;
       if (kind && e.kind !== kind) return false;
       if (status && e.status !== status) return false;
@@ -244,7 +460,8 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
     more.hidden = matched.length <= shown;
     renderFilterChips(chips, [
       { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; apply(true); } },
-      { label: "Week", value: week, text: week, clear: () => { weekSel.value = ""; apply(true); } },
+      { label: "Month", value: month, text: month && monthSel && monthSel.selectedIndex >= 0 ? monthSel.options[monthSel.selectedIndex].text : month, clear: () => { if (monthSel) monthSel.value = ""; apply(true); } },
+      { label: "Week", value: week, text: week && weekSel.selectedIndex >= 0 ? weekSel.options[weekSel.selectedIndex].text : week, clear: () => { weekSel.value = ""; apply(true); } },
       { label: "Type", value: kind, text: kindSel.options[kindSel.selectedIndex].text, clear: () => { kindSel.value = ""; apply(true); } },
       { label: "Status", value: status, text: statusSel.options[statusSel.selectedIndex].text, clear: () => { statusSel.value = ""; apply(true); } },
       { label: "Time range", value: period, text: periodSel.options[periodSel.selectedIndex].text, clear: () => { periodSel.value = ""; apply(true); } },
@@ -253,19 +470,29 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
     ]);
   }
   projectSel.value = qs("project");
+  if (monthSel) monthSel.value = qs("month");
   weekSel.value = qs("week");
   kindSel.value = qs("kind");
   statusSel.value = qs("status");
   periodSel.value = qs("period");
   qInput.value = qs("q");
+  if (granSel) {
+    const gParam = qs("granularity");
+    granSel.value = gParam === "week" ? "week" : gParam === "month" ? "month" : qs("week") ? "week" : "month";
+    granSel.addEventListener("change", () => applyGranularity(true));
+  }
+  applyGranularity(false);
   try { compact.checked = localStorage.getItem("hubTimelineCompact") === "1"; } catch (e) {}
-  for (const el of [projectSel, weekSel, kindSel, statusSel, periodSel, hideSub, compact]) el.addEventListener("change", () => {
-    if (el === compact) { try { localStorage.setItem("hubTimelineCompact", compact.checked ? "1" : "0"); } catch (e) {} }
-    apply(true);
-  });
+  for (const el of [projectSel, monthSel, weekSel, kindSel, statusSel, periodSel, hideSub, compact]) {
+    if (!el) continue;
+    el.addEventListener("change", () => {
+      if (el === compact) { try { localStorage.setItem("hubTimelineCompact", compact.checked ? "1" : "0"); } catch (e) {} }
+      apply(true);
+    });
+  }
   qInput.addEventListener("input", debounce(() => apply(true), 150));
   document.getElementById("tlClear").addEventListener("click", () => {
-    projectSel.value = ""; weekSel.value = ""; kindSel.value = ""; statusSel.value = ""; periodSel.value = ""; qInput.value = ""; hideSub.checked = false;
+    projectSel.value = ""; if (monthSel) monthSel.value = ""; weekSel.value = ""; kindSel.value = ""; statusSel.value = ""; periodSel.value = ""; qInput.value = ""; hideSub.checked = false;
     apply(true);
   });
   more.addEventListener("click", () => { shown += PAGE; apply(false, true); });

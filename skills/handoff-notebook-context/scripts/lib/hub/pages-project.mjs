@@ -2,18 +2,24 @@
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) | Antes: links abriam views antigas em portugues | Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes
 // @data 28-12-2026 13:50 | Tipo: correcao | Motivo: Ativar Quick Peek no hero da pagina de projeto | Antes: data-peek ficava em div oculta | Depois: hero usa data-peek e div oculta removida
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) | Antes: hero alto, 5 cartoes e decisoes longas | Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) | Antes: projeto so mostrava ledger e notas | Depois: sessoes rastreadas, tools, tokens, custo e checklists reais
 
 // Hub-native plain-English project page (project.html?key=...).
 
 import {
   badge,
   categoryLabel,
+  compactNumber,
   esc,
+  formatCost,
+  formatDurationShort,
+  formatTokens,
   helpTip,
   hubPage,
   humanStatus,
   kindBadge,
   nameFor,
+  openCodeForProject,
   peekData,
   projectPageHref,
   statusBadge,
@@ -24,6 +30,62 @@ import {
 
 function safeCopyButton(gl, text, label = "Copy summary") {
   return `<button type="button" class="btn sm copy-btn" data-copy="${esc(text)}">${esc(label)}</button>`;
+}
+
+function renderOpenCodeSection(oc) {
+  if (!oc || !oc.sessions) return "";
+  const kv = [];
+  kv.push(`<div class="kv"><div class="n">${compactNumber(oc.sessions)}</div><div class="l">tracked sessions</div></div>`);
+  if (oc.tools && oc.tools.total > 0) {
+    const failed = oc.tools.errors ? ` · ${oc.tools.errors} failed` : "";
+    kv.push(`<div class="kv"><div class="n">${compactNumber(oc.tools.total)}</div><div class="l">tool calls${esc(failed)}</div></div>`);
+  }
+  if (oc.tokens && oc.tokens.total > 0) {
+    kv.push(`<div class="kv"><div class="n">${formatTokens(oc.tokens.total)}</div><div class="l">tokens used</div></div>`);
+  }
+  if (oc.cost > 0) {
+    kv.push(`<div class="kv"><div class="n">${formatCost(oc.cost)}</div><div class="l">recorded cost</div></div>`);
+  }
+  if (oc.todos && oc.todos.total > 0) {
+    kv.push(`<div class="kv"><div class="n">${oc.todos.done}/${oc.todos.total}</div><div class="l">checklist items done</div></div>`);
+  }
+  const toolChips = (oc.tools && oc.tools.top ? oc.tools.top : [])
+    .slice(0, 6)
+    .map((tool) => {
+      const failed = tool.errors ? ` · ${tool.errors} failed` : "";
+      return `<span class="chip" title="${esc(`${tool.count} call(s)${failed}`)}">${esc(tool.name)} · ${compactNumber(tool.count)}${tool.errors ? ` · ${tool.errors} failed` : ""}</span>`;
+    })
+    .join("");
+  const openItems = (oc.todos && oc.todos.items ? oc.todos.items : []).filter((item) => item.status !== "completed");
+  const checklistHtml = openItems.length
+    ? `<ul class="checklist-items">${openItems
+        .slice(0, 6)
+        .map((item) => `<li>${badge(item.status === "in progress" ? "In progress" : "Open", item.priority === "high" ? "level-warn" : "neutral")} <span>${esc(item.text)}</span></li>`)
+        .join("")}</ul>${openItems.length > 6 ? `<p class="small muted">… and ${openItems.length - 6} more open checklist item(s).</p>` : ""}`
+    : "";
+  const fileChips = (oc.files || [])
+    .map((file) => `<span class="chip mono neutral">${esc(file.path)} · ${file.edits}</span>`)
+    .join("");
+  const agentNames = (oc.agents || []).map((agent) => `${agent.name} (${agent.count})`).join(", ");
+  const modelNames = (oc.models || []).map((model) => `${model.name} (${model.count})`).join(", ");
+  const detailParts = [];
+  if (oc.medianDurationMs > 0) detailParts.push(`Median session length ${formatDurationShort(oc.medianDurationMs)}.`);
+  if (oc.tokens && oc.tokens.cacheRead > 0) detailParts.push(`${formatTokens(oc.tokens.cacheRead)} cached tokens.`);
+  if (oc.forks || oc.subagents || oc.archived) detailParts.push(`${oc.forks} fork(s), ${oc.subagents} subtask session(s), ${oc.archived} archived.`);
+  if (oc.files && oc.files.length) detailParts.push(`<br>Files edited most: <span class="chips">${fileChips}</span>`);
+  if (agentNames) detailParts.push(`<br>Agents: ${esc(agentNames)}.`);
+  if (modelNames) detailParts.push(`<br>Models: ${esc(modelNames)}.`);
+
+  return `<section class="section-card" style="margin-bottom:12px" data-opencode-project="${esc(oc.key || "")}">
+  <div class="hub-section-head" style="margin-top:0"><h3>How the work happened</h3><span class="small muted">From local OpenCode activity (read-only, summaries only)</span></div>
+  <div class="kv-grid">${kv.join("")}</div>
+  ${toolChips ? `<p class="small muted" style="margin:10px 0 2px">Most used tools</p><div class="chips">${toolChips}</div>` : ""}
+  ${checklistHtml ? `<p class="small muted" style="margin:10px 0 2px">Real checklists from work sessions</p>${checklistHtml}` : ""}
+  <details class="tech-details"><summary>Show models, files and checklist totals</summary><div>
+    <p class="small muted">${detailParts.length ? detailParts.join(" ") : "No extra runtime details recorded for this project yet."}</p>
+    ${oc.todos && oc.todos.total ? `<p class="small muted">Checklist totals: ${oc.todos.done} done · ${oc.todos.open} open${oc.todos.cancelled ? ` · ${oc.todos.cancelled} cancelled` : ""}.</p>` : ""}
+  </div></details>
+</section>`;
 }
 
 function buildProjectSection(gl, p, now) {
@@ -78,6 +140,7 @@ function buildProjectSection(gl, p, now) {
         .map((c) => `<li>${badge(c.state === "open" ? "Active" : c.state, c.state === "open" ? "level-ok" : "")} ${esc(c.task || "(no task title)")} ${c.branch ? `· branch <span class="mono">${esc(c.branch)}</span>` : ""}</li>`)
         .join("")}</ul>`
     : "";
+  const openCodeSection = renderOpenCodeSection(openCodeForProject(gl, key));
 
   const recentHtml = recent.length
     ? recent
@@ -129,6 +192,8 @@ function buildProjectSection(gl, p, now) {
   </div>
 
   ${claimsHtml ? `<section class="section-card"><h3>Active edits ${helpTip("Someone is working in this project right now. Avoid editing the same folder or branch.")}</h3>${claimsHtml}</section>` : ""}
+
+  ${openCodeSection}
 
   <div class="two-col">
     <section>

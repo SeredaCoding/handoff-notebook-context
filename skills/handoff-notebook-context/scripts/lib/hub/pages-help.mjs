@@ -2,6 +2,8 @@
 // @data 28-12-2026 11:44 | Tipo: criacao | Motivo: Ajuda embutida e glossario para leigos (v1.2.0) | Antes: sem pagina de ajuda ou explicacao dos termos | Depois: help.html com guia em 5 passos, glossario, perguntas frequentes e privacidade em ingles simples
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Ajuda dos novos atalhos e recursos interativos (v1.3.0) | Antes: ajuda sem atalhos/Quick Peek/triagem | Depois: secao de atalhos, Quick Look, pin/rename e triagem explicados
 
+// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Explicar atividade read-only do OpenCode no glossario e FAQ (v1.4.0) | Antes: ajuda sem mencionar OpenCode activity | Depois: termo no glossario e pergunta frequente sobre privacidade e fallback
+
 // Plain-English help page for the global handoff hub.
 
 import { esc, helpTip, hubPage, nameFor, nowStamp } from "./base.mjs";
@@ -16,6 +18,7 @@ export function renderHelpPage(gl, { now = gl.now || Date.now() } = {}) {
     ["Open items", "Tasks or questions that are still waiting for an answer."],
     ["Active edits", "A helper or person is working on a project folder or branch right now. Avoid editing the same place at the same time."],
     ["Conflict", "Two active edits are using the same folder or branch at the same time."],
+    ["OpenCode activity", "Small read-only summaries from the local OpenCode database, such as tracked sessions, tool calls, tokens, cost and checklist progress. No conversation text or credentials are copied into the hub."],
     ["Connections", "Projects linked because they share files, topics, skills, or folders."],
     ["Period Summary", "What got done, what was decided, and what is still open in a week or month."],
     ["Archive", "Hides a project from the main list. No files are deleted, and you can reactivate it later."],
@@ -74,6 +77,7 @@ export function renderHelpPage(gl, { now = gl.now || Date.now() } = {}) {
       <details class="fold"><summary>Will archiving delete my files?</summary><p>No. Archiving only hides a project from the main list. All notes stay in place, and you can reactivate the project at any time.</p></details>
       <details class="fold"><summary>Why does a project say "Folder not found"?</summary><p>The project folder is not available on this computer right now. Its notes are still readable, but automatic page updates for that project are skipped until the folder is available again.</p></details>
       <details class="fold"><summary>How do one-click buttons work?</summary><p>Buttons such as "Update project pages", "Archive", and "Reactivate" work when you open the hub with the local server command <span class="mono">node hub.mjs serve</span>. The server only listens on this computer. If you opened the file directly, the hub will tell you how to start it.</p></details>
+      <details class="fold"><summary>Where does "OpenCode activity" come from?</summary><p>When available, the hub reads the local OpenCode database in read-only mode to show small summaries such as tracked sessions, tool calls, tokens, cost and checklist progress. It never reads account credentials and never copies conversations into the hub. If the database or SQLite support is unavailable, the hub keeps working from saved notes alone.</p></details>
       <details class="fold"><summary>How do I rename a project?</summary><p>Add a friendly name in <span class="mono">hub-config.json</span> under <span class="mono">displayNames</span>, for example <span class="mono">{"displayNames":{"my-project-key":"My Project"}}</span>. Run Update afterwards. Without a custom name, the hub builds a readable name from the folder name.</p></details>
       <details class="fold"><summary>What if I only want the simple pages?</summary><p>Keep using Simple view. You can still open Help and Search at any time. Advanced pages remain available when you need them.</p></details>
     </div>
