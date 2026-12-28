@@ -4,7 +4,7 @@
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com acoes reais (v1.2.0) | Antes: sem servidor local e 9 paginas | Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs so update/archive/status | Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates
 // @data 28-12-2026 15:24 | Tipo: correcao | Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) | Antes: uso citava 10 paginas | Depois: 11 paginas e override do banco OpenCode documentado
-// @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Traduzir motivos estaticos do CLI e alinhar serie 0.0.x (v0.0.11) | Antes: motivos de update em portugues | Depois: mensagens de status/update em ingles
+// @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) | Antes: motivos de update em portugues | Depois: mensagens de status/update em ingles
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
