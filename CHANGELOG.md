@@ -4,6 +4,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-28
+
+### Added
+
+- **Plain-English hub for non-technical users** across all global hub pages:
+  - Home rewritten as “What do you need to do?” with “Pick up where you left off”, “Needs your
+    attention”, “Changed in the last 7 days”, “Projects with open items”, “At a glance”, a
+    first-visit “Start here” panel, Copy summary and Print overview actions.
+  - New `help.html` with a 5-step guide, Simple vs Advanced view explanation, glossary, FAQ,
+    privacy notice and collapsible technical details.
+  - Simple view by default (Home, Projects, History, Search, Help) with an Advanced view toggle
+    (`?mode=advanced`, stored in localStorage) adding Connections, Decisions, Period Summary,
+    Active Edits, Health and Archive.
+  - Readable project names derived from keys or overridden through `displayNames` in
+    `hub-config.json`.
+  - Natural-language dates and statuses (“Today”, “2 days ago”, “No activity for 3 weeks”) with
+    exact timestamps on hover, and plain status labels (Active, No activity for…, Archived).
+  - Human filter labels with removable filter chips on every filtered page.
+  - Plain-English Connections page (“How projects are connected”, “Thicker line = more in
+    common”, “What these projects share”), Period Summary, Active Edits, Health summary with
+    friendly issue messages, and Archive with plain retention guidance.
+  - `hub.mjs serve [--port N] [--no-open]`: local-only HTTP server on `127.0.0.1` serving the hub
+    and project files, with one-click actions through `POST /api/update`, `POST /api/archive`
+    and `GET /api/status` (Update project pages, Archive/Reactivate with confirmation and toast).
+    Static `file://` pages show a plain fallback message.
+  - Accessibility and mobile improvements: `lang="en"` on hub pages, larger buttons/text in
+    Simple view, status dots with text labels, keyboard focus support and print styles.
+- `htmlPage` accepts optional `lang`, `headScript`, `headerExtra` and navigation classes while
+  keeping existing notebook views backwards compatible.
+- Hub tests expanded to 26 checks covering 10 plain-English pages, readable names, displayNames,
+  onboarding, help, natural dates, chips, real actions and the local server API.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

@@ -1,20 +1,25 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: paginas de claims/conflitos, saude do notebook e arquivo/retencao
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos tecnicos em portugues | Depois: Active Edits, Health acionavel e Archive com botoes reais em ingles simples
+// @data 28-12-2026 12:07 | Tipo: correcao | Motivo: Evitar links quebrados para projetos sem paginas geradas | Antes: Health e Archive linkavam para views/index.html inexistente | Depois: nome fica sem link e recebe aviso de notebook nao pronto
+// @data 28-12-2026 12:10 | Tipo: correcao | Motivo: Evitar link quebrado em Active Edits para projeto sem notebook | Antes: badge do projeto sempre apontava para views/index.html | Depois: badge vira texto quando hasNotebook e false
+// @data 28-12-2026 12:14 | Tipo: correcao | Motivo: Evitar link quebrado no botao de notebook em Active Edits | Antes: botao sempre apontava para views/index.html | Depois: botao so aparece quando hasNotebook e true
 
-// Global hub pages: claims/conflicts, health, archive/retention.
+// Plain-English global hub pages: Active Edits, Health, Archive.
 
 import {
-  ago,
   badge,
   DAY_MS,
   esc,
-  fmt,
   formatBytes,
+  helpTip,
   hubPage,
   levelBadge,
+  nameFor,
   nowStamp,
-  projectLink,
+  serverNote,
   statusBadge,
+  timeTag,
 } from "./base.mjs";
 
 function parseIso(iso) {
@@ -22,37 +27,49 @@ function parseIso(iso) {
   return Number.isFinite(ms) ? ms : 0;
 }
 
-export function renderClaimsPage(gl, { now = gl.now || Date.now() } = {}) {
+function renderClaimsPage(gl, { now = gl.now || Date.now() } = {}) {
   const claims = gl.claims || [];
   const conflicts = gl.conflictGroups || [];
   const totals = gl.totals || {};
-  const projectKeys = [...new Set(claims.map((c) => c.project))].sort();
-  const stateLabel = { open: "Aberto", expired: "Expirado", done: "Concluído" };
+  const projectKeys = [...new Set(claims.map((c) => c.project))].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
+  const stateLabel = { open: "Active", expired: "Expired", done: "Finished" };
   const stateCls = { open: "level-ok", expired: "level-warn", done: "neutral" };
+  const projectByKey = new Map((gl.projects || []).map((p) => [p.key, p]));
+  const projectBadge = (key) => {
+    const name = nameFor(gl, key);
+    const info = projectByKey.get(key);
+    return info && info.hasNotebook === false
+      ? `<span class="badge" title="Notebook pages not generated yet">${esc(name)}</span>`
+      : `<a class="badge" href="index.html?project=${encodeURIComponent(key)}">${esc(name)}</a>`;
+  };
 
   const claimCards = claims
     .map((c) => {
-      const searchText = [c.project, c.task, c.branch, c.session_id, c.state, c.worktreeLabel].join(" ").toLowerCase();
-      const conflicting = (c.conflicts || []).length;
-      const conflictHtml = conflicting
-        ? `<div class="conflict-note">Conflito: ${c.conflicts
-            .map((x) => `${esc(x.project)} · ${esc(x.branch)} · sessão <span class="mono">${esc(x.session_id)}</span>`)
+      const searchText = [c.project, c.projectName || nameFor(gl, c.project), c.task, c.branch, c.session_id, c.state, c.worktreeLabel].join(" ").toLowerCase();
+      const projectName = c.projectName || nameFor(gl, c.project);
+      const info = projectByKey.get(c.project);
+      const projBadge = info && info.hasNotebook === false
+        ? `<span class="badge" title="Notebook pages not generated yet">${esc(projectName)}</span>`
+        : `<a class="badge" href="index.html?project=${encodeURIComponent(c.project)}">${esc(projectName)}</a>`;
+      const conflictHtml = c.conflicts && c.conflicts.length
+        ? `<div class="conflict-note">Conflict: ${c.conflicts
+            .map((x) => `${esc(nameFor(gl, x.project))} · ${esc(x.branch)} · session <span class="mono">${esc(x.session_id)}</span>`)
             .join("; ")}</div>`
         : "";
       return `<article class="claim-card ${esc(c.state)}" data-state="${esc(c.state)}" data-project="${esc(c.project)}" data-search="${esc(searchText)}"${c.state === "open" ? "" : " hidden"}>
         <div class="meta">
           ${badge(stateLabel[c.state] || c.state, stateCls[c.state] || "")}
-          <a class="badge" href="index.html?project=${encodeURIComponent(c.project)}">${esc(c.project)}</a>
+          ${projBadge}
           ${c.branch ? `<span class="chip mono">${esc(c.branch)}</span>` : ""}
-          ${c.conflicts && c.conflicts.length ? badge(`${c.conflicts.length} conflito(s)`, "level-error") : ""}
-          <h3>${esc(c.task || "(sem tarefa)")}</h3>
+          ${c.conflicts && c.conflicts.length ? badge(`${c.conflicts.length} conflict(s)`, "level-error") : ""}
+          <h3>${esc(c.task || "(no task title)")}</h3>
         </div>
-        <div class="small muted">Sessão <span class="mono">${esc(c.session_id || "—")}</span> · worktree <span class="mono">${esc(c.worktreeLabel || "—")}</span> · criado ${esc(fmt(parseIso(c.created_at)))} · atualizado ${esc(fmt(parseIso(c.updated_at)))} · expira ${esc(c.expires_at ? fmt(parseIso(c.expires_at)) : "—")}</div>
+        <div class="small muted">Started ${timeTag(parseIso(c.created_at), now)} · Updated ${timeTag(parseIso(c.updated_at), now)} · Expires ${c.expires_at ? timeTag(parseIso(c.expires_at), now) : "never"} · Folder <span class="mono">${esc(c.worktreeLabel || "—")}</span></div>
         ${conflictHtml}
         <div class="chips" style="margin-top:8px">
-          <a class="btn sm" href="../${encodeURIComponent(c.project)}/views/index.html">Notebook</a>
-          <a class="btn sm" href="../${encodeURIComponent(c.project)}/claims/${encodeURIComponent(c.file)}">Arquivo do claim</a>
-          <button type="button" class="btn sm copy-btn" data-copy="${esc(c.session_id || c.task)}">Copiar sessão</button>
+          ${info && info.hasNotebook === false ? "" : `<a class="btn sm" href="../${encodeURIComponent(c.project)}/views/index.html">Open project notebook</a>`}
+          <a class="btn sm" href="../${encodeURIComponent(c.project)}/claims/${encodeURIComponent(c.file)}">Open edit record</a>
+          <button type="button" class="btn sm copy-btn" data-copy="${esc(c.session_id || c.task)}">Copy session ID</button>
         </div>
       </article>`;
     })
@@ -60,7 +77,7 @@ export function renderClaimsPage(gl, { now = gl.now || Date.now() } = {}) {
 
   const conflictCards = conflicts
     .map((g) => {
-      const typeText = g.type === "same_worktree" ? "Mesmo worktree, branches diferentes" : "Mesma branch/worktree com sessões diferentes";
+      const typeText = g.type === "same_worktree" ? "Same folder, different branches" : "Same branch and folder";
       return `<article class="conflict-card">
         <div class="meta" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
           ${badge(typeText, "level-error")}
@@ -70,48 +87,49 @@ export function renderClaimsPage(gl, { now = gl.now || Date.now() } = {}) {
         <ul class="digest-list">${g.claims
           .map(
             (c) =>
-              `<li><a class="badge" href="index.html?project=${encodeURIComponent(c.project)}">${esc(c.project)}</a> branch <span class="mono">${esc(c.branch)}</span> · sessão <span class="mono">${esc(c.session_id)}</span> · ${esc(c.task)} · <a href="../${encodeURIComponent(c.project)}/claims/${encodeURIComponent(c.file)}">claim</a></li>`
+              `<li>${projectBadge(c.project)} branch <span class="mono">${esc(c.branch)}</span> · session <span class="mono">${esc(c.session_id)}</span> · ${esc(c.task)} · <a href="../${encodeURIComponent(c.project)}/claims/${encodeURIComponent(c.file)}">edit record</a></li>`
           )
           .join("")}</ul>
-        <p class="small muted">Resolva encerrando ou pausando a sessão que não está mais usando o worktree/branch com <span class="mono">node branchguard.mjs release --status done</span>.</p>
+        <p class="small muted">To resolve this, ask the other session to finish or pause its edit. Advanced users can close it with <span class="mono">node branchguard.mjs release --status done</span>.</p>
       </article>`;
     })
     .join("\n");
 
   const body = `
 <div class="grid cards">
-  <div class="card metric"><div class="n">${totals.claimsOpen ?? claims.filter((c) => c.state === "open").length}</div><div class="l">claims abertos</div></div>
-  <div class="card metric"><div class="n">${totals.claimsExpired ?? claims.filter((c) => c.state === "expired").length}</div><div class="l">expirados</div></div>
-  <div class="card metric"><div class="n">${totals.claimsDone ?? claims.filter((c) => c.state === "done").length}</div><div class="l">concluídos</div></div>
-  <div class="card metric"><div class="n">${conflicts.length}</div><div class="l">conflitos worktree/branch</div></div>
+  <div class="card metric"><div class="n">${totals.claimsOpen ?? claims.filter((c) => c.state === "open").length}</div><div class="l">active edits</div></div>
+  <div class="card metric"><div class="n">${totals.claimsExpired ?? claims.filter((c) => c.state === "expired").length}</div><div class="l">expired</div></div>
+  <div class="card metric"><div class="n">${totals.claimsDone ?? claims.filter((c) => c.state === "done").length}</div><div class="l">finished</div></div>
+  <div class="card metric"><div class="n">${conflicts.length}</div><div class="l">folder or branch conflicts</div></div>
 </div>
-<div class="hub-section-head"><h2>Conflitos ativos</h2><span class="small muted">Claims abertos compartilhando worktree ou branch</span></div>
-${conflictCards || '<p class="empty-state">Nenhum conflito de worktree/branch detectado entre claims abertos.</p>'}
+<div class="hub-section-head"><h2>Conflicts to resolve ${helpTip("A conflict means two active edits are using the same folder or branch at the same time.")}</h2><span class="small muted">Active edits sharing a folder or branch</span></div>
+${conflictCards || '<p class="empty-state">No folder or branch conflicts right now.</p>'}
 
-<div class="hub-section-head"><h2>Claims</h2>${nowStamp(now)}</div>
+<div class="hub-section-head"><h2>Active Edits</h2>${nowStamp(now)}</div>
 <form class="toolbar hub-toolbar" id="claimsToolbar" action="claims.html" method="get">
   <div class="field">
-    <label for="claimsState">Estado</label>
+    <label for="claimsState">Show</label>
     <select id="claimsState">
-      <option value="open">Abertos</option>
-      <option value="expired">Expirados</option>
-      <option value="done">Concluídos</option>
-      <option value="all">Todos</option>
+      <option value="open">Active edits</option>
+      <option value="expired">Expired</option>
+      <option value="done">Finished</option>
+      <option value="all">All edits</option>
     </select>
   </div>
   <div class="field">
-    <label for="claimsProject">Projeto</label>
-    <select id="claimsProject"><option value="">Todos os projetos</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select>
+    <label for="claimsProject">Project</label>
+    <select id="claimsProject"><option value="">All projects</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(nameFor(gl, k))}</option>`).join("")}</select>
   </div>
   <div class="field grow">
-    <label for="claimsQ">Buscar</label>
-    <input type="search" id="claimsQ" placeholder="tarefa, branch, sessão...">
+    <label for="claimsQ">Search</label>
+    <input type="search" id="claimsQ" placeholder="Task, branch, or session...">
   </div>
-  <button type="button" class="btn" id="claimsClear">Limpar</button>
-  <span class="result-count" id="claimsCount">${claims.length} claim(s)</span>
+  <button type="button" class="btn" id="claimsClear">Clear filters</button>
+  <span class="result-count" id="claimsCount">${claims.length} edit(s)</span>
 </form>
+<div class="filter-chips" id="claimsChips" aria-label="Active filters"></div>
 <div id="claimsList">
-  ${claimCards || '<p class="empty-state">Nenhum claim registrado nos projetos.</p>'}
+  ${claimCards || '<p class="empty-state">No edits recorded yet. Active edits appear here when a helper session starts working on a project.</p>'}
 </div>`;
 
   const script = `
@@ -121,6 +139,7 @@ ${conflictCards || '<p class="empty-state">Nenhum conflito de worktree/branch de
   const projectSel = document.getElementById("claimsProject");
   const qInput = document.getElementById("claimsQ");
   const count = document.getElementById("claimsCount");
+  const chips = document.getElementById("claimsChips");
   function apply(updateUrl) {
     const state = stateSel.value;
     const project = projectSel.value;
@@ -134,7 +153,12 @@ ${conflictCards || '<p class="empty-state">Nenhum conflito de worktree/branch de
       card.hidden = !ok;
       if (ok) visible++;
     }
-    count.textContent = visible + " de " + cards.length + " claim(s)";
+    count.textContent = visible + " of " + cards.length + " edit(s)";
+    renderFilterChips(chips, [
+      { label: "Show", value: state === "open" ? "" : state, text: stateSel.options[stateSel.selectedIndex].text, clear: () => { stateSel.value = "open"; apply(true); } },
+      { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; apply(true); } },
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+    ]);
   }
   stateSel.value = qs("state") || "open";
   projectSel.value = qs("project");
@@ -148,45 +172,60 @@ ${conflictCards || '<p class="empty-state">Nenhum conflito de worktree/branch de
 
   return hubPage({
     page: "claims.html",
-    title: "Claims e conflitos",
-    subtitle: "Claims de branch/worktree entre projetos, expiração e conflitos de edição paralela",
+    title: "Active Edits",
+    subtitle: "Who is working on which folder or branch right now",
     body,
     script,
     now,
   });
 }
 
-export function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
+function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
   const health = gl.health || { stores: [], summary: {}, backups: [] };
   const stores = health.stores || [];
   const summary = health.summary || {};
+  const errorCount = summary.error || 0;
+  const warnCount = summary.warn || 0;
+  const headline = errorCount ? "Some notebooks need attention" : warnCount ? "A few things need attention" : "All notebooks look good";
+  const headMessage = errorCount
+    ? `${errorCount} project(s) have a problem and ${warnCount} have small issues. You can update the pages first, then read the details below.`
+    : warnCount
+    ? `${warnCount} project(s) have small issues. Updating project pages usually fixes missing or older pages.`
+    : "Every project notebook is ready to read. You can update pages at any time after adding new notes.";
+
   const storeCards = stores
     .map((s) => {
-      const searchText = [s.key, s.status, ...(s.issues || []).map((i) => i.text)].join(" ").toLowerCase();
+      const storeName = s.name || nameFor(gl, s.key);
+      const searchText = [s.key, storeName, s.status, ...(s.issues || []).map((i) => i.text)].join(" ").toLowerCase();
       const viewsText =
         s.viewsMissing === "all"
-          ? "views ausentes"
+          ? "Pages not generated yet"
           : Array.isArray(s.viewsMissing) && s.viewsMissing.length
-          ? `views incompletas (${s.viewsMissing.join(", ")})`
+          ? `Some pages missing (${s.viewsMissing.length})`
           : s.viewsStale
-          ? "views desatualizadas"
-          : "views ok";
+          ? "Pages are older than the latest history"
+          : "Pages are up to date";
       const issues = (s.issues || []).length
-        ? `<ul class="health-issues">${s.issues.map((i) => `<li>${levelBadge(i.level)} <span>${esc(i.text)}</span></li>`).join("")}</ul>`
-        : `<div class="small" style="margin-top:6px">${badge("sem problemas", "level-ok")}</div>`;
+        ? `<ul class="plain-list">${s.issues.map((i) => `<li class="issue-line">${levelBadge(i.level)} <span>${esc(i.text)}</span></li>`).join("")}</ul>`
+        : `<p class="small" style="margin:6px 0 0">${badge("Looks good", "level-ok")}</p>`;
+      const hasBook = s.hasNotebook !== false;
       return `<article class="health-store" data-status="${esc(s.status)}" data-search="${esc(searchText)}">
         <div class="meta">
-          <h3><a href="../${encodeURIComponent(s.key)}/views/index.html">${esc(s.key)}</a></h3>
+          <h3>${hasBook ? `<a href="../${encodeURIComponent(s.key)}/views/index.html">${esc(storeName)}</a>` : esc(storeName)}</h3>
           ${levelBadge(s.status)}
-          ${badge(formatBytes(s.sizeBytes))}
-          ${badge(`${s.fileCount} arquivo(s)`, "neutral")}
           ${badge(viewsText, s.viewsStale || s.viewsMissing === "all" || (Array.isArray(s.viewsMissing) && s.viewsMissing.length) ? "level-warn" : "level-ok")}
-          ${s.archiveExists ? badge("ARCHIVE.md", "neutral") : ""}
-          ${s.ledgerExists ? "" : badge("ledger ausente", "level-warn")}
         </div>
-        <div class="small muted">Claims: ${s.activeClaims} aberto(s) · ${s.expiredClaims} expirado(s) · ${s.doneClaims} concluído(s)</div>
-        ${s.ledgerError ? `<div class="small" style="color:var(--red)">ledger.json inválido: ${esc(s.ledgerError)}</div>` : ""}
+        <div class="small muted">${s.activeClaims} active edit(s) · ${s.expiredClaims} expired · ${s.doneClaims} finished</div>
         ${issues}
+        <div class="action-row" style="margin-top:8px">
+          ${hasBook ? `<a class="btn sm" href="../${encodeURIComponent(s.key)}/views/index.html">Open notebook</a>` : '<span class="small muted">Notebook pages not ready yet.</span>'}
+        </div>
+        <details class="tech-details"><summary>Show technical details</summary><div>
+          <p class="small muted">Project ID: <span class="mono">${esc(s.key)}</span></p>
+          <p class="small muted">Size: ${esc(formatBytes(s.sizeBytes))} · Files: ${s.fileCount} · Archive file: ${s.archiveExists ? "yes" : "no"} · History file: ${s.ledgerExists ? "yes" : "no"}</p>
+          ${s.ledgerError ? `<p class="small" style="color:var(--red)">History could not be read: ${esc(s.ledgerError)}</p>` : ""}
+          <pre>node hub.mjs update</pre>
+        </div></details>
       </article>`;
     })
     .join("\n");
@@ -201,48 +240,57 @@ export function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
     .join("");
 
   const body = `
+<section class="section-card recommend-card">
+  <div class="hub-section-head" style="margin-top:0"><h2>${esc(headline)}</h2>${nowStamp(now)}</div>
+  <p>${esc(headMessage)}</p>
+  <div class="action-row">
+    <button type="button" class="btn primary" data-action="update">Update projects that need attention</button>
+    <a class="btn sm" href="help.html">How to use this hub</a>
+  </div>
+  ${serverNote()}
+</section>
+
 <div class="grid cards">
-  <div class="card metric"><div class="n">${summary.stores ?? stores.length}</div><div class="l">stores</div><div class="small muted">${summary.ok ?? 0} ok · ${summary.warn ?? 0} alerta(s) · ${summary.error ?? 0} erro(s)</div></div>
-  <div class="card metric"><div class="n">${summary.issues ?? 0}</div><div class="l">achados de saúde</div></div>
-  <div class="card metric"><div class="n">${formatBytes(summary.totalBytes ?? 0)}</div><div class="l">tamanho dos stores</div></div>
-  <div class="card metric"><div class="n">${(health.backups || []).length}</div><div class="l">backups encontrados</div><div class="small muted">${formatBytes(summary.backups ?? 0)}</div></div>
-</div>
-<div class="section-card">
-  <h3>Ledger global</h3>
-  <div class="small muted">Versão do hub <span class="mono">${esc(gl.version ?? "?")}</span> · app <span class="mono">${esc(gl.appVersion || "?")}</span> · gerado em <span class="mono">${esc(fmt(now))}</span> · hash <span class="mono">${esc(String(gl.inputsHash || "").slice(0, 12))}</span></div>
-  <div class="small muted">Projetos: ${(gl.projects || []).length} · sessões: ${(gl.sessions || []).length} · notas manuais: ${(gl.manualNotes || []).length} · fios: ${(gl.threads || []).length}</div>
-  ${nowStamp(now)}
+  <div class="card metric"><div class="n">${summary.stores ?? stores.length}</div><div class="l">projects checked</div><div class="small muted">${summary.ok ?? 0} look good · ${warnCount} need attention · ${errorCount} error(s)</div></div>
+  <div class="card metric"><div class="n">${formatBytes(summary.totalBytes ?? 0)}</div><div class="l">total notebook size</div></div>
+  <div class="card metric"><div class="n">${(health.backups || []).length}</div><div class="l">backup copies found</div><div class="small muted">${formatBytes(summary.backups ?? 0)}</div></div>
 </div>
 
-<div class="hub-section-head"><h2>Saúde por store</h2><span class="small muted">Checagens de views, ledger, notas, resumos, claims e tamanho</span></div>
+<div class="hub-section-head"><h2>Health</h2><span class="small muted">Check each project notebook below</span></div>
 <form class="toolbar hub-toolbar" id="healthToolbar" action="health.html" method="get">
   <div class="field">
-    <label for="healthStatus">Status</label>
+    <label for="healthStatus">Show</label>
     <select id="healthStatus">
-      <option value="">Todos</option>
-      <option value="ok">OK</option>
-      <option value="warn">Alerta</option>
-      <option value="error">Erro</option>
+      <option value="">All projects</option>
+      <option value="ok">Look good</option>
+      <option value="warn">Need attention</option>
+      <option value="error">Error</option>
     </select>
   </div>
   <div class="field grow">
-    <label for="healthQ">Buscar</label>
-    <input type="search" id="healthQ" placeholder="store, problema...">
+    <label for="healthQ">Search</label>
+    <input type="search" id="healthQ" placeholder="Project or problem...">
   </div>
-  <button type="button" class="btn" id="healthClear">Limpar</button>
-  <span class="result-count" id="healthCount">${stores.length} store(s)</span>
+  <button type="button" class="btn" id="healthClear">Clear filters</button>
+  <span class="result-count" id="healthCount">${stores.length} project(s)</span>
 </form>
+<div class="filter-chips" id="healthChips" aria-label="Active filters"></div>
 <div id="healthList">
-  ${storeCards || '<p class="empty-state">Nenhum store encontrado.</p>'}
+  ${storeCards || '<p class="empty-state">No projects found yet.</p>'}
 </div>
 
-<h2>Backups vizinhos</h2>
+<h2>Backup copies</h2>
+<p class="small muted">Backups are shown for reference only. Nothing is deleted automatically.</p>
 ${
     backupRows
-      ? `<div class="table-wrap"><table><thead><tr><th>Backup</th><th class="num">Stores</th><th class="num">Notas</th><th class="num">Arquivos</th><th class="num">Tamanho</th></tr></thead><tbody>${backupRows}</tbody></table></div>`
-      : '<p class="empty-state">Nenhum backup encontrado ao lado do store.</p>'
+      ? `<div class="table-wrap"><table><thead><tr><th>Backup</th><th class="num">Projects</th><th class="num">Notes</th><th class="num">Files</th><th class="num">Size</th></tr></thead><tbody>${backupRows}</tbody></table></div>`
+      : '<p class="empty-state">No backup copies found next to this hub.</p>'
   }
-<p class="small muted">Backups são apenas detectados; nada é apagado automaticamente. Para atualizar views e ledger use <span class="cmd">node hub.mjs update</span>.</p>`;
+<details class="tech-details"><summary>Technical details</summary><div>
+  <p class="small muted">Hub data version <span class="mono">${esc(gl.version ?? "?")}</span> · app <span class="mono">${esc(gl.appVersion || "?")}</span> · generated <span class="mono">${esc(nowStamp(now))}</span></p>
+  <p class="small muted">Projects: ${(gl.projects || []).length} · work sessions: ${(gl.sessions || []).length} · handoff notes: ${(gl.manualNotes || []).length} · open topics: ${(gl.threads || []).length}</p>
+  <pre>node hub.mjs update\nnode hub.mjs health</pre>
+</div></details>`;
 
   const script = `
 (function () {
@@ -250,6 +298,7 @@ ${
   const statusSel = document.getElementById("healthStatus");
   const qInput = document.getElementById("healthQ");
   const count = document.getElementById("healthCount");
+  const chips = document.getElementById("healthChips");
   function apply(updateUrl) {
     const status = statusSel.value;
     const q = qInput.value.trim().toLowerCase();
@@ -260,7 +309,11 @@ ${
       card.hidden = !ok;
       if (ok) visible++;
     }
-    count.textContent = visible + " de " + cards.length + " store(s)";
+    count.textContent = visible + " of " + cards.length + " project(s)";
+    renderFilterChips(chips, [
+      { label: "Show", value: status, text: statusSel.options[statusSel.selectedIndex].text, clear: () => { statusSel.value = ""; apply(true); } },
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+    ]);
   }
   statusSel.value = qs("status");
   qInput.value = qs("q");
@@ -272,84 +325,97 @@ ${
 
   return hubPage({
     page: "health.html",
-    title: "Saúde do notebook",
-    subtitle: "Diagnóstico por store: views, ledger, notas, resumos, claims, tamanho e backups",
+    title: "Health",
+    subtitle: "Make sure every project notebook is ready to read",
     body,
     script,
     now,
   });
 }
 
-export function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
+function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
   const archive = gl.archive || { projects: [], totals: {}, suggestDays: 30 };
   const config = gl.config || {};
   const entries = archive.projects || [];
   const totals = archive.totals || {};
   const bodyRows = entries
     .map((p) => {
-      const searchText = [p.key, p.status, p.suggestion, p.archiveExists ? "archive" : ""].join(" ").toLowerCase();
+      const projectName = p.name || nameFor(gl, p.key);
+      const searchText = [p.key, projectName, p.status, p.suggestion, p.archiveExists ? "archive" : ""].join(" ").toLowerCase();
       const buckets = p.buckets || { recent: 0, mid: 0, old: 0 };
+      const project = (gl.projects || []).find((x) => x.key === p.key);
       const cmd = p.status === "archived" ? `node hub.mjs unarchive ${p.key}` : `node hub.mjs archive ${p.key}`;
+      const action = p.status === "archived" ? "reactivate" : "archive";
+      const actionLabel = p.status === "archived" ? "Reactivate" : "Archive";
+      const hasBook = p.hasNotebook !== false;
       return `<tr class="archive-row" data-status="${esc(p.status)}" data-search="${esc(searchText)}">
-        <td><a href="../${encodeURIComponent(p.key)}/views/index.html">${esc(p.key)}</a></td>
-        <td>${statusBadge(p.status)}</td>
+        <td>${hasBook ? `<a href="../${encodeURIComponent(p.key)}/views/index.html">${esc(projectName)}</a>` : `${esc(projectName)} <span class="table-sub">(notebook not ready)</span>`}</td>
+        <td>${statusBadge(p.status, project, now)}</td>
         <td class="num">${p.manualNotes}</td>
         <td class="num">${p.retroNotes}</td>
-        <td><span class="small">${buckets.recent} / ${buckets.mid} / ${buckets.old}</span><div class="table-sub">≤${archive.suggestDays}d / ≤90d / &gt;90d</div></td>
+        <td><span class="small">${buckets.recent} recent · ${buckets.mid} medium · ${buckets.old} old</span><div class="table-sub">recent ≤ ${archive.suggestDays}d · medium ≤ 90d · old &gt; 90d</div></td>
         <td class="num">${p.candidates}</td>
         <td class="num" style="white-space:nowrap">${formatBytes(p.sizeBytes)}</td>
-        <td>${p.archiveExists ? badge("ARCHIVE.md", "neutral") : '<span class="muted small">—</span>'}</td>
-        <td class="small">${esc(p.suggestion || "—")}${p.suggested ? ` ${badge("revisar", "level-warn")}` : ""}<div><button type="button" class="btn sm copy-btn" data-copy="${esc(cmd)}">Copiar comando</button></div></td>
+        <td>${p.archiveExists ? badge("Yes", "neutral") : '<span class="muted small">No</span>'}</td>
+        <td class="small">${esc(p.suggestion || "—")}${p.suggested ? ` ${badge("review", "level-warn")}` : ""}
+          <div class="action-row" style="margin-top:6px">
+            <button type="button" class="btn sm" data-action="${action}" data-key="${esc(p.key)}">${actionLabel}</button>
+            <button type="button" class="btn sm copy-btn" data-copy="${esc(cmd)}" title="Copy command for advanced users">Copy command</button>
+          </div>
+        </td>
       </tr>`;
     })
     .join("\n");
 
   const knownProjects = new Set(entries.map((p) => p.key));
-  const archivedList = (config.archived || []).map((k) => (knownProjects.has(k) ? `<a class="badge" href="?q=${encodeURIComponent(k)}">${esc(k)}</a>` : badge(`${k} (ausente)`, "level-warn")));
+  const archivedList = (config.archived || []).map((k) => (knownProjects.has(k) ? `<a class="badge" href="?q=${encodeURIComponent(nameFor(gl, k).toLowerCase())}">${esc(nameFor(gl, k))}</a>` : badge(`${k} (not found)`, "level-warn")));
 
   const body = `
 <div class="grid cards">
-  <div class="card metric"><div class="n">${totals.archivedProjects ?? 0}</div><div class="l">projetos arquivados</div></div>
-  <div class="card metric"><div class="n">${entries.filter((p) => p.status === "paused").length}</div><div class="l">projetos parados</div><div class="small muted">mais de ${config.pausedAfterDays} dias sem atividade</div></div>
-  <div class="card metric"><div class="n">${totals.candidates ?? 0}</div><div class="l">notas candidatas</div><div class="small muted">mais de ${archive.suggestDays} dias</div></div>
-  <div class="card metric"><div class="n">${(totals.manualNotes ?? 0) + (totals.retroNotes ?? 0)}</div><div class="l">notas no total</div><div class="small muted">${totals.manualNotes ?? 0} manual(is) · ${totals.retroNotes ?? 0} retroativa(s)</div></div>
+  <div class="card metric"><div class="n">${totals.archivedProjects ?? 0}</div><div class="l">archived projects</div></div>
+  <div class="card metric"><div class="n">${entries.filter((p) => p.status === "paused").length}</div><div class="l">no recent activity</div><div class="small muted">more than ${config.pausedAfterDays} days</div></div>
+  <div class="card metric"><div class="n">${totals.candidates ?? 0}</div><div class="l">old notes to review</div><div class="small muted">older than ${archive.suggestDays} days</div></div>
+  <div class="card metric"><div class="n">${(totals.manualNotes ?? 0) + (totals.retroNotes ?? 0)}</div><div class="l">handoff notes in total</div><div class="small muted">${totals.manualNotes ?? 0} manual · ${totals.retroNotes ?? 0} session</div></div>
 </div>
 
-<div class="section-card">
-  <h3>Política de retenção</h3>
-  <p class="small muted">Config em <span class="mono">hub-config.json</span>: <span class="mono">pausedAfterDays=${esc(config.pausedAfterDays)}</span>, <span class="mono">archiveSuggestDays=${esc(config.archiveSuggestDays)}</span>. Arquivar no hub só muda a classificação do projeto — nenhum arquivo é apagado. Para compactar notas antigas, consolide em <span class="mono">ARCHIVE.md</span> do projeto e mantenha as notas originais conforme sua política de retenção.</p>
-  <div class="chips">Arquivados: ${archivedList.length ? archivedList.join(" ") : '<span class="muted small">nenhum</span>'}</div>
-  <div class="chips" style="margin-top:8px">
-    <span class="chip mono">node hub.mjs archive &lt;projeto&gt;</span>
-    <span class="chip mono">node hub.mjs unarchive &lt;projeto&gt;</span>
-    <span class="chip mono">node hub.mjs update</span>
-  </div>
-</div>
+<section class="section-card">
+  <h3>How archiving works ${helpTip("Archiving only hides a project from the main list. No files are deleted.")}</h3>
+  <p class="small muted">Archiving a project hides it from the main list, but all notes stay in place. You can reactivate a project at any time. To review old notes, summarize them in <span class="mono">ARCHIVE.md</span>; nothing is deleted automatically.</p>
+  <div class="chips">Archived: ${archivedList.length ? archivedList.join(" ") : '<span class="muted small">none yet</span>'}</div>
+  <div class="action-row" style="margin-top:8px"><a class="btn sm" href="help.html">How to use this hub</a></div>
+  <details class="tech-details"><summary>Technical details</summary><div>
+    <p class="small muted">Settings in <span class="mono">hub-config.json</span>: <span class="mono">pausedAfterDays=${esc(config.pausedAfterDays)}</span>, <span class="mono">archiveSuggestDays=${esc(config.archiveSuggestDays)}</span>.</p>
+    <p class="small muted">Advanced commands:</p>
+    <pre>node hub.mjs archive &lt;project-key&gt;\nnode hub.mjs unarchive &lt;project-key&gt;\nnode hub.mjs update</pre>
+  </div></details>
+</section>
 
 <form class="toolbar hub-toolbar" id="archiveToolbar" action="archive.html" method="get">
   <div class="field">
-    <label for="archiveStatus">Status</label>
+    <label for="archiveStatus">Show</label>
     <select id="archiveStatus">
-      <option value="">Todos</option>
-      <option value="active">Ativos</option>
-      <option value="paused">Parados</option>
-      <option value="archived">Arquivados</option>
+      <option value="">All projects</option>
+      <option value="active">Active</option>
+      <option value="paused">No recent activity</option>
+      <option value="archived">Archived</option>
     </select>
   </div>
   <div class="field grow">
-    <label for="archiveQ">Buscar</label>
-    <input type="search" id="archiveQ" placeholder="projeto, sugestão...">
+    <label for="archiveQ">Search</label>
+    <input type="search" id="archiveQ" placeholder="Project or suggestion...">
   </div>
-  <button type="button" class="btn" id="archiveClear">Limpar</button>
-  <span class="result-count" id="archiveCount">${entries.length} projeto(s)</span>
+  <button type="button" class="btn" id="archiveClear">Clear filters</button>
+  <span class="result-count" id="archiveCount">${entries.length} project(s)</span>
 </form>
+<div class="filter-chips" id="archiveChips" aria-label="Active filters"></div>
 <div class="table-wrap"><table>
-  <thead><tr><th>Projeto</th><th>Status</th><th class="num">Manual</th><th class="num">Retro</th><th>Faixas de idade</th><th class="num">Candidatas</th><th class="num">Tamanho</th><th>Archive</th><th>Sugestão</th></tr></thead>
+  <thead><tr><th>Project</th><th>Status</th><th class="num">Handoff notes</th><th class="num">Session summaries</th><th>Note ages</th><th class="num">Old notes</th><th class="num">Size</th><th>Archive file</th><th>Suggestion</th></tr></thead>
   <tbody id="archiveBody">
-    ${bodyRows || '<tr><td colspan="9" class="empty-state">Nenhum projeto encontrado.</td></tr>'}
+    ${bodyRows || '<tr><td colspan="9" class="empty-state">No projects found yet.</td></tr>'}
   </tbody>
 </table></div>
-<p class="small muted">${nowStamp(now)} · Faixas: recentes (≤ ${archive.suggestDays} dias) / intermediárias (≤ 90 dias) / antigas (&gt; 90 dias).</p>`;
+${serverNote()}
+<p class="small muted">${nowStamp(now)} · Note ages: recent (≤ ${archive.suggestDays} days) · medium (≤ 90 days) · old (&gt; 90 days).</p>`;
 
   const script = `
 (function () {
@@ -357,6 +423,7 @@ export function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
   const statusSel = document.getElementById("archiveStatus");
   const qInput = document.getElementById("archiveQ");
   const count = document.getElementById("archiveCount");
+  const chips = document.getElementById("archiveChips");
   function apply(updateUrl) {
     const status = statusSel.value;
     const q = qInput.value.trim().toLowerCase();
@@ -367,7 +434,11 @@ export function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
       row.hidden = !ok;
       if (ok) visible++;
     }
-    count.textContent = visible + " de " + rows.length + " projeto(s)";
+    count.textContent = visible + " of " + rows.length + " project(s)";
+    renderFilterChips(chips, [
+      { label: "Show", value: status, text: statusSel.options[statusSel.selectedIndex].text, clear: () => { statusSel.value = ""; apply(true); } },
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+    ]);
   }
   statusSel.value = qs("status");
   qInput.value = qs("q");
@@ -379,10 +450,12 @@ export function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
 
   return hubPage({
     page: "archive.html",
-    title: "Arquivo e retenção",
-    subtitle: "Projetos ativos, parados e arquivados, faixas de idade das notas, tamanho e sugestões de compactação",
+    title: "Archive",
+    subtitle: "Keep old projects out of the main list without deleting anything",
     body,
     script,
     now,
   });
 }
+
+export { renderArchivePage, renderClaimsPage, renderHealthPage };

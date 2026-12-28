@@ -1,8 +1,9 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Cobertura automatizada do hub global (v1.1.0) | Antes: sem testes do hub | Depois: 24 checagens de build, paginas, incremental, update, archive e HTML
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Cobertura do hub em ingles simples e acoes locais (v1.2.0) | Antes: asserts em portugues e 9 paginas | Depois: 10 paginas em ingles simples, displayNames, ajuda, chips, acoes e API do servidor local
 
-// Global hub tests: data aggregation, 9 pages, incremental build/update, archive and conflicts.
-// Uses temporary stores only; never touches the real handoff store.
+// Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
+// local server API and conflicts. Uses temporary stores only.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,13 +13,16 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
+import { createHubServer } from "../skills/handoff-notebook-context/scripts/lib/hubserver.mjs";
+import { archiveProject, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPTS = path.resolve(HERE, "../skills/handoff-notebook-context/scripts");
 const HUB = path.join(SCRIPTS, "hub.mjs");
 const DAY = 86400000;
 const NOW = Date.parse("2026-12-28T15:00:00.000Z");
-const PAGES = ["index.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"];
+const PAGES = ["index.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html", "help.html"];
+const NAV_HREFS = ["index.html", "index.html#projects", "timeline.html", "search.html", "help.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"];
 
 let passed = 0;
 function ok(name) {
@@ -176,7 +180,10 @@ function createFixture() {
       { session_id: "ses_delta_claim", task: "Delta expired", branch: "feat/delta", worktree: shared, status: "active", created_at: "2026-11-20T10:00:00.000Z", updated_at: "2026-11-20T10:00:00.000Z", expires_at: "2026-12-01T10:00:00.000Z" },
     ],
   });
-  fs.writeFileSync(path.join(store, "hub-config.json"), JSON.stringify({ archived: [gamma.key], pausedAfterDays: 14, archiveSuggestDays: 30 }, null, 2));
+  fs.writeFileSync(
+    path.join(store, "hub-config.json"),
+    JSON.stringify({ archived: [gamma.key], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: { [alpha.key]: "Alpha Project" } }, null, 2)
+  );
   return { base, store, shared, alpha, beta, gamma, delta };
 }
 
@@ -203,7 +210,8 @@ assert.equal(first.totals.claimsOpen, 2);
 assert.equal(first.totals.claimsExpired, 1);
 assert.equal(first.totals.claimsDone, 1);
 assert.equal(first.totals.conflicts, 1);
-ok("build writes all 9 pages + global-ledger.json and classifies projects");
+assert.equal(first.config.displayNames[fx.alpha.key], "Alpha Project");
+ok("build writes all 10 pages + global-ledger.json and classifies projects");
 
 for (const page of PAGES) {
   const file = path.join(store, "views", page);
@@ -211,21 +219,29 @@ for (const page of PAGES) {
   assert.ok(fs.statSync(file).size > 2000, `${page} too small`);
   const html = read(file);
   assert.ok(html.startsWith("<!doctype html>"), `${page} doctype`);
-  assert.ok(html.includes('lang="pt-BR"'), `${page} lang`);
+  assert.ok(html.includes('lang="en"'), `${page} lang`);
+  assert.ok(html.includes("data-hub-mode"), `${page} mode bootstrap`);
+  assert.ok(html.includes("hubModeToggle"), `${page} mode toggle`);
+  assert.ok(html.includes("nav-advanced"), `${page} advanced nav class`);
+  assert.ok(html.includes("Everything stays on this computer. Nothing is uploaded."), `${page} privacy footer`);
+  assert.ok(html.includes("Plain-English local pages"), `${page} simple footer`);
   assert.ok(!/<script[^>]+src=/i.test(html), `${page} has external script`);
   assert.ok(!/<link[^>]+href=["']https?:/i.test(html), `${page} has external link`);
   assert.ok(!html.includes(fx.base), `${page} leaks absolute temp path`);
   assert.ok(html.includes("hub.mjs"), `${page} footer mentions hub`);
-  for (const href of ["index.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"]) {
+  for (const href of NAV_HREFS) {
     assert.ok(html.includes(`href="${href}"`), `${page} nav ${href}`);
   }
 }
-ok("all hub pages are self-contained, navigable and free of absolute temp paths");
+ok("all 10 hub pages are plain-English, self-contained and free of absolute temp paths");
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
-assert.equal(ledger.version, 1);
-assert.equal(ledger.appVersion, "1.1.0");
+assert.equal(ledger.version, 3);
+assert.equal(ledger.appVersion, "1.2.0");
 assert.equal(ledger.config.archived.length, 1);
+assert.equal(ledger.config.displayNames[fx.alpha.key], "Alpha Project");
+assert.equal(ledger.projectNames[fx.alpha.key], "Alpha Project");
+assert.equal(ledger.projectNames[fx.beta.key], "Beta");
 assert.equal(ledger.projects.find((p) => p.key === fx.alpha.key).status, "active");
 assert.equal(ledger.projects.find((p) => p.key === fx.beta.key).status, "paused");
 assert.equal(ledger.projects.find((p) => p.key === fx.gamma.key).status, "archived");
@@ -240,95 +256,167 @@ const sharedFile = ledger.relations.sharedItems.find((i) => i.type === "file" &&
 assert.ok(sharedFile, "shared file relation");
 assert.deepEqual(sharedFile.projects.slice().sort(), [fx.alpha.key, fx.beta.key, fx.delta.key].sort());
 assert.ok(ledger.health.stores.every((s) => s.viewsMissing === "all"));
+assert.ok(ledger.health.stores.every((s) => s.name));
+assert.ok(ledger.health.stores.some((s) => s.issues.some((i) => i.text === "Project pages have not been generated yet.")));
 assert.equal(ledger.archive.totals.candidates > 0, true);
-ok("global-ledger aggregates projects, threads, claims/conflicts, relations, health and archive data");
+ok("global-ledger has readable project names, plain-English health and search-ready data");
 
 const indexHtml = read(path.join(store, "views", "index.html"));
-assert.ok(indexHtml.includes("Visão do dia"));
-assert.ok(indexHtml.includes("Precisa da sua atenção"));
-assert.ok(indexHtml.includes(fx.alpha.key));
-assert.ok(indexHtml.includes("Ativo"));
-assert.ok(indexHtml.includes("Parado"));
-assert.ok(indexHtml.includes("Arquivado"));
+assert.ok(indexHtml.includes("What do you need to do?"));
+assert.ok(indexHtml.includes("Pick up where you left off"));
+assert.ok(indexHtml.includes("Needs your attention"));
+assert.ok(indexHtml.includes("Changed in the last 7 days"));
+assert.ok(indexHtml.includes("Projects with open items"));
+assert.ok(indexHtml.includes("At a glance"));
+assert.ok(indexHtml.includes("Start here"));
+assert.ok(indexHtml.includes("Alpha Project"));
+assert.ok(indexHtml.includes("Active"));
+assert.ok(indexHtml.includes("No activity for"));
+assert.ok(indexHtml.includes("Archived"));
+assert.ok(indexHtml.includes("Last work"));
 assert.ok(indexHtml.includes("Ship alpha"));
+assert.ok(indexHtml.includes("Copy summary"));
+assert.ok(indexHtml.includes("Print overview"));
+assert.ok(indexHtml.includes("Update project pages"));
+assert.ok(indexHtml.includes('data-action="update"'));
+assert.ok(indexHtml.includes("2 days ago"));
+assert.ok(indexHtml.includes("<time datetime="));
 assert.ok(indexHtml.includes("statusFilter"));
 assert.ok(indexHtml.includes("projectFilter"));
 assert.ok(indexHtml.includes('id="tagFilter"'));
-assert.ok(indexHtml.includes("Copiar briefing"));
-ok("index page shows daily view, statuses, attention, filters and copy-briefing");
+assert.ok(indexHtml.includes("projectFilterChips"));
+assert.ok(indexHtml.includes("welcomePanel"));
+assert.ok(indexHtml.includes("welcomeDismiss"));
+assert.ok(!indexHtml.includes("Visão do dia"));
+assert.ok(!indexHtml.includes("Precisa da sua atenção"));
+assert.ok(!indexHtml.includes("Copiar briefing"));
+ok("Home shows what to do, readable project names, natural dates, onboarding, summary and update action");
 
 const timelineHtml = read(path.join(store, "views", "timeline.html"));
 assert.ok(timelineHtml.includes("<svg"));
-assert.ok(timelineHtml.includes("Atividade semanal por projeto"));
+assert.ok(timelineHtml.includes("Work by week and project"));
 assert.ok(timelineHtml.includes("tlProject"));
 assert.ok(timelineHtml.includes("tlWeek"));
 assert.ok(timelineHtml.includes("tlPeriod"));
+assert.ok(timelineHtml.includes("tlQ"));
+assert.ok(timelineHtml.includes("tlChips"));
 assert.ok(timelineHtml.includes("Fix alpha feature"));
 assert.ok(timelineHtml.includes("Alpha handoff"));
-assert.ok(timelineHtml.includes("Subagente"));
+assert.ok(timelineHtml.includes("Subtask"));
+assert.ok(timelineHtml.includes("Show more"));
+assert.ok(timelineHtml.includes("2 days ago"));
 assert.ok(!timelineHtml.includes("C:\\Users\\Test"), "timeline scrubs local absolute paths");
 assert.ok(timelineHtml.includes("…/file.js"));
-ok("timeline page renders weekly stacked chart and filterable events");
+assert.ok(!timelineHtml.includes("Atividade semanal por projeto"));
+assert.ok(!timelineHtml.includes("Subagente"));
+ok("History renders weekly chart, plain filters/chips and natural dates");
 
 const searchHtml = read(path.join(store, "views", "search.html"));
 assert.ok(searchHtml.includes('id="search-index"'));
 assert.ok(searchHtml.includes("Fix alpha feature"));
 assert.ok(searchHtml.includes("Manual decision for alpha"));
 assert.ok(searchHtml.includes("Use Phinx for schema"));
+assert.ok(searchHtml.includes('"kind":"Work session"'));
+assert.ok(searchHtml.includes('"kind":"Handoff note"'));
+assert.ok(searchHtml.includes('"kind":"Decision"'));
+assert.ok(searchHtml.includes('"projectName":"Alpha Project"'));
+assert.ok(!searchHtml.includes('"kind":"Sessão"'));
 assert.ok(searchHtml.includes("searchKind"));
 assert.ok(searchHtml.includes("searchProject"));
-ok("search page embeds the global index with kind/project filters");
+assert.ok(searchHtml.includes("searchChips"));
+assert.ok(searchHtml.includes("Try: invoice, login error, phinx"));
+ok("Search embeds the plain-English global index with human filters and chips");
 
 const relationsHtml = read(path.join(store, "views", "relations.html"));
-assert.ok(relationsHtml.includes("Mapa de relações entre projetos"));
+assert.ok(relationsHtml.includes("How projects are connected"));
+assert.ok(relationsHtml.includes("Projects are linked because they share files, topics, or folders."));
+assert.ok(relationsHtml.includes("Thicker line = more in common"));
+assert.ok(relationsHtml.includes("What these projects share"));
 assert.ok(relationsHtml.includes("<svg"));
 assert.ok(relationsHtml.includes("src/shared.js"));
+assert.ok(relationsHtml.includes("Alpha Project"));
 assert.ok(relationsHtml.includes("relProject"));
-assert.ok(relationsHtml.includes("Relações por par de projetos"));
-ok("relations page renders deterministic SVG map and shared item tables");
+assert.ok(relationsHtml.includes("relQ"));
+assert.ok(relationsHtml.includes("relChips"));
+assert.ok(!relationsHtml.includes("Mapa de relações entre projetos"));
+ok("Connections explains the map and shared items in plain English");
 
 const decisionsHtml = read(path.join(store, "views", "decisions.html"));
 assert.ok(decisionsHtml.includes("Use Phinx for schema"));
 assert.ok(decisionsHtml.includes("Manual decision for alpha"));
 assert.ok(decisionsHtml.includes("Use legacy MySQL 8.0"));
+assert.ok(decisionsHtml.includes("Search decisions"));
+assert.ok(decisionsHtml.includes("Open original note"));
 assert.ok(decisionsHtml.includes("decProject"));
 assert.ok(decisionsHtml.includes("decPeriod"));
 assert.ok(decisionsHtml.includes("decQ"));
-ok("decisions page aggregates ledger + manual decisions with filters");
+assert.ok(decisionsHtml.includes("decChips"));
+assert.ok(decisionsHtml.includes("Alpha Project"));
+assert.ok(decisionsHtml.includes("2 days ago"));
+ok("Decisions lists plain-English decisions with filters and chips");
 
 const digestHtml = read(path.join(store, "views", "digest.html"));
 assert.ok(digestHtml.includes("data-period-view="));
 assert.ok(digestHtml.includes("periodSelect"));
-assert.ok(digestHtml.includes("Patamar por projeto"));
-assert.ok(digestHtml.includes("Entregas concluídas"));
-assert.ok(digestHtml.includes("Retrabalho"));
+assert.ok(digestHtml.includes("By project"));
+assert.ok(digestHtml.includes("Completed work"));
+assert.ok(digestHtml.includes("Decisions"));
+assert.ok(digestHtml.includes("Open items"));
+assert.ok(digestHtml.includes("Files revisited"));
 assert.ok(digestHtml.includes("?period="));
-ok("digest page pre-renders week/month periods with per-project standing");
+assert.ok(digestHtml.includes("Previous"));
+assert.ok(digestHtml.includes("Next"));
+assert.ok(!digestHtml.includes("Patamar por projeto"));
+ok("Period Summary pre-renders week/month periods with plain-English standing and lists");
 
 const claimsHtml = read(path.join(store, "views", "claims.html"));
-assert.ok(claimsHtml.includes("Conflitos ativos"));
-assert.ok(claimsHtml.includes(fx.alpha.key));
-assert.ok(claimsHtml.includes(fx.beta.key));
-assert.ok(claimsHtml.includes("Mesmo worktree"));
-assert.ok(claimsHtml.includes("Expirado"));
-assert.ok(claimsHtml.includes("Concluído"));
+assert.ok(claimsHtml.includes("Conflicts to resolve"));
+assert.ok(claimsHtml.includes("Same folder, different branches"));
+assert.ok(claimsHtml.includes("Alpha Project"));
+assert.ok(claimsHtml.includes("Beta"));
+assert.ok(claimsHtml.includes("Active"));
+assert.ok(claimsHtml.includes("Expired"));
+assert.ok(claimsHtml.includes("Finished"));
 assert.ok(claimsHtml.includes("claimsState"));
-ok("claims page lists open/expired/done claims and conflicts");
+assert.ok(claimsHtml.includes("claimsChips"));
+assert.ok(claimsHtml.includes("Copy session ID"));
+assert.ok(!claimsHtml.includes("Mesmo worktree"));
+ok("Active Edits lists edits and conflicts in plain English");
 
 const healthHtml = read(path.join(store, "views", "health.html"));
-assert.ok(healthHtml.includes("Saúde por store"));
-assert.ok(healthHtml.includes("views ausentes"));
+assert.ok(healthHtml.includes("Health"));
+assert.ok(healthHtml.includes("A few things need attention") || healthHtml.includes("Some notebooks need attention") || healthHtml.includes("All notebooks look good"));
+assert.ok(healthHtml.includes("Project pages have not been generated yet."));
+assert.ok(healthHtml.includes("Show technical details"));
+assert.ok(healthHtml.includes('data-action="update"'));
+assert.ok(healthHtml.includes("Backup copies"));
 assert.ok(healthHtml.includes("healthStatus"));
-assert.ok(healthHtml.includes("Backups vizinhos"));
-ok("health page reports missing views and per-store issues");
+assert.ok(healthHtml.includes("healthChips"));
+assert.ok(!healthHtml.includes("views ausentes"));
+ok("Health shows a friendly summary, issues and collapsible technical details");
 
 const archiveHtml = read(path.join(store, "views", "archive.html"));
-assert.ok(archiveHtml.includes("Política de retenção"));
-assert.ok(archiveHtml.includes("Faixas de idade"));
-assert.ok(archiveHtml.includes("node hub.mjs archive"));
-assert.ok(archiveHtml.includes("Arquivados"));
-assert.ok(archiveHtml.includes(fx.gamma.key));
-ok("archive page shows retention bands, archived projects and commands");
+assert.ok(archiveHtml.includes("How archiving works"));
+assert.ok(archiveHtml.includes("Note ages"));
+assert.ok(archiveHtml.includes("data-action=\"archive\""));
+assert.ok(archiveHtml.includes("data-action=\"reactivate\""));
+assert.ok(archiveHtml.includes("Alpha Project"));
+assert.ok(archiveHtml.includes("Gamma"));
+assert.ok(archiveHtml.includes("archiveChips"));
+assert.ok(!archiveHtml.includes("Política de retenção"));
+ok("Archive shows plain-English retention info and real action buttons");
+
+const helpHtml = read(path.join(store, "views", "help.html"));
+assert.ok(helpHtml.includes("How to use this hub"));
+assert.ok(helpHtml.includes("Simple view and Advanced view"));
+assert.ok(helpHtml.includes("What do the words mean?"));
+assert.ok(helpHtml.includes("Project notebook"));
+assert.ok(helpHtml.includes("Handoff note"));
+assert.ok(helpHtml.includes("Is anything sent to the internet?"));
+assert.ok(helpHtml.includes("Everything stays on this computer. Nothing is uploaded."));
+assert.ok(helpHtml.includes("displayNames"));
+assert.ok(helpHtml.includes("node hub.mjs serve"));
+ok("Help page has guide, glossary, FAQ and privacy in plain English");
 
 // --- Incremental build ---
 const indexFile = path.join(store, "views", "index.html");
@@ -365,13 +453,13 @@ ok("--force rescans every store and re-renders");
 // --- Status ---
 const status = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
 assert.equal(status.ok, true);
-assert.equal(status.pages.length, 9);
+assert.equal(status.pages.length, 10);
 assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "1.1.0");
-ok("status reports projects, classifications and hub pages");
+assert.equal(status.hubVersion, "1.2.0");
+ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
 const update1 = runHub(["update", "--store", store, "--now", String(NOW), "--json"]);
@@ -414,11 +502,11 @@ assert.equal(skip.storeViews.updated, 0);
 assert.equal(skip.storeViews.failed, 0);
 ok("update --skip-store-views skips store view scripts and still rebuilds the hub");
 
-// Health after store views exist should no longer report missing views.
+// Health after store views exist should no longer report missing pages.
 const health2 = runHub(["build", "--store", store, "--now", String(NOW), "--force", "--json"]);
 assert.equal(health2.changed, true);
-assert.ok(!read(path.join(store, "views", "health.html")).includes("views ausentes"));
-ok("health page clears missing-views warning after update");
+assert.ok(!read(path.join(store, "views", "health.html")).includes("Project pages have not been generated yet."));
+ok("health page clears missing-pages warning after update");
 
 // --- Archive / unarchive ---
 const archived = runHub(["archive", fx.delta.key, "--store", store, "--now", String(NOW), "--json"]);
@@ -428,6 +516,7 @@ assert.equal(archived.archived, true);
 let config = JSON.parse(read(path.join(store, "hub-config.json")));
 assert.ok(config.archived.includes(fx.delta.key));
 assert.ok(config.archived.includes(fx.gamma.key));
+assert.equal(config.displayNames[fx.alpha.key], "Alpha Project");
 let statusArchived = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
 assert.equal(statusArchived.projects.find((p) => p.key === fx.delta.key).status, "archived");
 assert.ok(read(path.join(store, "views", "index.html")).includes(`data-key="${fx.delta.key}" data-status="archived"`));
@@ -436,6 +525,7 @@ assert.equal(unarchived.archived, false);
 config = JSON.parse(read(path.join(store, "hub-config.json")));
 assert.ok(!config.archived.includes(fx.delta.key));
 assert.ok(config.archived.includes(fx.gamma.key));
+assert.equal(config.displayNames[fx.alpha.key], "Alpha Project");
 const statusActive = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
 assert.equal(statusActive.projects.find((p) => p.key === fx.delta.key).status, "active");
 ok("archive/unarchive update hub-config.json, status and rendered project cards");
@@ -445,6 +535,67 @@ const bad = runHub(["archive", "does-not-exist", "--store", store, "--json"], { 
 assert.equal(bad.code, 2);
 assert.match(bad.stderr, /unknown project/);
 ok("archive rejects unknown project keys");
+
+// --- Local server API ---
+{
+  const viewsDir = path.join(store, "views");
+  const server = createHubServer({
+    store,
+    output: viewsDir,
+    actions: {
+      status: () => statusHub({ store, now: NOW }),
+      update: () => updateHub({ store, output: viewsDir, now: NOW }),
+      archive: ({ key, archived: flag }) => archiveProject({ store, output: viewsDir, key, archived: flag, now: NOW }),
+    },
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  try {
+    const homeRes = await fetch(`${baseUrl}/views/index.html`);
+    assert.equal(homeRes.status, 200);
+    const homeBody = await homeRes.text();
+    assert.ok(homeBody.includes("What do you need to do?"));
+    assert.equal((await fetch(`${baseUrl}/views/help.html`)).status, 200);
+    const statusRes = await fetch(`${baseUrl}/api/status`);
+    assert.equal(statusRes.status, 200);
+    const statusBody = await statusRes.json();
+    assert.equal(statusBody.command, "status");
+    assert.equal(statusBody.pages.length, 10);
+    const archiveRes = await fetch(`${baseUrl}/api/archive`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.delta.key, archived: true }),
+    });
+    assert.equal(archiveRes.status, 200);
+    const archivedBody = await archiveRes.json();
+    assert.equal(archivedBody.archived, true);
+    assert.ok(JSON.parse(read(path.join(store, "hub-config.json"))).archived.includes(fx.delta.key));
+    const restoreRes = await fetch(`${baseUrl}/api/archive`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.delta.key, archived: false }),
+    });
+    assert.equal(restoreRes.status, 200);
+    assert.equal((await restoreRes.json()).archived, false);
+    const updateRes = await fetch(`${baseUrl}/api/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    assert.equal(updateRes.status, 200);
+    assert.equal((await updateRes.json()).ok, true);
+    const forbidden = await fetch(`${baseUrl}/api/status`, { headers: { Origin: "https://example.com" } });
+    assert.equal(forbidden.status, 403);
+    const missing = await fetch(`${baseUrl}/views/nope.html`);
+    assert.equal(missing.status, 404);
+    const traversal = await fetch(`${baseUrl}/%2e%2e/package.json`);
+    assert.equal(traversal.status, 404);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+ok("local hub server serves pages and exposes update/archive/status APIs safely");
 
 // --- Unavailable roots + custom output ---
 const ghostStore = path.join(fx.base, "ghost-store");
@@ -470,7 +621,7 @@ assert.ok(!fs.existsSync(path.join(ghostStore, "ghost-1234", "views", "index.htm
 const storeDirs = fs.readdirSync(ghostStore).filter((n) => n !== "views" && n !== "global-ledger.json" && n !== "hub-config.json");
 assert.deepEqual(storeDirs, ["ghost-1234"]);
 const ghostConfig = JSON.parse(read(path.join(ghostStore, "hub-config.json")));
-assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30 });
+assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {} });
 ok("update skips unavailable project roots gracefully and honors --output");
 
 fs.rmSync(fx.base, { recursive: true, force: true });

@@ -1,5 +1,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente leitura isolada por projeto | Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: nomes por chave e mensagens tecnicas em portugues | Depois: displayNames, nomes legiveis, textos humanos em ingles e tipos de busca simples
+// @data 28-12-2026 12:07 | Tipo: correcao | Motivo: Evitar links quebrados para projetos sem paginas geradas | Antes: cartoes ligavam para views inexistentes | Depois: hasNotebook no ledger e links condicionais
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -29,7 +31,7 @@ import {
 import { noteTitleFor } from "./extract.mjs";
 import { buildCanonicalThreads, normalizeText } from "./insights.mjs";
 
-export const HUB_DATA_VERSION = 1;
+export const HUB_DATA_VERSION = 3;
 export const HUB_PAGE_FILES = [
   "index.html",
   "timeline.html",
@@ -40,6 +42,7 @@ export const HUB_PAGE_FILES = [
   "claims.html",
   "health.html",
   "archive.html",
+  "help.html",
 ];
 export const STORE_VIEW_FILES = ["index.html", "timeline.html", "graph.html", "heatmap.html", "threads.html", "digest.html"];
 export const STORE_VIEW_COMMANDS = [
@@ -95,7 +98,7 @@ const GENERIC_WORKSPACES = new Set([
 ]);
 
 export function defaultHubConfig() {
-  return { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30 };
+  return { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {} };
 }
 
 export function normalizeHubConfig(raw) {
@@ -104,11 +107,32 @@ export function normalizeHubConfig(raw) {
   const archived = Array.isArray(raw.archived) ? [...new Set(raw.archived.map((k) => String(k).trim()).filter(Boolean))].sort() : [];
   const paused = Number(raw.pausedAfterDays);
   const suggest = Number(raw.archiveSuggestDays);
+  const displayNames = {};
+  if (raw.displayNames && typeof raw.displayNames === "object" && !Array.isArray(raw.displayNames)) {
+    for (const [key, value] of Object.entries(raw.displayNames)) {
+      const k = String(key).trim();
+      const v = String(value == null ? "" : value).trim();
+      if (k && v) displayNames[k] = v.slice(0, 80);
+    }
+  }
   return {
     archived,
     pausedAfterDays: Number.isFinite(paused) && paused >= 0 ? paused : def.pausedAfterDays,
     archiveSuggestDays: Number.isFinite(suggest) && suggest > 0 ? suggest : def.archiveSuggestDays,
+    displayNames,
   };
+}
+
+export function projectDisplayName(key, config) {
+  const rawKey = String(key || "");
+  const configured = config && config.displayNames ? config.displayNames[rawKey] : "";
+  if (configured) return configured;
+  const base = rawKey.replace(/-[0-9a-f]{8}$/i, "").replace(/[-_]+/g, " ").trim();
+  if (!base) return rawKey || "Project";
+  return base
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 export function loadHubConfig(store) {
@@ -626,6 +650,7 @@ export function scanProject(store, key, { now = Date.now() } = {}) {
       extraRetroFiles: extraRetroFiles.length,
       missingViews,
       viewsFiles,
+      hasNotebook: viewsFiles.includes("index.html"),
       newestViewMtime,
       newestNoteMtime,
       sessionsMissingSummary: missingSummary,
@@ -787,10 +812,12 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
 
   const projects = scanned.map((data) => ({
     key: data.key,
+    name: projectDisplayName(data.key, config),
     identity: data.identity,
     status: classify(data.lastActivityAt, data.key, config, now),
     workspaces: data.workspaces,
     rootsAvailable: data.rootsAvailable,
+    hasNotebook: Boolean(data.inputs.hasNotebook),
     counts: data.counts,
     themesTop: data.themesTop,
     lastSessionAt: data.lastSessionAt,
@@ -801,16 +828,17 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     lastHandoff: data.lastHandoff,
   }));
   projects.sort((a, b) => b.lastActivityAt - a.lastActivityAt || a.key.localeCompare(b.key));
+  const projectNames = Object.fromEntries(projects.map((p) => [p.key, p.name]));
 
   const sessions = [];
   for (const data of scanned) {
-    for (const s of data.sessions) sessions.push({ ...s, project: data.key });
+    for (const s of data.sessions) sessions.push({ ...s, project: data.key, projectName: projectNames[data.key] });
   }
   sessions.sort((a, b) => b.created - a.created || a.id.localeCompare(b.id));
 
   const manualNotes = [];
   for (const data of scanned) {
-    for (const note of data.manualNotes) manualNotes.push({ ...note, project: data.key });
+    for (const note of data.manualNotes) manualNotes.push({ ...note, project: data.key, projectName: projectNames[data.key] });
   }
   manualNotes.sort((a, b) => b.date - a.date || a.title.localeCompare(b.title));
 
@@ -821,6 +849,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
       threads.push({
         ...t,
         project: data.key,
+        projectName: projectNames[data.key],
         gid: `${data.key}#${t.id}`,
         ageDays,
         href: `../${data.key}/views/threads.html#${encodeURIComponent(t.id)}`,
@@ -839,19 +868,19 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
   for (const s of sessions) {
     const link = s.noteFile ? `../${s.project}/${s.noteFile}` : `../${s.project}/views/timeline.html?session=${encodeURIComponent(s.id)}`;
     for (const text of s.decisions) {
-      decisions.push({ text, project: s.project, date: s.created, title: s.title, sessionId: s.id, link, source: "session" });
+      decisions.push({ text, project: s.project, projectName: projectNames[s.project], date: s.created, title: s.title, sessionId: s.id, link, source: "session" });
     }
     for (const text of s.pending) {
-      pending.push({ text, project: s.project, date: s.created, title: s.title, sessionId: s.id, link, source: "session" });
+      pending.push({ text, project: s.project, projectName: projectNames[s.project], date: s.created, title: s.title, sessionId: s.id, link, source: "session" });
     }
   }
   for (const note of manualNotes) {
     const link = `../${note.project}/${note.file}`;
     for (const text of note.decisions) {
-      decisions.push({ text, project: note.project, date: note.date, title: note.title, sessionId: note.sourceSession || "", link, source: "manual" });
+      decisions.push({ text, project: note.project, projectName: projectNames[note.project], date: note.date, title: note.title, sessionId: note.sourceSession || "", link, source: "manual" });
     }
     for (const text of note.pending) {
-      pending.push({ text, project: note.project, date: note.date, title: note.title, sessionId: note.sourceSession || "", link, source: "manual" });
+      pending.push({ text, project: note.project, projectName: projectNames[note.project], date: note.date, title: note.title, sessionId: note.sourceSession || "", link, source: "manual" });
     }
   }
   decisions.sort((a, b) => b.date - a.date);
@@ -863,7 +892,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
       const expiresMs = Date.parse(claim.expires_at);
       const expired = claim.status !== "done" && Number.isFinite(expiresMs) && expiresMs < now;
       const state = claim.status === "done" ? "done" : expired ? "expired" : "open";
-      claims.push({ ...claim, expired, state, worktreeLabel: path.basename(toPosix(claim.worktree).replace(/\/+$/, "")) || "worktree", conflicts: [] });
+      claims.push({ ...claim, projectName: projectNames[data.key], expired, state, worktreeLabel: path.basename(toPosix(claim.worktree).replace(/\/+$/, "")) || "worktree", conflicts: [] });
     }
   }
   const conflictGroups = [];
@@ -911,27 +940,28 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     const input = data.inputs;
     const issues = [];
     const add = (level, code, text) => issues.push({ level, code, text });
-    if (!input.metaExists) add("warn", "meta_missing", "project.txt ausente");
-    if (input.metaError) add("error", "meta_invalid", `project.txt inválido: ${oneLine(input.metaError, 120)}`);
-    if (!input.ledgerExists) add("warn", "ledger_missing", "ledger.json ausente");
-    if (input.ledgerError) add("error", "ledger_invalid", `ledger.json inválido: ${oneLine(input.ledgerError, 120)}`);
-    if (input.missingViews.length === STORE_VIEW_FILES.length) add("warn", "views_missing", "views/ ausente (rode hub.mjs update)");
-    else if (input.missingViews.length) add("warn", "views_partial", `views incompletas: ${input.missingViews.join(", ")}`);
+    if (!input.metaExists) add("warn", "meta_missing", "Project details are missing.");
+    if (input.metaError) add("error", "meta_invalid", `Project details could not be read: ${oneLine(input.metaError, 120)}`);
+    if (!input.ledgerExists) add("warn", "ledger_missing", "No organized history yet.");
+    if (input.ledgerError) add("error", "ledger_invalid", `Project history could not be read: ${oneLine(input.ledgerError, 120)}`);
+    if (input.missingViews.length === STORE_VIEW_FILES.length) add("warn", "views_missing", "Project pages have not been generated yet.");
+    else if (input.missingViews.length) add("warn", "views_partial", `Some project pages are missing: ${input.missingViews.join(", ")}`);
     else if (input.ledgerMtime && input.newestViewMtime && input.newestViewMtime + 1500 < input.ledgerMtime) {
-      add("warn", "views_stale", "views mais antigas que ledger.json (rode hub.mjs update)");
+      add("warn", "views_stale", "Project pages are older than the latest history.");
     }
-    if (input.missingNoteFileCount) add("warn", "notes_missing", `${input.missingNoteFileCount} nota(s) retroativa(s) do ledger sem arquivo`);
-    if (input.sessionsMissingSummary) add("info", "summary_missing", `${input.sessionsMissingSummary} sessão(ões) sem resumo`);
-    if (input.manualNotesMissingGoal) add("warn", "goal_missing", `${input.manualNotesMissingGoal} nota(s) manual(is) sem Goal`);
-    if (input.headerMismatch && input.headerMismatch.length) add("warn", "project_mismatch", `${input.headerMismatch.length} nota(s) com header Project divergente`);
-    if (input.threadsError) add("warn", "threads_error", `fios não calculados: ${oneLine(input.threadsError, 120)}`);
+    if (input.missingNoteFileCount) add("warn", "notes_missing", `${input.missingNoteFileCount} summary note(s) listed in history have no file.`);
+    if (input.sessionsMissingSummary) add("info", "summary_missing", `${input.sessionsMissingSummary} work session(s) have no summary yet.`);
+    if (input.manualNotesMissingGoal) add("warn", "goal_missing", `${input.manualNotesMissingGoal} handoff note(s) have no Goal section.`);
+    if (input.headerMismatch && input.headerMismatch.length) add("warn", "project_mismatch", `${input.headerMismatch.length} note(s) mention a different project name.`);
+    if (input.threadsError) add("warn", "threads_error", `Open topics could not be calculated: ${oneLine(input.threadsError, 120)}`);
     const expiredClaims = data.claims.filter((c) => c.status !== "done" && c.expires_at && Date.parse(c.expires_at) < now).length;
-    if (expiredClaims) add("info", "claims_expired", `${expiredClaims} claim(s) expirado(s) sem liberar`);
-    if (data.rootsAvailable === false) add("info", "root_unavailable", "pasta do projeto não acessível nesta máquina (refresh automático de views ignorado)");
+    if (expiredClaims) add("info", "claims_expired", `${expiredClaims} active edit(s) expired without being released.`);
+    if (data.rootsAvailable === false) add("info", "root_unavailable", "Project folder was not found on this computer; automatic page updates are skipped.");
     const hasError = issues.some((i) => i.level === "error");
     const hasWarn = issues.some((i) => i.level === "warn");
     healthStores.push({
       key: data.key,
+      name: projectNames[data.key],
       status: hasError ? "error" : hasWarn ? "warn" : "ok",
       issues,
       sizeBytes: input.sizeBytes,
@@ -939,6 +969,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
       archiveExists: input.archiveExists,
       indexExists: input.indexExists,
       ledgerExists: input.ledgerExists,
+      hasNotebook: input.hasNotebook,
       ledgerError: input.ledgerError,
       viewsMissing: input.missingViews.length === STORE_VIEW_FILES.length ? "all" : input.missingViews,
       viewsStale: Boolean(input.ledgerMtime && input.newestViewMtime && input.newestViewMtime + 1500 < input.ledgerMtime),
@@ -980,12 +1011,14 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     const archivedFlagCount = notes.filter((n) => n.archivedFlag).length;
     const suggested = project.status === "archived" || project.status === "paused" || candidates > 0;
     let suggestion = "";
-    if (project.status === "archived") suggestion = "Projeto arquivado no hub; notas mantidas para consulta.";
-    else if (project.status === "paused") suggestion = `Sem atividade há mais de ${config.pausedAfterDays} dias; considere arquivar ou retomar.`;
-    if (candidates > 0) suggestion = `${candidates} nota(s) com mais de ${archiveSuggestDays} dias — revisar/compactar em ARCHIVE.md (sem apagar arquivos).`;
+    if (project.status === "archived") suggestion = "Archived in this hub. Notes are kept for reference.";
+    else if (project.status === "paused") suggestion = `No activity for more than ${config.pausedAfterDays} days - consider archiving or picking it back up.`;
+    if (candidates > 0) suggestion = `${candidates} note(s) are older than ${archiveSuggestDays} days - review or summarize them in ARCHIVE.md (nothing is deleted).`;
     return {
       key: project.key,
+      name: project.name,
       status: project.status,
+      hasNotebook: Boolean(data.inputs.hasNotebook),
       manualNotes: data.manualNotes.length,
       retroNotes: data.sessions.filter((s) => s.noteFile).length,
       activeFlagNotes: archivedFlagCount,
@@ -1049,6 +1082,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     config,
     totals,
     projects,
+    projectNames,
     sessions,
     manualNotes,
     threads,
@@ -1072,6 +1106,7 @@ export function buildSearchIndex(globalLedger) {
     items.push({
       kind: item.kind,
       project: item.project,
+      projectName: item.projectName || item.project,
       date: item.date || 0,
       status: item.status || "",
       title: scrubAbsolutePaths(oneLine(item.title || "", 220)),
@@ -1080,10 +1115,12 @@ export function buildSearchIndex(globalLedger) {
       hay,
     });
   };
+  const names = globalLedger.projectNames || {};
   for (const s of globalLedger.sessions) {
     push({
-      kind: "Sessão",
+      kind: "Work session",
       project: s.project,
+      projectName: s.projectName || names[s.project] || s.project,
       date: s.created,
       status: s.status,
       title: s.title,
@@ -1094,8 +1131,9 @@ export function buildSearchIndex(globalLedger) {
   }
   for (const note of globalLedger.manualNotes) {
     push({
-      kind: "Handoff",
+      kind: "Handoff note",
       project: note.project,
+      projectName: note.projectName || names[note.project] || note.project,
       date: note.date,
       status: note.status,
       title: note.title,
@@ -1106,8 +1144,9 @@ export function buildSearchIndex(globalLedger) {
   }
   for (const decision of globalLedger.decisions) {
     push({
-      kind: "Decisão",
+      kind: "Decision",
       project: decision.project,
+      projectName: decision.projectName || names[decision.project] || decision.project,
       date: decision.date,
       status: "",
       title: decision.text,
@@ -1118,8 +1157,9 @@ export function buildSearchIndex(globalLedger) {
   }
   for (const thread of globalLedger.threads) {
     push({
-      kind: "Fio",
+      kind: "Open topic",
       project: thread.project,
+      projectName: thread.projectName || names[thread.project] || thread.project,
       date: thread.createdAt,
       status: thread.category,
       title: thread.text,

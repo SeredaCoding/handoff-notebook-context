@@ -98,10 +98,11 @@ that usually lives only in the conversation and disappears when the session ends
 - **Notebook views** — `timeline.mjs`, `graph.mjs`, `heatmap.mjs`, `threads.mjs`, `brief.mjs`,
   `digest.mjs` and `ask.mjs` turn the ledger into self-contained local HTML, Markdown, Mermaid, JSON
   and terminal reports.
-- **Global hub across projects** — `hub.mjs` aggregates all project notebooks under
-  `$HANDOFF_HOME` into 9 local pages in `$HANDOFF_HOME/views/` (portfolio/daily view, global
-  timeline, search, relations map, decisions, retrospective, claims/conflicts, health, archive),
-  with one-command incremental updates, project status classification and consistent deep links.
+- **Global hub across projects** - `hub.mjs` aggregates all project notebooks under
+  `$HANDOFF_HOME` into 10 plain-English local pages in `$HANDOFF_HOME/views/` (Home, History,
+  Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive, Help), with a
+  Simple/Advanced mode, readable project names, human dates, removable filter chips, one-click
+  actions via the local `serve` command, incremental updates and consistent deep links.
 
 ## Quick start
 
@@ -191,7 +192,7 @@ All views read `<handoff_dir>/ledger.json` and write self-contained local files 
 | `brief.mjs` | Dossier before editing a file/module/topic (“git blame of intent”) | `node brief.mjs src/billing/round.ts` |
 | `digest.mjs` | Weekly/monthly retrospective with 30-second summary, clickable charts, in-page period navigation (`?period=...`), “Para retomar agora” and top threads | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
 | `ask.mjs` | Offline keyword search over notes + ledger, always citing the source note | `node ask.mjs "billing asaas" --file app/Services` |
-| `hub.mjs` | Cross-project global hub in `$HANDOFF_HOME/views/`: portfolio + daily view, attention, global timeline, search, relations map, decisions, retrospective, claims/conflicts, health and archive | `node hub.mjs build` / `node hub.mjs update` |
+| `hub.mjs` | Plain-English cross-project hub in `$HANDOFF_HOME/views/`: Home, History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive and Help; one-click actions through `serve` | `node hub.mjs update` / `node hub.mjs serve` |
 
 All HTML views are self-contained, use a fixed light theme (no dark-mode media query and no CDN),
 and share navigation with the `Início` landing page. Charts are inline SVG generated locally
@@ -204,19 +205,27 @@ they are hints backed by shared files/terms, not facts. Verify current git state
 
 `hub.mjs` is the explicit cross-project view of the store. It scans the project folders under
 `$HANDOFF_HOME` and writes self-contained local pages to `$HANDOFF_HOME/views/` (no CDN, no
-upload), plus `$HANDOFF_HOME/global-ledger.json` and `$HANDOFF_HOME/hub-config.json`:
+upload) in **plain English for non-technical readers**, plus `$HANDOFF_HOME/global-ledger.json`
+and `$HANDOFF_HOME/hub-config.json`:
 
 | Page | Contents |
 |---|---|
-| `index.html` | Portfolio cards, daily view (last 7 days, resume suggestion, recent pending), global attention threads, quick filters (`?status=`, `?project=`, `?tag=`, `?q=`) and latest handoffs |
-| `timeline.html` | Weekly stacked chart by project and chronological events with `?project=`, `?week=`, `?period=`, `?q=` |
-| `search.html` | Embedded index across sessions, manual handoffs, decisions and threads (`?q=`, `?kind=`, `?project=`) |
-| `relations.html` | Deterministic SVG map and tables of shared files, themes, skills and workspaces (`?project=`, `?q=`) |
-| `decisions.html` | Decisions from retrospectives and manual handoffs (`?project=`, `?period=`, `?q=`) |
-| `digest.html` | Global retrospective with pre-rendered week/month periods and `?period=CHAVE` |
-| `claims.html` | Open/expired/done claims, expiry and worktree/branch conflicts (`?state=`, `?project=`, `?q=`) |
-| `health.html` | Per-store checks (views, ledger, notes, summaries, claims, size, backups) (`?status=`, `?q=`) |
-| `archive.html` | Active/paused/archived projects, age bands, sizes and retention suggestions (`?status=`, `?q=`) |
+| `index.html` | Home: “What do you need to do?”, pick up where you left off, needs your attention, changed in the last 7 days, projects with open items, project cards with readable names, filters with removable chips (`?status=`, `?project=`, `?tag=`, `?q=`), copy summary, print overview, first-visit “Start here” |
+| `timeline.html` | History: weekly stacked chart by project and chronological work/handoff notes with `?project=`, `?week=`, `?period=`, `?q=` |
+| `search.html` | Search: embedded index across Work sessions, Handoff notes, Decisions and Open topics, case- and accent-insensitive (`?q=`, `?kind=`, `?project=`) |
+| `relations.html` | Connections: “How projects are connected” SVG map and “What these projects share” tables of files, topics, skills and folders (`?project=`, `?q=`) |
+| `decisions.html` | Decisions from session summaries and handoff notes (`?project=`, `?period=`, `?q=`) |
+| `digest.html` | Period Summary: global retrospective with pre-rendered week/month periods, by-project standing and `?period=KEY` |
+| `claims.html` | Active Edits: active/expired/finished edits, expiry and folder/branch conflicts (`?state=`, `?project=`, `?q=`) |
+| `health.html` | Health: “All notebooks look good” / “N projects need attention” summary, collapsible technical details and backups (`?status=`, `?q=`) |
+| `archive.html` | Archive: active/no-recent-activity/archived projects, plain-English note ages, sizes, suggestions, and Archive/Reactivate buttons (`?status=`, `?q=`) |
+| `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, glossary, FAQ and privacy |
+
+Simple view is the default navigation (Home, Projects, History, Search, Help). The
+**Advanced view** button (or `?mode=advanced`) adds Connections, Decisions, Period Summary, Active
+Edits, Health and Archive. Readable project names come from `displayNames` in `hub-config.json`
+or are derived from the project key. Statuses and dates are human (“Active”, “No activity for 3
+weeks”, “2 days ago” with the exact date on hover).
 
 Project classification is `active`, `paused` (inactive longer than `pausedAfterDays`, default 14) or
 `archived` (listed in `hub-config.json`). Archiving only changes the hub classification — no file
@@ -224,6 +233,19 @@ is deleted. Builds are incremental: per-project fingerprints are cached in `view
 rendering is skipped when `views/.hub-build.json` matches the inputs hash, and `hub.mjs update`
 re-renders each store's own views only when its ledger or views changed. `hub.mjs build --force`
 rescans every store.
+
+One-click actions (`Update project pages`, `Archive`, `Reactivate`) work when the hub is opened
+with the local-only server:
+
+```sh
+node hub.mjs serve            # starts 127.0.0.1:4173 and opens the browser
+node hub.mjs serve --no-open  # do not open a browser automatically
+node hub.mjs serve --port 0   # pick a free port
+```
+
+The server serves the generated pages and project files from the store and exposes
+`POST /api/update`, `POST /api/archive` and `GET /api/status`. Without the server (`file://`) the
+pages still work and show a plain message explaining how to enable one-click actions.
 
 ## Installation
 
@@ -268,7 +290,7 @@ Copy the command files from `extras/opencode/commands/` into `~/.config/opencode
 - `/retro [options]` — backfill the notebook from existing OpenCode sessions.
 - `/timeline`, `/graph`, `/ask`, `/digest` — open or query the notebook views.
 - `/overview` — regenerate the `views/index.html` landing page.
-- `/hub [options]` — build, update, inspect or archive projects in the cross-project global hub.
+- `/hub [options]` - build, update, serve, inspect or archive projects in the plain-English global hub.
 
 ### Optional OpenCode branch-guard plugin
 
@@ -328,8 +350,8 @@ Storage defaults to `~/.local/share/opencode/handoffs/<project-key>/` and can be
 
 ```text
 global-ledger.json           # aggregated cross-project data (generated by hub.mjs)
-hub-config.json              # global hub config: archived keys, pausedAfterDays, archiveSuggestDays
-views/                       # global hub: 9 HTML pages + .hub-cache.json + .hub-build.json
+hub-config.json              # global hub config: archived keys, pausedAfterDays, archiveSuggestDays, displayNames
+views/                       # global hub: 10 plain-English HTML pages + .hub-cache.json + .hub-build.json
 <project-key>/
 ├── project.txt              # project identity + known path aliases
 ├── INDEX.md                 # up to 8 most recent handoffs
@@ -474,7 +496,7 @@ human-readable summary.
 | `brief.mjs` | `<path-or-topic> --limit N --format terminal\|md\|json --llm-model` | stdout |
 | `digest.mjs` | `--week` · `--month YYYY-MM` · `--since --until --format md\|html\|json --llm-model` | stdout / `views/digest.html` |
 | `ask.mjs` | `<query>` + same filters as timeline, `--limit N --format terminal\|md\|json` | stdout with citations |
-| `hub.mjs` | `build` (default), `update`, `archive <key>`, `unarchive <key>`, `status`; `--store --output --force --json --now --skip-store-views` | `$HANDOFF_HOME/views/*.html` + `global-ledger.json` |
+| `hub.mjs` | `build` (default), `update`, `serve`, `archive <key>`, `unarchive <key>`, `status`; `--store --output --force --json --now --skip-store-views --port --no-open` | `$HANDOFF_HOME/views/*.html` (10 pages) + `global-ledger.json` |
 
 ## Configuration
 
@@ -499,7 +521,7 @@ The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT
 | Skill (`SKILL.md` + scripts) | Any agent that reads agent skills (OpenCode, Claude Code, Codex, Cursor, and others); Node.js 18+; `git` optional (non-git directories fall back to the canonical path) |
 | `retro.mjs`, `polish.mjs`, `title-sessions.mjs` | OpenCode V2 CLI/API available locally (`opencode` on `PATH` or `OPENCODE_BIN`); reads session exports and uses `PATCH /api/session/{id}` only on explicit `apply` |
 | Notebook views (`timeline`, `graph`, `heatmap`, `threads`, `brief`, `digest`, `ask`) | Node.js 18+ only; read `ledger.json` and notes locally |
-| Global hub (`hub.mjs`) | Node.js 18+ only; reads every project folder under `$HANDOFF_HOME` when explicitly run; generates local HTML/JSON |
+| Global hub (`hub.mjs`) | Node.js 18+ only; reads every project folder under `$HANDOFF_HOME` when explicitly run; generates local plain-English HTML/JSON; `serve` binds to `127.0.0.1` only |
 | `/handoff`, `/resume`, `/retro`, `/timeline`, `/graph`, `/ask`, `/digest`, `/hub` commands | OpenCode |
 | `handoff-branchguard` plugin | OpenCode V2 (plain JavaScript, no build step); Node.js 18+ or Bun runtime |
 | Operating systems | Windows, macOS, Linux |

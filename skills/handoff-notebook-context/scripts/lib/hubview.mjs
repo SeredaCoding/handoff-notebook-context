@@ -1,15 +1,18 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente views por projeto | Depois: agregador das 9 paginas HTML do hub global
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com pagina Help (v1.2.0) | Antes: 9 paginas | Depois: 10 paginas incluindo help.html
 
 // Global hub HTML views aggregator.
 
 import { renderIndexPage, renderSearchPage, renderTimelinePage } from "./hub/pages-core.mjs";
 import { renderDecisionsPage, renderDigestPage, renderRelationsPage } from "./hub/pages-insight.mjs";
 import { renderArchivePage, renderClaimsPage, renderHealthPage } from "./hub/pages-ops.mjs";
+import { renderHelpPage } from "./hub/pages-help.mjs";
 
 export { renderIndexPage, renderSearchPage, renderTimelinePage } from "./hub/pages-core.mjs";
 export { renderDecisionsPage, renderDigestPage, renderRelationsPage } from "./hub/pages-insight.mjs";
 export { renderArchivePage, renderClaimsPage, renderHealthPage } from "./hub/pages-ops.mjs";
+export { renderHelpPage } from "./hub/pages-help.mjs";
 
 export function renderHubPages(globalLedger, { now = globalLedger.now || Date.now() } = {}) {
   const opts = { now };
@@ -23,5 +26,6 @@ export function renderHubPages(globalLedger, { now = globalLedger.now || Date.no
     "claims.html": renderClaimsPage(globalLedger, opts),
     "health.html": renderHealthPage(globalLedger, opts),
     "archive.html": renderArchivePage(globalLedger, opts),
+    "help.html": renderHelpPage(globalLedger, opts),
   };
 }

@@ -50,6 +50,7 @@ header.top { background: var(--panel); border-bottom: 1px solid var(--line); }
 header.top h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; color: var(--ink); }
 header.top .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
 .project-chip { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: 11px/1.4 var(--mono); white-space: nowrap; }
+.top-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 nav.mainnav { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
 nav.mainnav a { padding: 9px 12px 10px; color: var(--muted); border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; font-weight: 550; }
 nav.mainnav a:hover { color: var(--ink); background: var(--panel-2); text-decoration: none; }
@@ -229,16 +230,19 @@ const NAV_ITEMS = [
 
 // @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao do hub global | Antes: somente NAV_ITEMS por projeto | Depois: exporta HUB_NAV_ITEMS para as 9 paginas globais
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com modo Simple/Advanced (v1.2.0) | Antes: rotulos tecnicos em portugues | Depois: navegacao em ingles simples com grupos nav-simple/nav-advanced e pagina Help
 export const HUB_NAV_ITEMS = [
-  ["index.html", "Hub"],
-  ["timeline.html", "Timeline"],
-  ["search.html", "Busca"],
-  ["relations.html", "Relações"],
-  ["decisions.html", "Decisões"],
-  ["digest.html", "Retrospectiva"],
-  ["claims.html", "Claims"],
-  ["health.html", "Saúde"],
-  ["archive.html", "Arquivo"],
+  ["index.html", "Home", "nav-simple"],
+  ["index.html#projects", "Projects", "nav-simple"],
+  ["timeline.html", "History", "nav-simple"],
+  ["search.html", "Search", "nav-simple"],
+  ["help.html", "Help", "nav-simple"],
+  ["relations.html", "Connections", "nav-advanced"],
+  ["decisions.html", "Decisions", "nav-advanced"],
+  ["digest.html", "Period Summary", "nav-advanced"],
+  ["claims.html", "Active Edits", "nav-advanced"],
+  ["health.html", "Health", "nav-advanced"],
+  ["archive.html", "Archive", "nav-advanced"],
 ];
 
 const DEFAULT_FOOTER_LEFT =
@@ -247,6 +251,7 @@ const DEFAULT_FOOTER_RIGHT = "Tema claro · HTML autocontido";
 
 // @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao e rodape do hub global | Antes: htmlPage fixo em NAV_ITEMS e rodape padrao | Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) | Antes: html fixo em pt-BR sem classes de nav/acoes | Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis
 export function htmlPage({
   title,
   subtitle = "",
@@ -259,20 +264,24 @@ export function htmlPage({
   navLabel = "Navegação do caderno",
   footerLeft = "",
   footerRight = "",
+  lang = "pt-BR",
+  headScript = "",
+  headerExtra = "",
 }) {
   const nav = navItems
-    .map(
-      ([href, label]) =>
-        `<a href="${href}"${href === active ? ' class="active" aria-current="page"' : ""}>${escapeHtml(label)}</a>`
-    )
+    .map(([href, label, extraClass = ""]) => {
+      const classes = [extraClass, href === active ? "active" : ""].filter(Boolean).join(" ");
+      return `<a href="${href}"${classes ? ` class="${escapeHtml(classes)}"` : ""}${href === active ? ' aria-current="page"' : ""}>${escapeHtml(label)}</a>`;
+    })
     .join("");
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>${escapeHtml(title)}</title>
+${headScript ? `<script>${headScript}</script>` : ""}
 <style>${BASE_CSS}${extraCss}</style>
 </head>
 <body>
@@ -283,7 +292,7 @@ export function htmlPage({
         <h1>${escapeHtml(title)}</h1>
         <p class="subtitle">${escapeHtml(subtitle)}</p>
       </div>
-      ${project ? `<span class="project-chip" title="Projeto do caderno">${escapeHtml(project)}</span>` : ""}
+      ${headerExtra || project ? `<div class="top-side">${headerExtra}${project ? `<span class="project-chip" title="Project">${escapeHtml(project)}</span>` : ""}</div>` : ""}
     </div>
     <nav class="mainnav" aria-label="${escapeHtml(navLabel)}">${nav}</nav>
   </div>

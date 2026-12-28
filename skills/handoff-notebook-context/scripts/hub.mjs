@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com acoes reais (v1.2.0) | Antes: sem servidor local e 9 paginas | Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -11,11 +12,12 @@
 //   node hub.mjs archive <key>   [--store <dir>] [--output <dir>] [--json] [--now <ms>]
 //   node hub.mjs unarchive <key> [--store <dir>] [--output <dir>] [--json] [--now <ms>]
 //   node hub.mjs status  [--store <dir>] [--json] [--now <ms>]
+//   node hub.mjs serve   [--store <dir>] [--output <dir>] [--port <n>] [--no-open] [--json]
 //
 // Outputs (defaults):
 //   <store>/global-ledger.json  aggregated global data
-//   <store>/hub-config.json     { archived, pausedAfterDays, archiveSuggestDays }
-//   <store>/views/*.html        9 self-contained hub pages + .hub-build.json/.hub-cache.json
+//   <store>/hub-config.json     { archived, pausedAfterDays, archiveSuggestDays, displayNames }
+//   <store>/views/*.html        10 self-contained hub pages + .hub-build.json/.hub-cache.json
 
 import fs from "node:fs";
 import path from "node:path";
@@ -41,6 +43,7 @@ import {
   STORE_VIEW_FILES,
 } from "./lib/hubstore.mjs";
 import { renderHubPages } from "./lib/hubview.mjs";
+import { startHubServer } from "./lib/hubserver.mjs";
 import { resolveProject, storeRoot } from "./projkey.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -51,6 +54,8 @@ const FLAGS = {
   "--json": "bool",
   "--now": "value",
   "--skip-store-views": "bool",
+  "--port": "value",
+  "--no-open": "bool",
   "--help": "bool",
 };
 
@@ -64,13 +69,15 @@ function usage() {
     "  node hub.mjs archive <key>   [--store <dir>] [--output <dir>] [--json] [--now <ms>]",
     "  node hub.mjs unarchive <key> [--store <dir>] [--output <dir>] [--json] [--now <ms>]",
     "  node hub.mjs status  [--store <dir>] [--json] [--now <ms>]",
+    "  node hub.mjs serve   [--store <dir>] [--output <dir>] [--port <n>] [--no-open] [--json]",
     "",
     "Commands:",
-    "  build (default)   Build global-ledger.json and the 9 hub pages incrementally",
+    "  build (default)   Build global-ledger.json and the 10 hub pages incrementally",
     "  update            Refresh project views only for changed stores, then build the hub",
     "  archive <key>     Mark a project as archived in hub-config.json and rebuild the hub",
     "  unarchive <key>   Remove a project from archived and rebuild the hub",
     "  status            Print a summary of projects, status and hub outputs",
+    "  serve             Start a local-only server with one-click actions and open the hub",
     "",
     "Options:",
     "  --store <dir>        Handoff store (default: $HANDOFF_HOME or ~/.local/share/opencode/handoffs)",
@@ -78,6 +85,8 @@ function usage() {
     "  --force              Ignore caches (rescan all stores / regenerate all pages and store views)",
     "  --json               Print machine-readable JSON",
     "  --now <ms|iso>       Override current time (tests)",
+    "  --port <n>           serve: local port (default: 4173; 0 picks a free port)",
+    "  --no-open            serve: do not open the browser automatically",
     "  --skip-store-views   update: only rebuild the hub, do not run store view scripts",
     "",
     "Environment:",
@@ -375,28 +384,28 @@ function printResult(result) {
       process.stdout.write(`  ${p.status.padEnd(8)} ${p.key}  sessions=${p.sessions} notes=${p.notes} pending=${p.pending} claims=${p.openClaims}\n`);
     }
     process.stdout.write(
-      `totals: ${result.totals.projects} projeto(s), ${result.totals.active} ativo(s), ${result.totals.paused} parado(s), ${result.totals.archived} arquivado(s); ${result.totals.sessions} sessão(ões); ${result.totals.manualNotes + result.totals.retroNotes} nota(s); ${result.totals.pending} pendência(s)\n`
+      `totals: ${result.totals.projects} project(s), ${result.totals.active} active, ${result.totals.paused} with no recent activity, ${result.totals.archived} archived; ${result.totals.sessions} work session(s); ${result.totals.manualNotes + result.totals.retroNotes} note(s); ${result.totals.pending} open item(s)\n`
     );
     process.stdout.write(
       result.missingPages.length
-        ? `hub pages: faltam ${result.missingPages.join(", ")} — rode node hub.mjs build\n`
-        : `hub pages: ${result.pages.length}/${HUB_PAGE_FILES.length} presentes em ${result.viewsDir}\n`
+        ? `hub pages missing: ${result.missingPages.join(", ")} - run node hub.mjs build\n`
+        : `hub pages: ${result.pages.length}/${HUB_PAGE_FILES.length} ready in ${result.viewsDir}\n`
     );
     return;
   }
   if (result.command === "update") {
     for (const s of result.stores) {
       if (s.action !== "unchanged") {
-        process.stdout.write(`store ${s.key}: ${s.action}${s.reason ? ` — ${s.reason}` : ""}\n`);
+        process.stdout.write(`store ${s.key}: ${s.action}${s.reason ? ` - ${s.reason}` : ""}\n`);
       }
     }
     const sv = result.storeViews;
     process.stdout.write(
-      `store views: ${sv.updated} atualizado(s), ${sv.unchanged} sem mudança, ${sv.unavailable} indisponível(is), ${sv.skipped} pulado(s), ${sv.failed} falha(s)\n`
+      `store views: ${sv.updated} updated, ${sv.unchanged} unchanged, ${sv.unavailable} unavailable, ${sv.skipped} skipped, ${sv.failed} failed\n`
     );
     const failed = result.stores.filter((s) => s.action === "failed");
     if (failed.length) {
-      for (const f of failed) process.stderr.write(`falha em ${f.key}: ${f.reason}\n`);
+      for (const f of failed) process.stderr.write(`failed store ${f.key}: ${f.reason}\n`);
     }
   }
   if (result.command === "archive" || result.command === "unarchive") {
@@ -405,16 +414,16 @@ function printResult(result) {
   const label = result.command === "update" ? "hub" : result.command === "archive" || result.command === "unarchive" ? "hub" : "hub";
   if (result.changed) {
     process.stdout.write(
-      `${label}: ${result.written.length} arquivo(s) escrito(s) em ${result.viewsDir} — ${result.rescanned.length} store(s) reescaneado(s), ${result.reused.length} do cache\n`
+      `${label}: ${result.written.length} file(s) written in ${result.viewsDir} - ${result.rescanned.length} store(s) rescanned, ${result.reused.length} from cache\n`
     );
   } else {
     process.stdout.write(
-      `${label}: sem mudanças — ${result.reused.length} store(s) do cache, ${HUB_PAGE_FILES.length} páginas preservadas em ${result.viewsDir}\n`
+      `${label}: no changes - ${result.reused.length} store(s) from cache, ${HUB_PAGE_FILES.length} pages kept in ${result.viewsDir}\n`
     );
   }
 }
 
-function main() {
+async function main() {
   const { command, options, args } = (() => {
     const parsed = parseArgs(process.argv.slice(2), FLAGS);
     const positionals = parsed._;
@@ -450,6 +459,52 @@ function main() {
     });
   } else if (command === "status") {
     result = statusHub({ store, now });
+  } else if (command === "serve") {
+    let port = 4173;
+    if (options.port !== undefined && options.port !== "") {
+      const parsedPort = Number(options.port);
+      if (!Number.isInteger(parsedPort) || parsedPort < 0 || parsedPort > 65535) fail(`invalid --port value: ${options.port}`, 2);
+      port = parsedPort;
+    }
+    buildHub({ store, output, force: false, now });
+    const started = await startHubServer({
+      store,
+      output,
+      port,
+      open: !options.noOpen && !process.env.HUB_NO_OPEN,
+      actions: {
+        status: () => statusHub({ store, now: Date.now() }),
+        update: (payload = {}) => {
+          const res = updateHub({ store, output, force: Boolean(payload && payload.force), now: Date.now() });
+          return {
+            ok: true,
+            changed: res.changed,
+            totals: res.totals,
+            storeViews: res.storeViews,
+            stores: res.stores.filter((s) => s.action !== "unchanged"),
+          };
+        },
+        archive: ({ key, archived }) => {
+          const res = archiveProject({ store, output, key, archived, now: Date.now() });
+          return { ok: true, key: res.key, archived: res.archived, changed: res.changed, config: res.config };
+        },
+      },
+    });
+    const serveInfo = {
+      ok: true,
+      command: "serve",
+      url: started.url,
+      port: started.port,
+      host: started.host,
+      store,
+      viewsDir: output,
+    };
+    if (options.json) {
+      process.stdout.write(JSON.stringify(serveInfo) + "\n");
+    } else {
+      process.stdout.write(`Hub server running at ${started.url}\nPress Ctrl+C to stop.\n`);
+    }
+    return;
   } else {
     fail(`unknown command: ${command}\n\n${usage()}`, 2);
   }
@@ -472,13 +527,11 @@ const isMain = (() => {
 })();
 
 if (isMain) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     const code = error && Number.isInteger(error.code) ? error.code : 1;
     process.stderr.write(`hub: ${error && error.message ? error.message : error}\n`);
     process.exit(code);
-  }
+  });
 }
 
 export { archiveProject, usage };

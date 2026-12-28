@@ -1,28 +1,34 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: paginas de relacoes, decisoes globais e retrospectiva global
+// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos tecnicos em portugues | Depois: Connections explicado, Decisions e Period Summary em ingles simples com chips e nomes legiveis
 
-// Global hub pages: relations map, decisions, global retrospective digest.
+// Plain-English global hub pages: Connections, Decisions, Period Summary.
 
 import { localDateKey, localIsoWeek, localMonthKey } from "../common.mjs";
 import { rangeForPeriod } from "../insights.mjs";
 import {
-  ago,
   badge,
+  categoryLabel,
   DAY_MS,
   esc,
   fmt,
+  helpTip,
   hubPage,
   kindBadge,
+  nameFor,
   nowStamp,
   projectLink,
   STATUS_COLORS,
   statusBadge,
   taskStatusBadge,
+  timeTag,
+  typeClass,
+  typeLabel,
 } from "./base.mjs";
 
-export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
+function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const rel = gl.relations || { edges: [], nodes: [], isolated: [], degree: {}, sharedItems: [] };
-  const projectByKey = new Map((gl.projects || []).map((p) => [p.key, p]));
+  const projects = gl.projects || [];
   const nodes = rel.nodes || [];
   const W = 960, H = 600, cx = W / 2, cy = H / 2;
   const radius = nodes.length <= 1 ? 0 : Math.min(240, Math.max(150, nodes.length * 12));
@@ -38,13 +44,12 @@ export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       const a = pos.get(e.a), b = pos.get(e.b);
       const w = 1 + Math.round((e.score / maxScore) * 4 * 10) / 10;
       const op = (0.22 + 0.5 * (e.score / maxScore)).toFixed(2);
-      const shared = [
-        e.files.length ? `${e.files.length} arquivo(s)` : "",
-        e.themes.length ? `${e.themes.length} tema(s)` : "",
-        e.skills.length ? `${e.skills.length} skill(s)` : "",
-        e.workspaces.length ? `${e.workspaces.length} workspace(s)` : "",
-      ].filter(Boolean).join(", ");
-      return `<line class="edge" data-a="${esc(e.a)}" data-b="${esc(e.b)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0f766e" stroke-opacity="${op}" stroke-width="${w}"><title>${esc(e.a)} ↔ ${esc(e.b)}: ${esc(shared)}</title></line>`;
+      const shared = [];
+      if (e.files.length) shared.push(`${e.files.length} file(s)`);
+      if (e.themes.length) shared.push(`${e.themes.length} topic(s)`);
+      if (e.skills.length) shared.push(`${e.skills.length} skill(s)`);
+      if (e.workspaces.length) shared.push(`${e.workspaces.length} folder(s)`);
+      return `<line class="edge" data-a="${esc(e.a)}" data-b="${esc(e.b)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0f766e" stroke-opacity="${op}" stroke-width="${w}"><title>${esc(nameFor(gl, e.a))} and ${esc(nameFor(gl, e.b))}: ${esc(shared.join(", "))}</title></line>`;
     })
     .join("");
   const nodeSvg = nodes
@@ -52,31 +57,33 @@ export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       const p = pos.get(key);
       const degree = rel.degree[key] || 0;
       const r = Math.min(20, 7 + degree * 1.4);
-      const status = projectByKey.get(key)?.status || "archived";
+      const project = projects.find((x) => x.key === key);
+      const status = project ? project.status : "archived";
       const color = STATUS_COLORS[status] || "#64748b";
-      const label = key.length > 24 ? `${key.slice(0, 21)}…` : key;
+      const label = nameFor(gl, key);
+      const shortLabel = label.length > 22 ? `${label.slice(0, 20)}…` : label;
       const anchor = p.x >= cx ? "start" : "end";
       const lx = p.x + (p.x >= cx ? r + 5 : -r - 5);
       return `<g class="node" data-key="${esc(key)}">
-        <a href="index.html?project=${encodeURIComponent(key)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" stroke="#fffefb" stroke-width="2"><title>${esc(key)} (${esc(status)})</title></circle></a>
-        <text class="node-label" x="${lx.toFixed(1)}" y="${(p.y + 3.5).toFixed(1)}" text-anchor="${anchor}">${esc(label)}</text>
+        <a href="index.html?project=${encodeURIComponent(key)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" stroke="#fffefb" stroke-width="2"><title>${esc(label)} (${esc(status === "active" ? "Active" : status === "paused" ? "No recent activity" : "Archived")})</title></circle></a>
+        <text class="node-label" x="${lx.toFixed(1)}" y="${(p.y + 3.5).toFixed(1)}" text-anchor="${anchor}">${esc(shortLabel)}</text>
       </g>`;
     })
     .join("");
   const svg = nodes.length
-    ? `<div class="graph-shell"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de relações entre projetos"><g>${edgeSvg}${nodeSvg}</g></svg></div>`
-    : `<p class="empty-state">Nenhuma relação compartilhada encontrada entre projetos.</p>`;
+    ? `<div class="graph-shell"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How projects are connected"><g>${edgeSvg}${nodeSvg}</g></svg></div>`
+    : '<p class="empty-state">No connections yet. Projects are linked when they share files, topics, or folders.</p>';
 
   const edgeRows = (rel.edges || [])
     .map((e) => {
       const shared = [
         ...(e.files || []).slice(0, 6).map((f) => badge(f, "type-file")),
-        ...(e.themes || []).slice(0, 5).map((t) => badge(t, "type-theme")),
+        ...(e.themes || []).slice(0, 5).map((t) => badge(t, "type-topic")),
         ...(e.skills || []).slice(0, 4).map((s) => badge(s, "type-skill")),
         ...(e.workspaces || []).slice(0, 3).map((w) => badge(w, "type-workspace")),
       ].join(" ");
       return `<tr class="edge-row" data-a="${esc(e.a)}" data-b="${esc(e.b)}">
-        <td><a href="index.html?project=${encodeURIComponent(e.a)}">${esc(e.a)}</a> ↔ <a href="index.html?project=${encodeURIComponent(e.b)}">${esc(e.b)}</a></td>
+        <td><a href="index.html?project=${encodeURIComponent(e.a)}">${esc(nameFor(gl, e.a))}</a> and <a href="index.html?project=${encodeURIComponent(e.b)}">${esc(nameFor(gl, e.b))}</a></td>
         <td class="num">${e.score}</td>
         <td><div class="chips">${shared || '<span class="muted small">—</span>'}</div></td>
       </tr>`;
@@ -84,65 +91,67 @@ export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     .join("");
 
   const itemRows = (rel.sharedItems || [])
-    .map((item) => {
-      const typeClass = item.type === "file" ? "type-file" : item.type === "skill" ? "type-skill" : item.type === "workspace" ? "type-workspace" : "type-theme";
-      return `<tr class="shared-row" data-type="${esc(item.type)}" data-projects="${esc(item.projects.join(" "))}" data-name="${esc(item.name.toLowerCase())}">
-        <td>${badge(item.type, typeClass)}</td>
+    .map(
+      (item) => `<tr class="shared-row" data-type="${esc(item.type)}" data-projects="${esc(item.projects.join(" "))}" data-name="${esc(item.name.toLowerCase())}">
+        <td>${badge(typeLabel(item.type), typeClass(item.type))}</td>
         <td class="mono">${esc(item.name)}</td>
-        <td><div class="chips">${item.projects.map((k) => `<a class="chip" href="index.html?project=${encodeURIComponent(k)}">${esc(k)}</a>`).join("")}</div></td>
+        <td><div class="chips">${item.projects.map((k) => `<a class="chip" href="index.html?project=${encodeURIComponent(k)}">${esc(nameFor(gl, k))}</a>`).join("")}</div></td>
         <td class="num">${item.projects.length}</td>
-      </tr>`;
-    })
+      </tr>`
+    )
     .join("");
 
-  const projectKeys = [...new Set([...(gl.projects || []).map((p) => p.key), ...(rel.sharedItems || []).flatMap((i) => i.projects)])].sort();
+  const projectKeys = [...new Set([...projects.map((p) => p.key), ...(rel.sharedItems || []).flatMap((i) => i.projects)])].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
+
   const body = `
 <div class="grid cards">
-  <div class="card metric"><div class="n">${(gl.projects || []).length}</div><div class="l">projetos</div></div>
-  <div class="card metric"><div class="n">${nodes.length}</div><div class="l">projetos no mapa</div><div class="small muted">${(rel.isolated || []).length} isolado(s)</div></div>
-  <div class="card metric"><div class="n">${(rel.edges || []).length}</div><div class="l">relações</div></div>
-  <div class="card metric"><div class="n">${(rel.sharedItems || []).length}</div><div class="l">itens compartilhados</div></div>
+  <div class="card metric"><div class="n">${projects.length}</div><div class="l">projects</div></div>
+  <div class="card metric"><div class="n">${nodes.length}</div><div class="l">projects on the map</div><div class="small muted">${(rel.isolated || []).length} not connected</div></div>
+  <div class="card metric"><div class="n">${(rel.edges || []).length}</div><div class="l">connections</div></div>
+  <div class="card metric"><div class="n">${(rel.sharedItems || []).length}</div><div class="l">shared items</div></div>
 </div>
 <div class="chart-panel">
-  <h2>Mapa de relações entre projetos</h2>
-  <p class="hint">Conexões por arquivos, temas, skills e workspaces em comum. Clique num projeto para filtrar; o tamanho do nó indica o número de relações.</p>
+  <h2>How projects are connected ${helpTip("Two projects are connected when they mention the same file, topic, skill, or folder.")}</h2>
+  <p class="hint">Projects are linked because they share files, topics, or folders. Click a project to filter the lists below.</p>
   <div class="legend-row">
-    <span><i style="background:${STATUS_COLORS.active}"></i>ativo</span>
-    <span><i style="background:${STATUS_COLORS.paused}"></i>parado</span>
-    <span><i style="background:${STATUS_COLORS.archived}"></i>arquivado</span>
+    <span><i style="background:${STATUS_COLORS.active}"></i>Active</span>
+    <span><i style="background:${STATUS_COLORS.paused}"></i>No recent activity</span>
+    <span><i style="background:${STATUS_COLORS.archived}"></i>Archived</span>
+    <span>Thicker line = more in common</span>
   </div>
   ${svg}
 </div>
 <form class="toolbar hub-toolbar" id="relToolbar" action="relations.html" method="get">
   <div class="field">
-    <label for="relProject">Filtrar por projeto</label>
-    <select id="relProject"><option value="">Todos os projetos</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select>
+    <label for="relProject">Filter by project</label>
+    <select id="relProject"><option value="">All projects</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(nameFor(gl, k))}</option>`).join("")}</select>
   </div>
   <div class="field grow">
-    <label for="relQ">Filtrar itens compartilhados</label>
-    <input type="search" id="relQ" placeholder="arquivo, tema, skill, workspace...">
+    <label for="relQ">Search shared items</label>
+    <input type="search" id="relQ" placeholder="File, topic, skill, or folder">
   </div>
-  <button type="button" class="btn" id="relClear">Limpar</button>
-  <span class="result-count" id="relCount">${(rel.edges || []).length} relação(ões)</span>
+  <button type="button" class="btn" id="relClear">Clear filters</button>
+  <span class="result-count" id="relCount">${(rel.edges || []).length} connection(s)</span>
 </form>
+<div class="filter-chips" id="relChips" aria-label="Active filters"></div>
 
-<h2>Relações por par de projetos</h2>
+<h2>What these projects share</h2>
 <div class="table-wrap"><table>
-  <thead><tr><th>Projetos</th><th class="num">Peso</th><th>Itens compartilhados</th></tr></thead>
-  <tbody id="edgeTable">${edgeRows || '<tr><td colspan="3" class="empty-state">Nenhuma relação.</td></tr>'}</tbody>
+  <thead><tr><th>Projects</th><th class="num">Connection strength</th><th>What they share</th></tr></thead>
+  <tbody id="edgeTable">${edgeRows || '<tr><td colspan="3" class="empty-state">No shared items between projects yet.</td></tr>'}</tbody>
 </table></div>
 
-<h2>Itens compartilhados</h2>
+<h2>Shared items</h2>
 <div class="table-wrap"><table>
-  <thead><tr><th>Tipo</th><th>Item</th><th>Projetos</th><th class="num">Qtd.</th></tr></thead>
-  <tbody id="sharedTable">${itemRows || '<tr><td colspan="4" class="empty-state">Nenhum item compartilhado.</td></tr>'}</tbody>
+  <thead><tr><th>Type</th><th>Item</th><th>Projects</th><th class="num">Count</th></tr></thead>
+  <tbody id="sharedTable">${itemRows || '<tr><td colspan="4" class="empty-state">No shared items found.</td></tr>'}</tbody>
 </table></div>
 
-<h2>Projetos isolados</h2>
+<h2>Projects with no connections</h2>
 <p>${
     (rel.isolated || []).length
-      ? (rel.isolated || []).map((k) => `<a class="badge" href="index.html?project=${encodeURIComponent(k)}">${esc(k)}</a>`).join(" ")
-      : '<span class="muted">Nenhum projeto isolado.</span>'
+      ? (rel.isolated || []).map((k) => `<a class="badge" href="index.html?project=${encodeURIComponent(k)}">${esc(nameFor(gl, k))}</a>`).join(" ")
+      : '<span class="muted">Every project is connected to at least one other project.</span>'
   }</p>`;
 
   const script = `
@@ -152,6 +161,7 @@ export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const edgeRows = Array.from(document.querySelectorAll("#edgeTable .edge-row"));
   const sharedRows = Array.from(document.querySelectorAll("#sharedTable .shared-row"));
   const count = document.getElementById("relCount");
+  const chips = document.getElementById("relChips");
   function apply(updateUrl) {
     const project = sel.value;
     const q = qInput.value.trim().toLowerCase();
@@ -168,7 +178,11 @@ export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       const okQ = !q || (row.dataset.name || "").includes(q);
       row.hidden = !(okProject && okQ);
     }
-    count.textContent = visibleEdges + " relação(ões)";
+    count.textContent = visibleEdges + " connection(s)";
+    renderFilterChips(chips, [
+      { label: "Project", value: project, text: sel.options[sel.selectedIndex].text, clear: () => { sel.value = ""; apply(true); } },
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+    ]);
     for (const el of document.querySelectorAll(".graph-shell .node")) {
       el.classList.toggle("node-dim", Boolean(project) && el.dataset.key !== project);
     }
@@ -187,29 +201,30 @@ export function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
 
   return hubPage({
     page: "relations.html",
-    title: "Relações entre projetos",
-    subtitle: "Mapa e tabela de arquivos, temas, skills e workspaces compartilhados",
+    title: "Connections",
+    subtitle: "How projects are linked by shared files, topics, skills, and folders",
     body,
     script,
     now,
   });
 }
 
-export function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
+function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   const decisions = gl.decisions || [];
-  const projectKeys = [...new Set([...(gl.projects || []).map((p) => p.key), ...decisions.map((d) => d.project)])].sort();
+  const projects = gl.projects || [];
+  const projectKeys = [...new Set([...projects.map((p) => p.key), ...decisions.map((d) => d.project)])].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
   const cards = decisions
     .map((d) => {
-      const searchText = [d.project, d.text, d.title, d.source].join(" ").toLowerCase();
+      const searchText = [d.project, d.projectName || nameFor(gl, d.project), d.text, d.title, d.source].join(" ").toLowerCase();
       return `<article class="thread-card decision-item" data-project="${esc(d.project)}" data-date="${d.date}" data-search="${esc(searchText)}">
         <div class="meta-row">
-          <span class="mono small muted">${esc(fmt(d.date))}</span>
-          <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.project)}</a>
-          ${badge(d.source === "manual" ? "handoff manual" : "retrospectiva", d.source === "manual" ? "kind-manual" : "kind-retro")}
+          <span class="small muted">${timeTag(d.date, now)}</span>
+          <a class="badge" href="../${encodeURIComponent(d.project)}/views/index.html">${esc(d.projectName || nameFor(gl, d.project))}</a>
+          ${badge(d.source === "manual" ? "Handoff note" : "Session summary", d.source === "manual" ? "kind-manual" : "kind-retro")}
           <span class="small muted">${esc(d.title)}</span>
         </div>
         <div class="thread-text">${esc(d.text)}</div>
-        <a class="small" href="${esc(d.link)}">abrir origem</a>
+        <a class="small" href="${esc(d.link)}">Open original note</a>
       </article>`;
     })
     .join("\n");
@@ -217,29 +232,30 @@ export function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   const body = `
 <form class="toolbar hub-toolbar" id="decToolbar" action="decisions.html" method="get">
   <div class="field grow">
-    <label for="decQ">Buscar nas decisões</label>
-    <input type="search" id="decQ" placeholder="texto, projeto, handoff...">
+    <label for="decQ">Search decisions</label>
+    <input type="search" id="decQ" placeholder="Text, project, or note...">
   </div>
   <div class="field">
-    <label for="decProject">Projeto</label>
-    <select id="decProject"><option value="">Todos os projetos</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select>
+    <label for="decProject">Project</label>
+    <select id="decProject"><option value="">All projects</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(nameFor(gl, k))}</option>`).join("")}</select>
   </div>
   <div class="field">
-    <label for="decPeriod">Período</label>
+    <label for="decPeriod">Time range</label>
     <select id="decPeriod">
-      <option value="">Todo o período</option>
-      <option value="7">Últimos 7 dias</option>
-      <option value="30">Últimos 30 dias</option>
-      <option value="90">Últimos 90 dias</option>
-      <option value="365">Últimos 365 dias</option>
+      <option value="">Any time</option>
+      <option value="7">Last 7 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="90">Last 90 days</option>
+      <option value="365">Last 365 days</option>
     </select>
   </div>
-  <button type="button" class="btn" id="decClear">Limpar</button>
-  <span class="result-count" id="decCount">${decisions.length} decisão(ões)</span>
+  <button type="button" class="btn" id="decClear">Clear filters</button>
+  <span class="result-count" id="decCount">${decisions.length} decision(s)</span>
 </form>
-<p class="small muted">Decisões extraídas das retrospectivas e dos handoffs manuais (seções Decisions). Fonte: <span class="mono">global-ledger.json</span>. ${nowStamp(now)}</p>
+<div class="filter-chips" id="decChips" aria-label="Active filters"></div>
+<p class="small muted">Decisions from session summaries and handoff notes. ${nowStamp(now)}</p>
 <div id="decList" data-now="${now}">
-  ${cards || '<p class="empty-state">Nenhuma decisão registrada.</p>'}
+  ${cards || '<p class="empty-state">No decisions recorded yet. Decisions appear here after you summarize work.</p>'}
 </div>`;
 
   const script = `
@@ -250,6 +266,7 @@ export function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   const projectSel = document.getElementById("decProject");
   const periodSel = document.getElementById("decPeriod");
   const count = document.getElementById("decCount");
+  const chips = document.getElementById("decChips");
   const NOW = Number(list.dataset.now) || Date.now();
   function apply(updateUrl) {
     const q = qInput.value.trim().toLowerCase();
@@ -265,7 +282,12 @@ export function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
       item.hidden = !ok;
       if (ok) visible++;
     }
-    count.textContent = visible + " de " + items.length + " decisão(ões)";
+    count.textContent = visible + " of " + items.length + " decision(s)";
+    renderFilterChips(chips, [
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+      { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; apply(true); } },
+      { label: "Time range", value: period, text: periodSel.options[periodSel.selectedIndex].text, clear: () => { periodSel.value = ""; apply(true); } },
+    ]);
   }
   qInput.value = qs("q");
   projectSel.value = qs("project");
@@ -279,8 +301,8 @@ export function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
 
   return hubPage({
     page: "decisions.html",
-    title: "Decisões recentes",
-    subtitle: "Decisões registradas em todos os projetos, com filtros por projeto, período e texto",
+    title: "Decisions",
+    subtitle: "Decisions made in earlier work, newest first",
     body,
     script,
     now,
@@ -292,14 +314,14 @@ function inRange(ms, since, until) {
 }
 
 function capList(items, render, max = 30) {
-  if (!items.length) return '<p class="small muted">Nada no período.</p>';
+  if (!items.length) return '<p class="small muted">Nothing in this period.</p>';
   const shown = items.slice(0, max).map(render).join("");
   const rest = items.length - max;
-  return `<ul class="digest-list">${shown}</ul>${rest > 0 ? `<p class="small muted">… e mais ${rest} item(ns).</p>` : ""}`;
+  return `<ul class="digest-list">${shown}</ul>${rest > 0 ? `<p class="small muted">… and ${rest} more item(s).</p>` : ""}`;
 }
 
 function buildDigestSection(gl, entry, now) {
-  const { key, gran, since, until } = entry;
+  const { since, until } = entry;
   const sessions = gl.sessions.filter((s) => inRange(s.created, since, until));
   const manuals = gl.manualNotes.filter((n) => inRange(n.date, since, until));
   const decisions = gl.decisions.filter((d) => inRange(d.date, since, until));
@@ -329,10 +351,10 @@ function buildDigestSection(gl, entry, now) {
   const deliveries = [
     ...sessions
       .filter((s) => s.status === "done")
-      .map((s) => ({ project: s.project, date: s.created, title: s.title, href: s.noteFile ? `../${s.project}/${s.noteFile}` : `../${s.project}/views/timeline.html?session=${encodeURIComponent(s.id)}`, kind: s.parentId ? "subagente" : "sessão" })),
+      .map((s) => ({ project: s.project, date: s.created, title: s.title, href: s.noteFile ? `../${s.project}/${s.noteFile}` : `../${s.project}/views/timeline.html?session=${encodeURIComponent(s.id)}`, kind: s.parentId ? "Subtask" : "Work session" })),
     ...manuals
       .filter((n) => n.status === "done")
-      .map((n) => ({ project: n.project, date: n.date, title: n.title, href: `../${n.project}/${n.file}`, kind: "handoff manual" })),
+      .map((n) => ({ project: n.project, date: n.date, title: n.title, href: `../${n.project}/${n.file}`, kind: "Handoff note" })),
   ].sort((a, b) => b.date - a.date);
 
   const reworkMap = new Map();
@@ -348,58 +370,66 @@ function buildDigestSection(gl, entry, now) {
 
   const projectTable = projectRows.length
     ? `<div class="table-wrap"><table>
-        <thead><tr><th>Projeto</th><th class="num">Sessões</th><th class="num">Handoffs</th><th class="num">Decisões</th><th class="num">Pendências</th><th>Último evento</th></tr></thead>
+        <thead><tr><th>Project</th><th class="num">Work sessions</th><th class="num">Handoff notes</th><th class="num">Decisions</th><th class="num">Open items</th><th>Last update</th></tr></thead>
         <tbody>${projectRows
           .map(
             (r) => `<tr>
-          <td><a href="../${encodeURIComponent(r.key)}/views/index.html">${esc(r.key)}</a></td>
+          <td><a href="../${encodeURIComponent(r.key)}/views/index.html">${esc(nameFor(gl, r.key))}</a></td>
           <td class="num">${r.sessions}</td><td class="num">${r.manuals}</td><td class="num">${r.decisions}</td><td class="num">${r.pending}</td>
-          <td class="mono small">${esc(fmt(r.lastAt))}</td></tr>`
+          <td class="small">${timeTag(r.lastAt, now)}</td></tr>`
           )
           .join("")}</tbody></table></div>`
-    : '<p class="empty-state">Sem atividade no período.</p>';
+    : '<p class="empty-state">No activity in this period.</p>';
 
   const deliveryList = capList(
     deliveries,
-    (d) => `<li><span class="mono small muted">${esc(fmt(d.date))}</span> <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.project)}</a> ${badge(d.kind)} <a href="${esc(d.href)}">${esc(d.title)}</a></li>`,
+    (d) => `<li>${timeTag(d.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(nameFor(gl, d.project))}</a> ${badge(d.kind)} <a href="${esc(d.href)}">${esc(d.title)}</a></li>`,
     30
   );
   const decisionList = capList(
     decisions,
-    (d) => `<li><span class="mono small muted">${esc(fmt(d.date))}</span> <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.project)}</a> ${esc(d.text)} <a class="small" href="${esc(d.link)}">origem</a></li>`,
+    (d) => `<li>${timeTag(d.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a> ${esc(d.text)} <a class="small" href="${esc(d.link)}">open note</a></li>`,
     30
   );
   const pendingList = capList(
     pending,
-    (p) => `<li><span class="mono small muted">${esc(fmt(p.date))}</span> <a class="badge" href="index.html?project=${encodeURIComponent(p.project)}">${esc(p.project)}</a> ${esc(p.text)} <a class="small" href="${esc(p.link)}">origem</a></li>`,
+    (p) => `<li>${timeTag(p.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(p.project)}">${esc(p.projectName || nameFor(gl, p.project))}</a> ${esc(p.text)} <a class="small" href="${esc(p.link)}">open note</a></li>`,
     30
   );
   const reworkList = capList(
     rework,
-    (r) => `<li><span class="mono">${esc(r.file)}</span> — ${r.sessions.size} sessão(ões) em ${esc([...r.projects].join(", "))}</li>`,
+    (r) => `<li><span class="mono">${esc(r.file)}</span> - worked on in ${r.sessions.size} session(s) across ${esc([...r.projects].map((k) => nameFor(gl, k)).join(", "))}</li>`,
     20
   );
 
   return `
 <div class="grid cards">
-  <div class="card metric"><div class="n">${sessions.length}</div><div class="l">sessões</div><div class="small muted">${roots} raiz(es) · ${subagents} subagente(s)</div></div>
-  <div class="card metric"><div class="n">${manuals.length}</div><div class="l">handoffs manuais</div></div>
-  <div class="card metric"><div class="n">${deliveries.length}</div><div class="l">entregas concluídas</div></div>
-  <div class="card metric"><div class="n">${decisions.length}</div><div class="l">decisões</div><div class="small muted">${pending.length} pendência(s)</div></div>
-  <div class="card metric"><div class="n">${rework.length}</div><div class="l">arquivos com retrabalho</div></div>
-  <div class="card metric"><div class="n">${projectRows.length}</div><div class="l">projetos ativos no período</div></div>
+  <div class="card metric"><div class="n">${sessions.length}</div><div class="l">work sessions</div><div class="small muted">${roots} main · ${subagents} subtask(s)</div></div>
+  <div class="card metric"><div class="n">${manuals.length}</div><div class="l">handoff notes</div></div>
+  <div class="card metric"><div class="n">${deliveries.length}</div><div class="l">completed work</div></div>
+  <div class="card metric"><div class="n">${decisions.length}</div><div class="l">decisions</div><div class="small muted">${pending.length} open item(s)</div></div>
+  <div class="card metric"><div class="n">${rework.length}</div><div class="l">files worked on more than once</div></div>
+  <div class="card metric"><div class="n">${projectRows.length}</div><div class="l">active projects in period</div></div>
 </div>
-<h3 style="margin:14px 0 6px">Patamar por projeto</h3>
+<h3 style="margin:14px 0 6px">By project</h3>
 ${projectTable}
 <div class="chart-grid" style="margin-top:14px">
-  <div class="chart-panel"><h3>Entregas concluídas</h3>${deliveryList}</div>
-  <div class="chart-panel"><h3>Decisões</h3>${decisionList}</div>
-  <div class="chart-panel"><h3>Pendências</h3>${pendingList}</div>
-  <div class="chart-panel"><h3>Retrabalho (arquivos revisitados no período)</h3>${reworkList}</div>
+  <div class="chart-panel"><h3>Completed work</h3>${deliveryList}</div>
+  <div class="chart-panel"><h3>Decisions</h3>${decisionList}</div>
+  <div class="chart-panel"><h3>Open items</h3>${pendingList}</div>
+  <div class="chart-panel"><h3>Files revisited (worked on more than once)</h3>${reworkList}</div>
 </div>`;
 }
 
-export function renderDigestPage(gl, { now = gl.now || Date.now() } = {}) {
+function periodHasActivity(gl, entry) {
+  return (
+    gl.sessions.some((s) => inRange(s.created, entry.since, entry.until)) ||
+    gl.manualNotes.some((n) => inRange(n.date, entry.since, entry.until)) ||
+    gl.decisions.some((d) => inRange(d.date, entry.since, entry.until))
+  );
+}
+
+function renderDigestPage(gl, { now = gl.now || Date.now() } = {}) {
   const weekKeys = new Set();
   const monthKeys = new Set();
   for (const s of gl.sessions || []) {
@@ -416,32 +446,31 @@ export function renderDigestPage(gl, { now = gl.now || Date.now() } = {}) {
   for (const key of [...weekKeys].sort().reverse().slice(0, 8)) {
     const r = rangeForPeriod(key, "week");
     if (!r) continue;
-    entries.push({ key, gran: "week", label: `Semana ${key} (${localDateKey(r.since)} → ${localDateKey(r.until)})`, since: r.since, until: r.until });
+    entries.push({ key, gran: "week", label: `Week ${key} (${localDateKey(r.since)} - ${localDateKey(r.until)})`, since: r.since, until: r.until });
   }
   for (const key of [...monthKeys].sort().reverse().slice(0, 12)) {
     const r = rangeForPeriod(key, "month");
     if (!r) continue;
-    entries.push({ key, gran: "month", label: `Mês ${key}`, since: r.since, until: r.until });
+    entries.push({ key, gran: "month", label: `Month ${key}`, since: r.since, until: r.until });
   }
-  if (!entries.length) {
-    entries.push({ key: "all", gran: "all", label: "Todo o período", since: 0, until: now });
-  }
-  const defaultKey = entries[0].key;
+  if (!entries.length) entries.push({ key: "all", gran: "all", label: "All time", since: 0, until: now });
+  const withActivity = entries.find((entry) => periodHasActivity(gl, entry));
+  const defaultKey = (withActivity || entries[0]).key;
   const sections = entries
     .map((entry) => `<section class="period-view" data-period-view="${esc(entry.key)}"${entry.key === defaultKey ? "" : " hidden"}>${buildDigestSection(gl, entry, now)}</section>`)
     .join("\n");
   const weeks = entries.filter((e) => e.gran === "week");
   const months = entries.filter((e) => e.gran === "month");
   const options = (list) => list.map((e) => `<option value="${esc(e.key)}"${e.key === defaultKey ? " selected" : ""}>${esc(e.label)}</option>`).join("");
-  const select = `<select id="periodSelect" style="min-width:260px" aria-label="Período da retrospectiva">${weeks.length ? `<optgroup label="Semanas">${options(weeks)}</optgroup>` : ""}${months.length ? `<optgroup label="Meses">${options(months)}</optgroup>` : ""}</select>`;
+  const select = `<select id="periodSelect" style="min-width:260px" aria-label="Summary period">${weeks.length ? `<optgroup label="Weeks">${options(weeks)}</optgroup>` : ""}${months.length ? `<optgroup label="Months">${options(months)}</optgroup>` : ""}</select>`;
   const body = `
 <div class="period-nav">
-  <button class="btn sm" id="periodPrev" type="button" title="Período anterior">‹ Anterior</button>
+  <button class="btn sm" id="periodPrev" type="button" title="Previous period">Previous</button>
   ${select}
-  <button class="btn sm" id="periodNext" type="button" title="Próximo período">Próximo ›</button>
+  <button class="btn sm" id="periodNext" type="button" title="Next period">Next</button>
   <span class="spacer"></span>
   ${nowStamp(now)}
-  <span class="small muted">Use <span class="mono">?period=CHAVE</span> na URL para abrir direto num período</span>
+  <span class="small muted">Use <span class="mono">?period=KEY</span> in the address to open a specific period</span>
 </div>
 ${sections}`;
   const script = `
@@ -468,10 +497,12 @@ ${sections}`;
 })();`;
   return hubPage({
     page: "digest.html",
-    title: "Retrospectiva global",
-    subtitle: "Relatório de turno entre projetos: entregas, decisões, pendências e retrabalho por semana ou mês",
+    title: "Period Summary",
+    subtitle: "What got done, what was decided, and what is still open",
     body,
     script,
     now,
   });
 }
+
+export { renderDecisionsPage, renderDigestPage, renderRelationsPage };

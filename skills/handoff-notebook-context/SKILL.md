@@ -80,6 +80,7 @@ node "<skill_dir>/scripts/ask.mjs" "<query>" [--file <path>]
 # Global hub across projects (explicit cross-project lookup)
 node "<skill_dir>/scripts/hub.mjs" build
 node "<skill_dir>/scripts/hub.mjs" update
+node "<skill_dir>/scripts/hub.mjs" serve
 node "<skill_dir>/scripts/hub.mjs" status
 node "<skill_dir>/scripts/hub.mjs" archive <project-key>
 node "<skill_dir>/scripts/hub.mjs" unarchive <project-key>
@@ -281,19 +282,29 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   deliveries/decisions/pending/rework. Explicit `--since/--until` renders a single custom period.
 - `ask.mjs "<query>"` — offline keyword search over notes + ledger with citations (note paths and
   session ids); same filters as timeline plus `--limit`, `--format terminal|md|json`.
-- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 9 self-contained pages:
-  `index.html` (portfolio + daily view + global attention), `timeline.html`, `search.html`,
-  `relations.html`, `decisions.html`, `digest.html`, `claims.html`, `health.html` and
-  `archive.html`. It also writes `$HANDOFF_HOME/global-ledger.json` and `hub-config.json`
-  (`archived`, `pausedAfterDays`, `archiveSuggestDays`). `build` is incremental (per-project
-  fingerprints in `views/.hub-cache.json`; unchanged inputs skip rendering via
-  `views/.hub-build.json`); `update` re-renders only changed stores' own views (via
+- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 10 self-contained,
+  **plain-English** pages designed for non-technical readers: `index.html` (Home: what to do now,
+  needs attention, changed in last 7 days, projects, at a glance), `timeline.html` (History),
+  `search.html`, `relations.html` (Connections), `decisions.html`, `digest.html` (Period Summary),
+  `claims.html` (Active Edits), `health.html`, `archive.html` and `help.html` (guide, glossary,
+  FAQ, privacy). It also writes `$HANDOFF_HOME/global-ledger.json` and `hub-config.json`
+  (`archived`, `pausedAfterDays`, `archiveSuggestDays`, `displayNames`). Readable project names
+  come from `displayNames` or are derived from the project key. Simple view is the default nav
+  (Home, Projects, History, Search, Help); Advanced view adds Connections, Decisions, Period
+  Summary, Active Edits, Health and Archive (`?mode=advanced`, stored in localStorage). `build` is
+  incremental (per-project fingerprints in `views/.hub-cache.json`; unchanged inputs skip rendering
+  via `views/.hub-build.json`); `update` re-renders only changed stores' own views (via
   `.views-build.json`) before rebuilding the hub; `archive`/`unarchive <key>` only change project
-  classification and never delete files. Supports `--store`, `--output`, `--force`, `--json`,
-  `--now`, `--skip-store-views` and deep links (`?project=`, `?status=`, `?tag=`, `?q=`,
-  `?period=`, `?week=`, `?kind=`, `?state=`). Use it only when the user asks for a cross-project
+  classification and never delete files. `serve` starts a local-only HTTP server on `127.0.0.1`
+  (default port 4173, `--port`, `--no-open`) and opens the hub with one-click actions
+  (`/api/update`, `/api/archive`, `/api/status`); `--serve` pages also work as static files with
+  clear fallback messages. Supports `--store`, `--output`, `--force`, `--json`, `--now`,
+  `--skip-store-views` and deep links (`?project=`, `?status=`, `?tag=`, `?q=`, `?period=`,
+  `?week=`, `?kind=`, `?state=`, `?mode=`). Use it only when the user asks for a cross-project
   lookup or hub maintenance; normal project work stays isolated. All pages are local HTML with no
   CDN and no upload; views reference project notebooks with relative links (`../<key>/views/`).
+  Labels, help, errors, filters and status messages in the hub are English; raw note content is
+  shown in its original language.
 
 Treat continuation links, themes and `possiblyResolvedBy` as **inferred** hints (`inferred: true`),
 not facts. When citing views/queries, mention the source session id and note path.

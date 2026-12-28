@@ -1,0 +1,213 @@
+// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:44 | Tipo: criacao | Motivo: Botoes reais no hub local (v1.2.0) | Antes: acoes apenas por copiar comando | Depois: servidor HTTP local em 127.0.0.1 com estaticos do store e APIs de update/archive/status
+
+// Local-only HTTP server for the global handoff hub. It serves the generated
+// pages and project notebooks and exposes small JSON endpoints for one-click
+// actions (update pages, archive/reactivate projects, status).
+
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { spawn } from "node:child_process";
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".htm": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".log": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+};
+
+function sendJson(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Length": Buffer.byteLength(body),
+  });
+  res.end(body);
+}
+
+function readBody(req, limit = 65536) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(Object.assign(new Error("request body too large"), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      if (!raw.trim()) return resolve({});
+      try {
+        const parsed = JSON.parse(raw);
+        resolve(parsed && typeof parsed === "object" ? parsed : {});
+      } catch {
+        reject(Object.assign(new Error("invalid JSON body"), { status: 400 }));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function isInside(root, candidate) {
+  const rel = path.relative(root, candidate);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+export function createHubServer({ store, output, actions }) {
+  const storeRoot = path.resolve(store);
+  const viewsRoot = path.resolve(output || path.join(storeRoot, "views"));
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || "/", "http://127.0.0.1");
+      const pathname = decodeURIComponent(url.pathname || "/");
+      const port = server.address() && server.address().port;
+      const origin = req.headers.origin;
+      if (origin && port) {
+        const allowed = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+        if (!allowed.has(origin)) return sendJson(res, 403, { error: "forbidden origin" });
+      }
+      if (pathname === "/") {
+        res.writeHead(302, { Location: "/views/index.html" });
+        res.end();
+        return;
+      }
+      if (pathname === "/api/status" && (req.method === "GET" || req.method === "POST")) {
+        const result = await actions.status();
+        return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/update" && req.method === "POST") {
+        const body = await readBody(req);
+        const result = await actions.update(body);
+        return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/archive" && req.method === "POST") {
+        const body = await readBody(req);
+        const key = typeof body.key === "string" ? body.key.trim() : "";
+        if (!key) return sendJson(res, 400, { error: "project key is required" });
+        const result = await actions.archive({ key, archived: body.archived !== false });
+        return sendJson(res, 200, result);
+      }
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        return sendJson(res, 405, { error: "method not allowed" });
+      }
+      const clean = pathname.replace(/^\/+/, "");
+      if (!clean || clean.includes("\0")) return sendJson(res, 404, { error: "not found" });
+      const segments = clean.split("/");
+      if (segments.some((s) => s === ".." || s.startsWith("."))) return sendJson(res, 404, { error: "not found" });
+      let filePath;
+      if (segments[0] === "views") {
+        filePath = path.resolve(viewsRoot, ...segments.slice(1));
+        if (!isInside(viewsRoot, filePath)) return sendJson(res, 404, { error: "not found" });
+      } else {
+        filePath = path.resolve(storeRoot, ...segments);
+        if (!isInside(storeRoot, filePath)) return sendJson(res, 404, { error: "not found" });
+        if (isInside(viewsRoot, filePath) && !isInside(storeRoot, viewsRoot)) {
+          // custom output outside the store cannot be reached by store-relative paths
+        }
+      }
+      let stat;
+      try {
+        stat = fs.statSync(filePath);
+      } catch {
+        return sendJson(res, 404, { error: "not found" });
+      }
+      if (!stat.isFile()) return sendJson(res, 404, { error: "not found" });
+      const ext = path.extname(filePath).toLowerCase();
+      const headers = {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+        "Content-Length": stat.size,
+        "Cache-Control": ext === ".html" || ext === ".json" ? "no-store" : "no-cache",
+        "X-Content-Type-Options": "nosniff",
+      };
+      res.writeHead(200, headers);
+      if (req.method === "HEAD") {
+        res.end();
+        return;
+      }
+      fs.createReadStream(filePath)
+        .on("error", () => {
+          if (!res.headersSent) res.writeHead(500);
+          res.end();
+        })
+        .pipe(res);
+    } catch (error) {
+      const status = error && Number.isInteger(error.status) ? error.status : error && error.code === 2 ? 400 : 500;
+      if (!res.headersSent) sendJson(res, status, { error: error && error.message ? error.message : String(error) });
+      else res.end();
+    }
+  });
+  return server;
+}
+
+export function openBrowser(url) {
+  try {
+    let command, args;
+    if (process.platform === "win32") {
+      command = "cmd";
+      args = ["/c", "start", "", url];
+    } else if (process.platform === "darwin") {
+      command = "open";
+      args = [url];
+    } else {
+      command = "xdg-open";
+      args = [url];
+    }
+    const child = spawn(command, args, { detached: true, stdio: "ignore", windowsHide: true });
+    child.unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function startHubServer({ store, output, port = 4173, open = true, actions, host = "127.0.0.1" } = {}) {
+  const server = createHubServer({ store, output, actions });
+  const startPort = Number.isInteger(port) && port >= 0 ? port : 4173;
+  return new Promise((resolve, reject) => {
+    let attempt = 0;
+    const tryListen = () => {
+      const candidate = startPort === 0 ? 0 : startPort + attempt;
+      const onError = (error) => {
+        if (error && error.code === "EADDRINUSE" && startPort !== 0 && attempt < 20) {
+          attempt++;
+          server.off("error", onError);
+          tryListen();
+          return;
+        }
+        reject(error);
+      };
+      server.once("error", onError);
+      server.listen(candidate, host, () => {
+        server.off("error", onError);
+        const actualPort = server.address().port;
+        const url = `http://${host}:${actualPort}/views/index.html`;
+        if (open) openBrowser(url);
+        resolve({
+          server,
+          port: actualPort,
+          host,
+          url,
+          close: () => new Promise((res) => server.close(() => res())),
+        });
+      });
+    };
+    tryListen();
+  });
+}
