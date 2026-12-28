@@ -4,6 +4,7 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) | Antes: hero alto, 5 cartoes e decisoes longas | Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) | Antes: projeto so mostrava ledger e notas | Depois: sessoes rastreadas, tools, tokens, custo e checklists reais
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Sincronizar URL do seletor de projeto (v0.1.4) | Antes: trocar o select nao atualizava ?key= | Depois: change atualiza show + setParam
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) | Antes: How the work happened ocupava o topo antes de topics/items | Depois: detalhes recolhidos no fim, ocultos no Simple view
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -77,16 +78,18 @@ function renderOpenCodeSection(oc) {
   if (agentNames) detailParts.push(`<br>Agents: ${esc(agentNames)}.`);
   if (modelNames) detailParts.push(`<br>Models: ${esc(modelNames)}.`);
 
-  return `<section class="section-card" style="margin-bottom:12px" data-opencode-project="${esc(oc.key || "")}">
-  <div class="hub-section-head" style="margin-top:0"><h3>How the work happened</h3><span class="small muted">From local OpenCode activity (read-only, summaries only)</span></div>
-  <div class="kv-grid">${kv.join("")}</div>
-  ${toolChips ? `<p class="small muted" style="margin:10px 0 2px">Most used tools</p><div class="chips">${toolChips}</div>` : ""}
-  ${checklistHtml ? `<p class="small muted" style="margin:10px 0 2px">Real checklists from work sessions</p>${checklistHtml}` : ""}
-  <details class="tech-details"><summary>Show models, files and checklist totals</summary><div>
-    <p class="small muted">${detailParts.length ? detailParts.join(" ") : "No extra runtime details recorded for this project yet."}</p>
-    ${oc.todos && oc.todos.total ? `<p class="small muted">Checklist totals: ${oc.todos.done} done · ${oc.todos.open} open${oc.todos.cancelled ? ` · ${oc.todos.cancelled} cancelled` : ""}.</p>` : ""}
-  </div></details>
-</section>`;
+  return `<details class="tech-details section-card opencode-card" style="margin-top:12px" data-opencode-project="${esc(oc.key || "")}">
+  <summary><strong>How the work happened</strong> <span class="small muted">· OpenCode activity (read-only, summaries only)</span></summary>
+  <div style="margin-top:10px">
+    <div class="kv-grid">${kv.join("")}</div>
+    ${toolChips ? `<p class="small muted" style="margin:10px 0 2px">Most used tools</p><div class="chips">${toolChips}</div>` : ""}
+    ${checklistHtml ? `<p class="small muted" style="margin:10px 0 2px">Real checklists from work sessions</p>${checklistHtml}` : ""}
+    <details class="tech-details"><summary>Show models, files and checklist totals</summary><div>
+      <p class="small muted">${detailParts.length ? detailParts.join(" ") : "No extra runtime details recorded for this project yet."}</p>
+      ${oc.todos && oc.todos.total ? `<p class="small muted">Checklist totals: ${oc.todos.done} done · ${oc.todos.open} open${oc.todos.cancelled ? ` · ${oc.todos.cancelled} cancelled` : ""}.</p>` : ""}
+    </div></details>
+  </div>
+</details>`;
 }
 
 function buildProjectSection(gl, p, now) {
@@ -194,8 +197,6 @@ function buildProjectSection(gl, p, now) {
 
   ${claimsHtml ? `<section class="section-card"><h3>Active edits ${helpTip("Someone is working in this project right now. Avoid editing the same folder or branch.")}</h3>${claimsHtml}</section>` : ""}
 
-  ${openCodeSection}
-
   <div class="two-col">
     <section>
       <div class="hub-section-head"><h2 id="topics">Open topics</h2><span class="small muted">${threads.length} open topic(s)</span></div>
@@ -220,6 +221,7 @@ function buildProjectSection(gl, p, now) {
       </div></details>
     </aside>
   </div>
+  ${openCodeSection}
 </section>`;
 }
 

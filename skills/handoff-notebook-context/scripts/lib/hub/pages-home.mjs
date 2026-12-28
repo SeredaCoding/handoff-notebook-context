@@ -2,6 +2,7 @@
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Home editorial e interativa do hub (v1.3.0) | Antes: renderIndexPage em pages-core | Depois: hero de decisao unica, triagem de atencao, grupos de projetos, fichas com Quick Peek, pin/rename e sparkline
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Correcao visual da Home apos screenshots reais (v1.3.1) | Antes: hero gigante, triagem em 3 colunas e cartoes pesados | Depois: hero truncado, triagem em abas compacta, cartoes simplificados e grupos recolhiveis
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Faixa compacta de contribuidores na Home (v0.1.3) | Antes: Home sem founder/contribuidores | Depois: faixa com founder, mini avatares e link para o Help
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Compactar acoes de manutencao da Home em uma unica linha (v0.1.7) | Antes: tres cards grandes de manutencao | Depois: barra unica de botoes, menos altura e ruido visual
 
 // Plain-English Home: one clear next step, attention triage, projects and latest notes.
 
@@ -314,11 +315,13 @@ ${triage}
 <p class="small muted">Press <span class="mono">Ctrl/Cmd + K</span> or <span class="mono">/</span> to jump to a project, page, or action.</p>
 
 <h2>Keep things up to date</h2>
-<div class="view-grid">
-  <div class="card view-card recommend-card"><h3>Update project pages</h3><p>Refresh changed project pages and rebuild this page. Safe to run at any time.</p><div class="action-row"><button type="button" class="btn primary" data-action="update">Update project pages</button><a class="btn sm" href="health.html">Check health</a></div>${serverNote()}</div>
-  <div class="card view-card"><h3>Archive old projects</h3><p>Hide projects you are not using from the main list. Nothing is deleted, and Undo is available.</p><a class="btn sm" href="archive.html">Open Archive</a></div>
-  <div class="card view-card"><h3>Need help?</h3><p>Read the short guide, glossary, common questions, and keyboard shortcuts.</p><a class="btn sm" href="help.html">How to use this hub</a></div>
+<div class="action-row" style="margin-bottom:6px">
+  <button type="button" class="btn sm primary" data-action="update">Update project pages</button>
+  <a class="btn sm" href="health.html">Check health</a>
+  <a class="btn sm" href="archive.html">Open Archive</a>
+  <a class="btn sm" href="help.html">How to use this hub</a>
 </div>
+${serverNote()}
 
 ${renderContributorsStrip(gl)}
 <details class="tech-details"><summary>Technical details</summary><div><p class="small muted">Commands for advanced users:</p><pre>node hub.mjs update\nnode hub.mjs build --force\nnode hub.mjs serve\nnode hub.mjs contributors</pre><p class="small muted">Data is stored locally in <span class="mono">global-ledger.json</span> and <span class="mono">hub-config.json</span>.</p></div></details>`;

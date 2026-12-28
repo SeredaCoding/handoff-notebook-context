@@ -287,8 +287,8 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   **plain-English** pages designed for non-technical readers: `index.html` (editorial Home:
   “What should I pick up next?”, attention triage columns, handled recently, changed in last 7
   days, grouped project cards with pin/rename/Quick Peek/sparkline), `project.html` (hub-native
-  English project page `?key=<project-key>` including **How the work happened** with read-only
-  OpenCode metrics/checklists when available), `timeline.html` (compact client-rendered History
+  English project page `?key=<project-key>` including collapsed **How the work happened** after
+  the main work sections with read-only OpenCode metrics/checklists when available), `timeline.html` (compact client-rendered History
   with month-by-default chart, Months/Weeks toggle, consecutive periods, full date-range labels,
   type/status/month/week/subtask/density filters), `search.html` (highlight, ↑/↓/Enter, recent
   searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek

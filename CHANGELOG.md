@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-28
+
+### Changed
+
+- **Home and Project focused on daily developer flow**:
+  - `project.html`: **How the work happened** (OpenCode telemetry/checklists) moved after the main
+    Open topics / Open items / Recent work columns and collapsed inside a `<details>` summary, so
+    actionable items appear first.
+  - `index.html`: three large maintenance cards replaced by a single compact action row
+    (Update project pages, Check health, Open Archive, How to use this hub).
+  - Simple view now hides collapsed `details.tech-details` blocks, not just advanced nav links;
+    Help explains this behavior. Advanced view still exposes technical details and OpenCode telemetry.
+
 ## [0.1.6] - 2026-12-28
 
 ### Changed
@@ -415,6 +428,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.7
 [0.1.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.6
 [0.1.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.5
 [0.1.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.4

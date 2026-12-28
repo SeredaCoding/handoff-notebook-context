@@ -8,6 +8,7 @@
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) | Antes: sem estilos para alternar graficos e sem formatadores compactos | Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) | Antes: sem estilos para avatares/ranking/founder | Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Correcoes de atrito do audit de UX (v0.1.4) | Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro | Depois: btn disabled, paleta busca href e falha de copia avisada
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) | Antes: Simple so escondia links do menu | Depois: details.tech-details oculto no modo simple
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -30,6 +31,7 @@ const HUB_CSS = `
 .mode-toggle { white-space: nowrap; }
 .nav-advanced { display: none !important; }
 html[data-hub-mode="advanced"] .nav-advanced { display: inline-flex !important; }
+html[data-hub-mode="simple"] details.tech-details { display: none !important; }
 html[data-hub-mode="simple"] body { font-size: 15.5px; }
 html[data-hub-mode="simple"] .card, html[data-hub-mode="simple"] .section-card { padding: 18px; }
 .btn { min-height: 38px; }

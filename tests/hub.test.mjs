@@ -10,6 +10,7 @@
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Cobrir correcoes de atrito do audit de UX (v0.1.4) | Antes: asserts em 0.1.3 com Only this project e Clear ativo | Depois: asserts em 0.1.4, sem checkbox redundante, empty state de decisions e sync de URL do projeto
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Cobrir Decisions com JSON compacto, Show more e versao 0.1.5 | Antes: asserts em 0.1.4 | Depois: asserts em 0.1.5 e marcadores de paginacao
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Cobrir Connections paginada e versao 0.1.6 | Antes: asserts em 0.1.5 | Depois: asserts em 0.1.6, Show more de conexoes e itens compartilhados
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Cobrir foco de Home/Project e Simple view na versao 0.1.7 | Antes: asserts em 0.1.6 | Depois: asserts em 0.1.7, telemetria recolhida e acoes compactas
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -289,7 +290,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.1.6");
+assert.equal(ledger.appVersion, "0.1.7");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -336,6 +337,8 @@ assert.ok(indexHtml.includes("Copy summary"));
 assert.ok(indexHtml.includes("Print overview"));
 assert.ok(indexHtml.includes("Update project pages"));
 assert.ok(indexHtml.includes('data-action="update"'));
+assert.ok(indexHtml.includes("details.tech-details"));
+assert.ok(indexHtml.includes('class="btn sm primary" data-action="update"'));
 assert.ok(indexHtml.includes('data-action="topic-snooze"'));
 assert.ok(indexHtml.includes('data-action="topic-done"'));
 assert.ok(indexHtml.includes('data-action="rename"'));
@@ -590,7 +593,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.1.6");
+assert.equal(status.hubVersion, "0.1.7");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -915,6 +918,8 @@ ok("update skips unavailable project roots gracefully and honors --output");
 
       const ocProjectHtml = read(path.join(ocStore, "views", "project.html"));
       assert.ok(ocProjectHtml.includes("How the work happened"));
+      assert.ok(ocProjectHtml.includes('class="tech-details section-card opencode-card"'));
+      assert.ok(ocProjectHtml.indexOf("How the work happened") > ocProjectHtml.indexOf("Recent work"));
       assert.ok(ocProjectHtml.includes("Most used tools"));
       assert.ok(ocProjectHtml.includes("Real checklists from work sessions"));
       assert.ok(ocProjectHtml.includes("1/3"));

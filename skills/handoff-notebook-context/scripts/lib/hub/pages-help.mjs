@@ -4,6 +4,7 @@
 
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Explicar atividade read-only do OpenCode no glossario e FAQ (v1.4.0) | Antes: ajuda sem mencionar OpenCode activity | Depois: termo no glossario e pergunta frequente sobre privacidade e fallback
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Secao About this project and contributors no Help (v0.1.3) | Antes: ajuda sem founder/contribuidores | Depois: founder, ranking com avatares locais, fallback offline e FAQ
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Explicar que Simple view oculta detalhes tecnicos (v0.1.7) | Antes: ajuda dizia apenas que Simple escondia paginas | Depois: menciona ocultacao de detalhes tecnicos recolhidos
 
 // Plain-English help page for the global handoff hub.
 
@@ -56,7 +57,7 @@ ${renderContributorsSection(gl)}
   <section>
     <h2>Simple view and Advanced view</h2>
     <div class="section-card">
-      <p><strong>Simple view</strong> is the default. It keeps only the main pages in the menu: Home, Projects, History, Search, and Help.</p>
+      <p><strong>Simple view</strong> is the default. It keeps only the main pages in the menu: Home, Projects, History, Search, and Help, and hides collapsed technical details.</p>
       <p><strong>Advanced view</strong> adds extra tools for power users: Connections, Decisions, Period Summary, Active Edits, Health, and Archive. Use the <span class="mono">Advanced view</span> button in the top-right corner to switch. Your choice is remembered on this computer.</p>
       <p class="small muted">You can also open a mode directly from the address, for example <span class="mono">?mode=advanced</span>.</p>
       <h4 style="margin-top:14px">Keyboard & quick actions</h4>

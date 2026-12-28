@@ -230,9 +230,10 @@ and `$HANDOFF_HOME/hub-config.json`:
 | `archive.html` | Archive: active/no-recent-activity/archived projects, note ages, sizes, suggestions, Archive/Reactivate with contextual confirmation + Undo, mobile card layout (`?status=`, `?q=`) |
 | `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, keyboard shortcuts, Quick Peek/triage, glossary (including OpenCode activity), FAQ and privacy |
 
-Simple view is the default navigation (Home, Projects, History, Search, Help). The
-**Advanced view** button (or `?mode=advanced`) adds Connections, Decisions, Period Summary, Active
-Edits, Health and Archive. Readable project names come from `displayNames` in `hub-config.json`
+Simple view is the default navigation (Home, Projects, History, Search, Help) and hides collapsed
+technical details; project OpenCode telemetry is behind a collapsed details block after the main
+work sections. The **Advanced view** button (or `?mode=advanced`) adds Connections, Decisions,
+Period Summary, Active Edits, Health and Archive, and exposes technical details. Readable project names come from `displayNames` in `hub-config.json`
 or are derived from the project key. Statuses and dates are human (“Active”, “No activity for 3
 weeks”, “2 days ago” with the exact date on hover). Press `Ctrl/Cmd+K` or `/` anywhere for the
 quick-jump palette; `?` shows shortcut help; click project cards, open topics or nodes for a
