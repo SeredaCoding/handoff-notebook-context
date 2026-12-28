@@ -240,6 +240,10 @@ quick-jump palette; `?` shows shortcut help; click project cards, open topics or
 **Quick Peek** without leaving the page. Pin and rename projects or triage topics with Snooze,
 Done and Restore; these preferences live in `hub-config.json` (`pinned`, `topicStates`).
 
+All pages share an accessible shell: a **Skip to main content** link to `<main id="main-content">`,
+visible focus rings, `prefers-reduced-motion` support, native `details`/`summary` disclosures and
+unique element ids (including per-project anchors in `project.html`).
+
 Project classification is `active`, `paused` (inactive longer than `pausedAfterDays`, default 14) or
 `archived` (listed in `hub-config.json`). Archiving only changes the hub classification — no file
 is deleted. Builds are incremental: per-project fingerprints are cached in `views/.hub-cache.json`,

@@ -27,7 +27,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Liberar arquivos compartilhados entre projetos em Connections (v0.2.4) | Antes: VERSION 0.2.3 | Depois: VERSION 0.2.4
 // @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Liberar polimento visual workbench/anti-slop (v0.2.5) | Antes: VERSION 0.2.4 | Depois: VERSION 0.2.5
 // @data 28-12-2026 18:35 | Tipo: melhoria | Motivo: Liberar acoes de manutencao claim done e refresh de contribuidores (v0.2.6) | Antes: VERSION 0.2.5 | Depois: VERSION 0.2.6
-export const VERSION = "0.2.6";
+// @data 28-12-2026 18:45 | Tipo: melhoria | Motivo: Liberar QA de acessibilidade do shell e anchors unicos (v0.2.7) | Antes: VERSION 0.2.6 | Depois: VERSION 0.2.7
+export const VERSION = "0.2.7";
 
 export function toCamel(flag) {
   return flag

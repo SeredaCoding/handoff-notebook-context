@@ -37,6 +37,10 @@ const BASE_CSS = `
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 1000; background: var(--panel); color: var(--accent-strong); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; font-weight: 600; box-shadow: var(--shadow); }
+.skip-link:focus { left: 12px; }
+main:focus { outline: none; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
 p, li, td, th, h1, h2, h3, code, pre, .badge, .chip { overflow-wrap: anywhere; }
 img, svg, canvas, table { max-width: 100%; }
@@ -252,6 +256,7 @@ const DEFAULT_FOOTER_RIGHT = "Tema claro · HTML autocontido";
 // @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao e rodape do hub global | Antes: htmlPage fixo em NAV_ITEMS e rodape padrao | Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) | Antes: html fixo em pt-BR sem classes de nav/acoes | Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis
+// @data 28-12-2026 18:45 | Tipo: melhoria | Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) | Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion | Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion
 export function htmlPage({
   title,
   subtitle = "",
@@ -285,6 +290,7 @@ ${headScript ? `<script>${headScript}</script>` : ""}
 <style>${BASE_CSS}${extraCss}</style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">${escapeHtml(lang.toLowerCase().startsWith("pt") ? "Pular para o conte\u00fado" : "Skip to main content")}</a>
 <header class="top">
   <div class="shell top-inner">
     <div class="top-row">
@@ -297,7 +303,7 @@ ${headScript ? `<script>${headScript}</script>` : ""}
     <nav class="mainnav" aria-label="${escapeHtml(navLabel)}">${nav}</nav>
   </div>
 </header>
-<main><div class="shell">${body}</div></main>
+<main id="main-content" tabindex="-1"><div class="shell">${body}</div></main>
 <footer class="foot">
   <div class="shell footer-inner">
     <span>${footerLeft || DEFAULT_FOOTER_LEFT}</span>

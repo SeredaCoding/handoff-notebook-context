@@ -8,6 +8,7 @@
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) | Antes: More era btn sm em linha com btn normal | Depois: todos btn na mesma altura via card-actions
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) | Antes: projetos sem grafo proprio no hub | Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) | Antes: menu More so tinha Copy summary curto | Depois: acao direta copia prompt completo com topicos e pendencias
+// @data 28-12-2026 18:45 | Tipo: correcao | Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) | Antes: todos os paineis usavam id=topics | Depois: id topics-<key> e scroll do hash para o painel ativo
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -337,7 +338,7 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
 
   <div class="two-col">
     <section>
-      <div class="hub-section-head"><h2 id="topics">Open topics</h2><span class="small muted">${threads.length} open topic(s)</span></div>
+      <div class="hub-section-head"><h2 id="topics-${esc(key)}">Open topics</h2><span class="small muted">${threads.length} open topic(s)</span></div>
       <div class="section-card">${topicsHtml}</div>
       <div class="hub-section-head"><h2>Open items</h2><span class="small muted">${pending.length} shown</span></div>
       <div class="section-card">${pendingHtml}</div>
@@ -477,6 +478,10 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
     const active = sections.find((s) => s.dataset.projectView === key);
     const title = active ? active.querySelector(".lead-title") : null;
     if (title && title.textContent) document.title = title.textContent + " · Handoff Hub";
+    if (location.hash === "#topics" && active) {
+      const topicsHead = active.querySelector("h2[id^='topics-']");
+      if (topicsHead) requestAnimationFrame(() => topicsHead.scrollIntoView({ block: "start" }));
+    }
   }
   show(qs("key"));
   if (select) select.addEventListener("change", () => { show(select.value); setParam("key", select.value); });

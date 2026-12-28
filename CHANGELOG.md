@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.7] - 2026-12-28
+
+### Fixed
+
+- **Accessibility QA of the shared page shell**:
+  - Every generated page now starts with a **Skip to main content** link
+    (localized for pt-BR store pages) targeting `<main id="main-content" tabindex="-1">`.
+  - Smooth scrolling is disabled under `prefers-reduced-motion: reduce`.
+  - Unique per-project topic anchors (`topics-<key>`) eliminate duplicated `id="topics"` across
+    hidden project panels in `project.html`; `#topics` deep links scroll to the active project panel.
+  - Hub test suite now fails on duplicated element ids, missing skip link or missing main landmark.
+
 ## [0.2.6] - 2026-12-28
 
 ### Added
@@ -539,6 +551,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.7
 [0.2.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.6
 [0.2.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.5
 [0.2.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.4

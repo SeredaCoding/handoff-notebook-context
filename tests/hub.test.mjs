@@ -20,6 +20,7 @@
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Cobrir arquivos compartilhados em Connections na versao 0.2.4 | Antes: asserts em 0.2.3 | Depois: asserts em 0.2.4 e secao Shared files across projects
 // @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Cobrir polimento visual workbench na versao 0.2.5 | Antes: asserts em 0.2.4 | Depois: asserts em 0.2.5 e CSS v0.2.5
 // @data 28-12-2026 18:35 | Tipo: melhoria | Motivo: Cobrir acoes de manutencao /api/claim e /api/contributors na versao 0.2.6 | Antes: asserts em 0.2.5 | Depois: asserts em 0.2.6, Mark done e Refresh from GitHub
+// @data 28-12-2026 18:45 | Tipo: melhoria | Motivo: Cobrir QA de acessibilidade (skip link, main, ids unicos) na versao 0.2.7 | Antes: asserts em 0.2.6 | Depois: asserts em 0.2.7, skip link e ids unicos em todas as paginas
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -285,6 +286,11 @@ for (const page of PAGES) {
   assert.ok(html.includes("nav-advanced"), `${page} advanced nav class`);
   assert.ok(html.includes("hubPalette"), `${page} command palette`);
   assert.ok(html.includes("peekPanel"), `${page} quick look panel`);
+  assert.ok(html.includes('class="skip-link" href="#main-content"'), `${page} skip link`);
+  assert.ok(html.includes('<main id="main-content" tabindex="-1">'), `${page} main landmark`);
+  const markup = html.replace(/<script[\s\S]*?<\/script>/gi, "");
+  const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, new Set(ids).size, `${page} duplicate ids: ${ids.filter((x, i) => ids.indexOf(x) !== i).slice(0, 4).join(",")}`);
   assert.ok(html.includes("Everything stays on this computer. Nothing is uploaded."), `${page} privacy footer`);
   assert.ok(html.includes("Plain-English local pages"), `${page} simple footer`);
   assert.ok(!/<script[^>]+src=/i.test(html), `${page} has external script`);
@@ -299,7 +305,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.2.6");
+assert.equal(ledger.appVersion, "0.2.7");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -393,6 +399,8 @@ assert.ok(projectHtml.includes("Continue work on"));
 assert.ok(projectHtml.includes('<summary class="btn">More</summary>'));
 assert.ok(projectHtml.includes("projectPicker"));
 assert.ok(projectHtml.includes('setParam("key", select.value)'));
+assert.ok(projectHtml.includes('id="topics-'));
+assert.ok(projectHtml.includes('location.hash === "#topics"'));
 assert.ok(projectHtml.includes('data-action="rename"'));
 assert.ok(projectHtml.includes('data-action="pin"') || projectHtml.includes('data-action="unpin"'));
 ok("project.html gives a hub-native English project view for every project");
@@ -634,7 +642,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.2.6");
+assert.equal(status.hubVersion, "0.2.7");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
