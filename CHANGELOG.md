@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-28
+
+### Fixed
+
+- **Unified card action alignment**:
+  - Added a shared `.card-actions` contract (flex row, centered items, wrapping, bottom-aligned footer)
+    and applied it to Home project cards/maintenance bar, Project hero actions and Health cards.
+  - Project hero “More” is now a regular `btn` matching Open History/Back to projects; `summary.btn`
+    gets the same inline-flex sizing/marker reset as other buttons.
+  - Archive mobile action cell uses `.archive-actions` flex alignment so button + review badge line
+    up consistently.
+  - Hub tests assert the card-actions classes/CSS and aligned Project summary button.
+
 ## [0.2.0] - 2026-12-28
 
 ### Fixed
@@ -468,6 +481,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.1
 [0.2.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.0
 [0.1.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.9
 [0.1.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.8

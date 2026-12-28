@@ -11,6 +11,7 @@
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled em claims/health/archive (v0.1.4) | Antes: botoes ativos sem filtro | Depois: disabled ate existir filtro
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Compactar Health (projetos ok/backups recolhidos) e Archive (sem coluna Size) (v0.1.8) | Antes: 31 cards saudaveis e tabela com 7 colunas | Depois: detalhes recolhidos e tabela mais enxuta
 // @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Archive paginado com 10 linhas + Show more (v0.2.0) | Antes: 31 linhas/10k px no mobile | Depois: 10 linhas iniciais e carregamento incremental
+// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Rodapes de acao alinhados em Health e Archive mobile (v0.2.1) | Antes: action-row e celula Action sem contrato de alinhamento | Depois: card-actions e archive-actions flexiveis
 
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
@@ -244,7 +245,7 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
         </div>
         <div class="small muted">${s.activeClaims} active edit(s) · ${s.expiredClaims} expired · ${s.doneClaims} finished</div>
         ${issues}
-        <div class="action-row" style="margin-top:6px">
+        <div class="action-row card-actions" style="margin-top:6px">
           <a class="btn sm" href="${projectPageHref(s.key)}">Open project page</a>
           ${s.status !== "ok" || s.viewsStale || s.viewsMissing === "all" || (Array.isArray(s.viewsMissing) && s.viewsMissing.length) ? `<button type="button" class="btn sm" data-action="update" data-key="${esc(s.key)}" title="Update this project">Update this project</button>` : ""}
         </div>
@@ -424,7 +425,7 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
         <td data-label="Notes" class="num">${p.manualNotes + p.retroNotes}<div class="table-sub">${p.manualNotes} handoff · ${p.retroNotes} session</div></td>
         <td data-label="Note ages"><span class="small">${buckets.recent} recent · ${buckets.mid} medium · ${buckets.old} old</span><div class="table-sub">recent ≤ ${archive.suggestDays}d · medium ≤ 90d · old &gt; 90d</div></td>
         <td data-label="Old notes" class="num">${p.candidates}</td>
-        <td data-label="Action"><button type="button" class="btn sm" data-action="${action}" data-key="${esc(p.key)}" data-name="${esc(projectName)}">${actionLabel}</button>${p.suggested ? ` ${badge("review", "level-warn")}` : ""}</td>
+        <td data-label="Action" class="archive-actions"><button type="button" class="btn sm" data-action="${action}" data-key="${esc(p.key)}" data-name="${esc(projectName)}">${actionLabel}</button>${p.suggested ? ` ${badge("review", "level-warn")}` : ""}</td>
       </tr>`;
     })
     .join("\n");

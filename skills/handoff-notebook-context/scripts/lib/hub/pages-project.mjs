@@ -5,6 +5,7 @@
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) | Antes: projeto so mostrava ledger e notas | Depois: sessoes rastreadas, tools, tokens, custo e checklists reais
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Sincronizar URL do seletor de projeto (v0.1.4) | Antes: trocar o select nao atualizava ?key= | Depois: change atualiza show + setParam
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) | Antes: How the work happened ocupava o topo antes de topics/items | Depois: detalhes recolhidos no fim, ocultos no Simple view
+// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) | Antes: More era btn sm em linha com btn normal | Depois: todos btn na mesma altura via card-actions
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -174,10 +175,10 @@ function buildProjectSection(gl, p, now) {
     <div class="lead-kicker">${statusBadge(p.status, p, now)} ${p.pinned ? badge("Pinned", "accent") : ""}</div>
     <h2 class="lead-title" style="margin-top:8px">${esc(name)}</h2>
     <p class="lead-meta">${esc(shortSummary)}</p>
-    <div class="action-row">
+    <div class="action-row card-actions">
       <a class="btn primary" href="timeline.html?project=${encodeURIComponent(key)}">Open History</a>
       <a class="btn" href="index.html#projects">Back to projects</a>
-      <details class="card-menu"><summary class="btn sm">More</summary><div class="menu-list">
+      <details class="card-menu"><summary class="btn">More</summary><div class="menu-list">
         <button type="button" data-action="rename" data-key="${esc(key)}" data-name="${esc(name)}">Rename</button>
         <button type="button" data-action="${p.pinned ? "unpin" : "pin"}" data-key="${esc(key)}">${p.pinned ? "Unpin" : "Pin"}</button>
         <button type="button" class="copy-btn" data-copy="${esc(shortSummary)}">Copy summary</button>

@@ -11,6 +11,7 @@
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) | Antes: Simple so escondia links do menu | Depois: details.tech-details oculto no modo simple
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) | Antes: sem estilo para filter-more/focus-visible | Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido
 // @data 28-12-2026 17:46 | Tipo: correcao | Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) | Antes: display:flex do body vencia o details fechado | Depois: regra :not([open]) oculta o corpo
+// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) | Antes: alturas e rodapes variados entre cards | Depois: card-actions padronizado e summary.btn alinhado em action-row
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -39,6 +40,20 @@ html[data-hub-mode="simple"] .card, html[data-hub-mode="simple"] .section-card {
 .btn { min-height: 38px; }
 .btn.sm { min-height: 34px; padding: 5px 11px; font-size: 12.5px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
+.action-row.card-actions { margin-top: 0; padding-top: 0; }
+.card-actions .btn, .action-row .btn, .card-menu > summary.btn, details.card-menu > summary.btn {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
+}
+.action-row .btn { min-height: 38px; }
+.action-row .btn.sm, .card-actions .btn.sm { min-height: 34px; }
+.card-menu > summary.btn { min-height: 38px; padding: 8px 12px; }
+.card-menu > summary.btn.sm { min-height: 34px; padding: 5px 11px; }
+details.card-menu > summary { list-style: none; }
+details.card-menu > summary::-webkit-details-marker { display: none; }
+details.card-menu > summary::marker { content: ""; }
+.project-card .card-actions { margin-top: auto; padding-top: 4px; }
+.health-store .card-actions { margin-top: 6px; padding-top: 0; }
 .filter-more { flex: 1 1 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 7px 10px; }
 .filter-more > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
 .filter-more-body { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: 8px; }
@@ -322,6 +337,7 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
   .archive-table tr { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; padding: 10px 12px; background: var(--panel); box-shadow: var(--shadow); }
   .archive-table td { border: 0; padding: 4px 0; }
   .archive-table td[data-label]::before { content: attr(data-label) ": "; display: inline; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  .archive-table td.archive-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .palette-box { margin-top: 0; }
   .peek-panel { width: 100vw; }
 }

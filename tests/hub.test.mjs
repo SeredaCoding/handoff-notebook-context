@@ -14,6 +14,7 @@
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir Health/Archive compactos e OpenCode runs na versao 0.1.8 | Antes: asserts em 0.1.7 | Depois: asserts em 0.1.8, healthyProjects, sem coluna Size, digest OpenCode runs
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir filtros recolhidos e foco visivel na versao 0.1.9 | Antes: asserts em 0.1.8 | Depois: asserts em 0.1.9, tlMoreFilters e CSS focus-visible/reduced-motion
 // @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Cobrir consolidacao da versao 0.2.0 | Antes: asserts em 0.1.9 | Depois: asserts em 0.2.0, Search com prompt inicial, Archive paginado e CSS do filter-more
+// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Cobrir card-actions e alinhamento de botoes na versao 0.2.1 | Antes: asserts em 0.2.0 | Depois: asserts em 0.2.1, card-actions em Home/Project/Health e archive-actions
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -293,7 +294,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.2.0");
+assert.equal(ledger.appVersion, "0.2.1");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -342,6 +343,8 @@ assert.ok(indexHtml.includes("Update project pages"));
 assert.ok(indexHtml.includes('data-action="update"'));
 assert.ok(indexHtml.includes("details.tech-details"));
 assert.ok(indexHtml.includes('class="btn sm primary" data-action="update"'));
+assert.ok(indexHtml.includes('class="actions card-actions"'));
+assert.ok(indexHtml.includes(".card-actions"));
 assert.ok(indexHtml.includes('data-action="topic-snooze"'));
 assert.ok(indexHtml.includes('data-action="topic-done"'));
 assert.ok(indexHtml.includes('data-action="rename"'));
@@ -371,6 +374,8 @@ assert.ok(projectHtml.includes("Open History"));
 assert.ok(projectHtml.includes("Open topics"));
 assert.ok(projectHtml.includes("Recent work"));
 assert.ok(projectHtml.includes("Technical details"));
+assert.ok(projectHtml.includes('class="action-row card-actions"'));
+assert.ok(projectHtml.includes('<summary class="btn">More</summary>'));
 assert.ok(projectHtml.includes("projectPicker"));
 assert.ok(projectHtml.includes('setParam("key", select.value)'));
 assert.ok(projectHtml.includes('data-action="rename"'));
@@ -523,6 +528,7 @@ assert.ok(healthHtml.includes("Backup copies"));
 assert.ok(healthHtml.includes("healthStatus"));
 assert.ok(healthHtml.includes("healthChips"));
 assert.ok(healthHtml.includes('id="healthClear" disabled'));
+assert.ok(healthHtml.includes('class="action-row card-actions"'));
 assert.ok(healthHtml.includes("Backup copies ("));
 assert.ok(healthHtml.includes("OpenCode database: not used"));
 assert.ok(!healthHtml.includes("views ausentes"));
@@ -541,6 +547,7 @@ assert.ok(archiveHtml.includes("Gamma"));
 assert.ok(archiveHtml.includes("archiveChips"));
 assert.ok(archiveHtml.includes('id="archiveClear" disabled'));
 assert.ok(archiveHtml.includes('id="archiveMore"'));
+assert.ok(archiveHtml.includes('class="archive-actions"'));
 assert.ok(!archiveHtml.includes('data-label="Size"'));
 assert.ok(!archiveHtml.includes("<th class=\"num\">Size</th>"));
 assert.ok(!archiveHtml.includes("Copy command"));
@@ -606,7 +613,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.2.0");
+assert.equal(status.hubVersion, "0.2.1");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---

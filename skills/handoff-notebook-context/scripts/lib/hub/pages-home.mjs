@@ -3,6 +3,7 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Correcao visual da Home apos screenshots reais (v1.3.1) | Antes: hero gigante, triagem em 3 colunas e cartoes pesados | Depois: hero truncado, triagem em abas compacta, cartoes simplificados e grupos recolhiveis
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Faixa compacta de contribuidores na Home (v0.1.3) | Antes: Home sem founder/contribuidores | Depois: faixa com founder, mini avatares e link para o Help
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Compactar acoes de manutencao da Home em uma unica linha (v0.1.7) | Antes: tres cards grandes de manutencao | Depois: barra unica de botoes, menos altura e ruido visual
+// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Aplicar card-actions nos cards e barra de manutencao da Home (v0.2.1) | Antes: actions sem contrato de alinhamento | Depois: classes card-actions em project card e maintenance row
 
 // Plain-English Home: one clear next step, attention triage, projects and latest notes.
 
@@ -256,7 +257,7 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
       ${last ? `<div class="last-handoff"><div class="small muted">${timeTag(last.date, now)} · ${kindBadge(last.kind)}</div><div class="lh-title"><a href="${esc(last.href)}">${esc(last.title)}</a></div></div>` : '<div class="small muted">No work recorded yet.</div>'}
       <div class="small">${p.counts.sessions} session${p.counts.sessions === 1 ? "" : "s"} · ${p.counts.notes} note${p.counts.notes === 1 ? "" : "s"}${p.counts.pending ? ` · <strong>${p.counts.pending} open</strong>` : ""} ${p.pinned ? badge("Pinned", "accent") : ""} ${spark}</div>
       ${themeChips(themes, 4)}
-      <div class="actions">
+      <div class="actions card-actions">
         <a class="btn sm primary" href="${projectPageHref(p.key)}">Open project</a>
       </div>
     </article>`;
@@ -315,7 +316,7 @@ ${triage}
 <p class="small muted">Press <span class="mono">Ctrl/Cmd + K</span> or <span class="mono">/</span> to jump to a project, page, or action.</p>
 
 <h2>Keep things up to date</h2>
-<div class="action-row" style="margin-bottom:6px">
+<div class="action-row card-actions" style="margin-bottom:6px">
   <button type="button" class="btn sm primary" data-action="update">Update project pages</button>
   <a class="btn sm" href="health.html">Check health</a>
   <a class="btn sm" href="archive.html">Open Archive</a>
