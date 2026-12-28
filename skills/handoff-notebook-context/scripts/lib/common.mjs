@@ -18,7 +18,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Liberar Decisions paginada e leve (v0.1.5) | Antes: VERSION 0.1.4 | Depois: VERSION 0.1.5
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Liberar Connections enxuta e paginada (v0.1.6) | Antes: VERSION 0.1.5 | Depois: VERSION 0.1.6
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Liberar foco de Home/Project e Simple view mais limpo (v0.1.7) | Antes: VERSION 0.1.6 | Depois: VERSION 0.1.7
-export const VERSION = "0.1.7";
+// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Liberar compactacao de Health/Archive e clareza do Digest (v0.1.8) | Antes: VERSION 0.1.7 | Depois: VERSION 0.1.8
+export const VERSION = "0.1.8";
 
 export function toCamel(flag) {
   return flag

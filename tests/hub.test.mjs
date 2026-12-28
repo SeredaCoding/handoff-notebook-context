@@ -11,6 +11,7 @@
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Cobrir Decisions com JSON compacto, Show more e versao 0.1.5 | Antes: asserts em 0.1.4 | Depois: asserts em 0.1.5 e marcadores de paginacao
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Cobrir Connections paginada e versao 0.1.6 | Antes: asserts em 0.1.5 | Depois: asserts em 0.1.6, Show more de conexoes e itens compartilhados
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Cobrir foco de Home/Project e Simple view na versao 0.1.7 | Antes: asserts em 0.1.6 | Depois: asserts em 0.1.7, telemetria recolhida e acoes compactas
+// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir Health/Archive compactos e OpenCode runs na versao 0.1.8 | Antes: asserts em 0.1.7 | Depois: asserts em 0.1.8, healthyProjects, sem coluna Size, digest OpenCode runs
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -290,7 +291,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.1.7");
+assert.equal(ledger.appVersion, "0.1.8");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -514,6 +515,7 @@ assert.ok(healthHtml.includes("Backup copies"));
 assert.ok(healthHtml.includes("healthStatus"));
 assert.ok(healthHtml.includes("healthChips"));
 assert.ok(healthHtml.includes('id="healthClear" disabled'));
+assert.ok(healthHtml.includes("Backup copies ("));
 assert.ok(healthHtml.includes("OpenCode database: not used"));
 assert.ok(!healthHtml.includes("views ausentes"));
 ok("Health groups issues, supports per-project update and collapsible technical details");
@@ -530,6 +532,8 @@ assert.ok(archiveHtml.includes("Alpha Project"));
 assert.ok(archiveHtml.includes("Gamma"));
 assert.ok(archiveHtml.includes("archiveChips"));
 assert.ok(archiveHtml.includes('id="archiveClear" disabled'));
+assert.ok(!archiveHtml.includes('data-label="Size"'));
+assert.ok(!archiveHtml.includes("<th class=\"num\">Size</th>"));
 assert.ok(!archiveHtml.includes("Copy command"));
 assert.ok(!archiveHtml.includes("Política de retenção"));
 ok("Archive shows plain-English retention info, mobile cards and Undo-ready actions");
@@ -593,7 +597,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.1.7");
+assert.equal(status.hubVersion, "0.1.8");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -640,8 +644,10 @@ ok("update --skip-store-views skips store view scripts and still rebuilds the hu
 // Health after store views exist should no longer report missing pages.
 const health2 = runHub(["build", "--store", store, "--now", String(NOW), "--force", "--json"]);
 assert.equal(health2.changed, true);
-assert.ok(!read(path.join(store, "views", "health.html")).includes("Project pages have not been generated yet."));
-ok("health page clears missing-pages warning after update");
+const health2Html = read(path.join(store, "views", "health.html"));
+assert.ok(!health2Html.includes("Project pages have not been generated yet."));
+assert.ok(health2Html.includes('id="healthyProjects"'));
+ok("health page clears missing-pages warning after update and collapses healthy projects");
 
 // --- Archive / unarchive ---
 const archived = runHub(["archive", fx.delta.key, "--store", store, "--now", String(NOW), "--json"]);
@@ -932,8 +938,8 @@ ok("update skips unavailable project roots gracefully and honors --output");
       assert.ok(ocTimelineHtml.includes("1 failed"));
       assert.ok(ocTimelineHtml.includes("1 compaction"));
       const ocDigestHtml = read(path.join(ocStore, "views", "digest.html"));
-      assert.ok(ocDigestHtml.includes("OpenCode sessions"));
-      assert.ok(ocDigestHtml.includes("OpenCode tracked 1 execution session"));
+      assert.ok(ocDigestHtml.includes("OpenCode runs"));
+      assert.ok(ocDigestHtml.includes("OpenCode tracked 1 run(s)"));
       assert.ok(ocDigestHtml.includes("OpenCode activity by project"));
       const ocHealthHtml = read(path.join(ocStore, "views", "health.html"));
       assert.ok(ocHealthHtml.includes("OpenCode activity"));

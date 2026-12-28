@@ -9,6 +9,7 @@
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled e empty state em Decisions (v0.1.4) | Antes: botoes no-op e busca sem mensagem de zero resultados | Depois: estado disabled e aviso de nenhum resultado
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Decisions com JSON compacto, paginacao e render no cliente (v0.1.5) | Antes: 1234 cards e 155k px no DOM | Depois: preview de 30 + Show more, busca/filtros no cliente e estado vazio
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Connections enxuta com tabelas paginadas e ruido filtrado (v0.1.6) | Antes: 80+38 linhas e 26k px no mobile | Depois: 8 linhas + Show more em cada tabela e itens none recorded removidos
+// @data 28-12-2026 17:35 | Tipo: correcao | Motivo: Distinguir OpenCode runs de work sessions no Period Summary (v0.1.8) | Antes: ambas metricas chamadas sessions | Depois: OpenCode runs nos cards/destaques/detalhes
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -622,7 +623,7 @@ function buildDigestSection(gl, entry, now, previous = null) {
     const parts = [`${tracked.toolCalls} tool call(s)${failed}`, `${formatTokens(tracked.tokens)} tokens`];
     if (tracked.cost > 0) parts.push(`${formatCost(tracked.cost)} recorded cost`);
     if (tracked.todosDone > 0) parts.push(`${tracked.todosDone} checklist item(s) done`);
-    highlights.push(`OpenCode tracked ${tracked.sessions} execution session(s): ${parts.join(", ")}.`);
+    highlights.push(`OpenCode tracked ${tracked.sessions} run(s): ${parts.join(", ")}.`);
   }
   if (previous && prevDelta != null) {
     const word = prevDelta > 0 ? `+${prevDelta}` : String(prevDelta);
@@ -633,14 +634,14 @@ function buildDigestSection(gl, entry, now, previous = null) {
   }
   const trackedList = capList(
     trackedProjects,
-    (r) => `<li><a class="badge" href="${projectPageHref(r.key)}">${esc(nameFor(gl, r.key))}</a> ${r.sessions} tracked session(s) · ${r.toolCalls} tool call(s)${r.toolErrors ? ` (${r.toolErrors} failed)` : ""} · ${formatTokens(r.tokens)} tokens${r.cost > 0 ? ` · ${formatCost(r.cost)} recorded cost` : ""}${r.todosDone ? ` · ${r.todosDone} checklist item(s) done` : ""}</li>`,
+    (r) => `<li><a class="badge" href="${projectPageHref(r.key)}">${esc(nameFor(gl, r.key))}</a> ${r.sessions} tracked run(s) · ${r.toolCalls} tool call(s)${r.toolErrors ? ` (${r.toolErrors} failed)` : ""} · ${formatTokens(r.tokens)} tokens${r.cost > 0 ? ` · ${formatCost(r.cost)} recorded cost` : ""}${r.todosDone ? ` · ${r.todosDone} checklist item(s) done` : ""}</li>`,
     20
   );
   const summaryText = [
     `Summary - ${entry.label}`,
     ...highlights.map((h) => `- ${h}`),
     `Completed work: ${deliveries.length} · Decisions: ${decisions.length} · Open items: ${pending.length} · Files revisited: ${rework.length}`,
-    ...(tracked.sessions ? [`OpenCode tracked: ${tracked.sessions} session(s) · ${tracked.toolCalls} tool call(s) · ${formatTokens(tracked.tokens)} tokens${tracked.cost > 0 ? ` · ${formatCost(tracked.cost)}` : ""}`] : []),
+    ...(tracked.sessions ? [`OpenCode tracked: ${tracked.sessions} run(s) · ${tracked.toolCalls} tool call(s) · ${formatTokens(tracked.tokens)} tokens${tracked.cost > 0 ? ` · ${formatCost(tracked.cost)}` : ""}`] : []),
   ].join("\n");
 
   return `
@@ -652,7 +653,7 @@ function buildDigestSection(gl, entry, now, previous = null) {
   <div class="card metric"><div class="n">${decisions.length}</div><div class="l">decisions</div><div class="small muted">${pending.length} open item(s)</div></div>
   <div class="card metric"><div class="n">${rework.length}</div><div class="l">files worked on more than once</div></div>
   <div class="card metric"><div class="n">${projectRows.length}</div><div class="l">active projects in period</div></div>
-  ${tracked.sessions ? `<div class="card metric"><div class="n">${tracked.sessions}</div><div class="l">OpenCode sessions</div><div class="small muted">${tracked.toolCalls} tool calls · ${formatTokens(tracked.tokens)} tokens</div></div>` : ""}
+  ${tracked.sessions ? `<div class="card metric"><div class="n">${tracked.sessions}</div><div class="l">OpenCode runs</div><div class="small muted">${tracked.toolCalls} tool calls · ${formatTokens(tracked.tokens)} tokens</div></div>` : ""}
 </div>
 <div class="callout" style="margin-top:12px">
   <ul class="plain-list highlights">${highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>

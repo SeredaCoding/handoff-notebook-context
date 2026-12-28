@@ -8,6 +8,7 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) | Antes: texto longo da decisao em negrito como titulo | Depois: titulo da nota em destaque e decisao como resumo
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) | Antes: hub limitado ao ledger exportado | Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro
 // @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Config e cache local de contribuidores GitHub no ledger do hub (v0.1.2) | Antes: ledger sem dados de contribuidores | Depois: config contributors, ledger contributors com avatares data URI e fingerprint no inputs hash
+// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Archive prioriza archived/paused e nao marca projetos ativos como review (v0.1.8) | Antes: ordenava por notas antigas inclusive em projetos ativos | Depois: archived > paused > active e sugestao so para archived/paused
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -1080,11 +1081,10 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     }
     const candidates = notes.filter((n) => n.date < archiveCutoff).length;
     const archivedFlagCount = notes.filter((n) => n.archivedFlag).length;
-    const suggested = project.status === "archived" || project.status === "paused" || candidates > 0;
+    const suggested = project.status === "archived" || project.status === "paused";
     let suggestion = "";
     if (project.status === "archived") suggestion = "Archived in this hub. Notes are kept for reference.";
     else if (project.status === "paused") suggestion = `No activity for more than ${config.pausedAfterDays} days - consider archiving or picking it back up.`;
-    if (candidates > 0) suggestion = `${candidates} note(s) are older than ${archiveSuggestDays} days - review or summarize them in ARCHIVE.md (nothing is deleted).`;
     return {
       key: project.key,
       name: project.name,
@@ -1102,7 +1102,10 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
   });
   const archive = {
     suggestDays: archiveSuggestDays,
-    projects: archiveProjects.sort((a, b) => b.candidates - a.candidates || a.key.localeCompare(b.key)),
+    projects: archiveProjects.sort((a, b) => {
+      const rank = { archived: 0, paused: 1, active: 2 };
+      return (rank[a.status] ?? 3) - (rank[b.status] ?? 3) || b.candidates - a.candidates || a.key.localeCompare(b.key);
+    }),
     totals: {
       manualNotes: manualNotes.length,
       retroNotes: sessions.filter((s) => s.noteFile).length,

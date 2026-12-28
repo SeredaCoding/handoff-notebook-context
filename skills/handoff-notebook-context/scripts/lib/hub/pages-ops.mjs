@@ -9,6 +9,7 @@
 
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Health mostra atividade agregada do OpenCode DB (v1.4.0) | Antes: Health apenas validava notebooks | Depois: secao OpenCode activity com tools, erros, tokens, custo e checklists, com fallback visivel
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled em claims/health/archive (v0.1.4) | Antes: botoes ativos sem filtro | Depois: disabled ate existir filtro
+// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Compactar Health (projetos ok/backups recolhidos) e Archive (sem coluna Size) (v0.1.8) | Antes: 31 cards saudaveis e tabela com 7 colunas | Depois: detalhes recolhidos e tabela mais enxuta
 
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
@@ -215,8 +216,9 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
     projects: stores.filter((s) => (s.issues || []).some((i) => g.codes.includes(i.code))).length,
   }));
 
-  const storeCards = stores
-    .map((s) => {
+  const problemStores = stores.filter((s) => s.status !== "ok");
+  const okStores = stores.filter((s) => s.status === "ok");
+  const renderStoreCard = (s) => {
       const storeName = s.name || nameFor(gl, s.key);
       const searchText = [s.key, storeName, s.status, ...(s.issues || []).map((i) => i.text)].join(" ").toLowerCase();
       const noHistory = s.ledgerExists === false;
@@ -252,8 +254,9 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
           <pre>node hub.mjs update</pre>
         </div></details>
       </article>`;
-    })
-    .join("\n");
+  };
+  const problemCards = problemStores.map(renderStoreCard).join("\n");
+  const okCards = okStores.map(renderStoreCard).join("\n");
 
   const oc = gl.opencode || null;
   const ocAvailable = Boolean(oc && oc.available);
@@ -334,16 +337,18 @@ ${ocSection}
 </form>
 <div class="filter-chips" id="healthChips" aria-label="Active filters"></div>
 <div id="healthList">
-  ${storeCards || '<p class="empty-state">No projects found yet.</p>'}
+  ${problemCards || '<p class="empty-state">No projects need attention right now.</p>'}
 </div>
+${okStores.length ? `<details class="tech-details" id="healthyProjects"><summary>Show ${okStores.length} project(s) that look good</summary><div id="healthyList" style="margin-top:8px">${okCards}</div></details>` : ""}
 
-<h2>Backup copies</h2>
+<details class="tech-details"><summary>Backup copies (${(health.backups || []).length})</summary><div>
 <p class="small muted">Backups are shown for reference only. Nothing is deleted automatically.</p>
 ${
     backupRows
       ? `<div class="table-wrap"><table><thead><tr><th>Backup</th><th class="num">Projects</th><th class="num">Notes</th><th class="num">Files</th><th class="num">Size</th></tr></thead><tbody>${backupRows}</tbody></table></div>`
       : '<p class="empty-state">No backup copies found next to this hub.</p>'
   }
+</div></details>
 <details class="tech-details"><summary>Technical details</summary><div>
   <p class="small muted">Hub data version <span class="mono">${esc(gl.version ?? "?")}</span> · app <span class="mono">${esc(gl.appVersion || "?")}</span> · generated <span class="mono">${esc(nowStamp(now))}</span></p>
   <p class="small muted">Projects: ${(gl.projects || []).length} · work sessions: ${(gl.sessions || []).length} · handoff notes: ${(gl.manualNotes || []).length} · open topics: ${(gl.threads || []).length}</p>
@@ -353,7 +358,8 @@ ${
 
   const script = `
 (function () {
-  const cards = Array.from(document.querySelectorAll("#healthList .health-store"));
+  const cards = Array.from(document.querySelectorAll("#healthList .health-store, #healthyList .health-store"));
+  const healthy = document.getElementById("healthyProjects");
   const statusSel = document.getElementById("healthStatus");
   const qInput = document.getElementById("healthQ");
   const count = document.getElementById("healthCount");
@@ -364,6 +370,7 @@ ${
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("status", status); setParam("q", q); }
     if (clearBtn) clearBtn.disabled = !(status || q);
+    if (healthy) healthy.open = Boolean(status || q);
     let visible = 0;
     for (const card of cards) {
       const ok = (!status || card.dataset.status === status) && (!q || (card.dataset.search || "").includes(q));
@@ -415,7 +422,6 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
         <td data-label="Notes" class="num">${p.manualNotes + p.retroNotes}<div class="table-sub">${p.manualNotes} handoff · ${p.retroNotes} session</div></td>
         <td data-label="Note ages"><span class="small">${buckets.recent} recent · ${buckets.mid} medium · ${buckets.old} old</span><div class="table-sub">recent ≤ ${archive.suggestDays}d · medium ≤ 90d · old &gt; 90d</div></td>
         <td data-label="Old notes" class="num">${p.candidates}</td>
-        <td data-label="Size" class="num" style="white-space:nowrap">${formatBytes(p.sizeBytes)}</td>
         <td data-label="Action"><button type="button" class="btn sm" data-action="${action}" data-key="${esc(p.key)}" data-name="${esc(projectName)}">${actionLabel}</button>${p.suggested ? ` ${badge("review", "level-warn")}` : ""}</td>
       </tr>`;
     })
@@ -463,9 +469,9 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
 </form>
 <div class="filter-chips" id="archiveChips" aria-label="Active filters"></div>
 <div class="table-wrap"><table class="archive-table">
-  <thead><tr><th>Project</th><th>Status</th><th class="num">Notes</th><th>Note ages</th><th class="num">Old notes</th><th class="num">Size</th><th>Action</th></tr></thead>
+  <thead><tr><th>Project</th><th>Status</th><th class="num">Notes</th><th>Note ages</th><th class="num">Old notes</th><th>Action</th></tr></thead>
   <tbody id="archiveBody">
-    ${bodyRows || '<tr><td colspan="7" class="empty-state">No projects found yet.</td></tr>'}
+    ${bodyRows || '<tr><td colspan="6" class="empty-state">No projects found yet.</td></tr>'}
   </tbody>
 </table></div>
 ${serverNote()}

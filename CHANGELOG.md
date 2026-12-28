@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-28
+
+### Changed
+
+- **Health, Archive and Period Summary are calmer**:
+  - `health.html`: healthy projects are grouped inside a collapsed **Show N project(s) that look good**
+    details block; filters open it automatically when narrowing to/ok or searching. Backup copies
+    moved into a collapsed details section, leaving attention items and OpenCode summary on top.
+  - `archive.html`: removed the Size column; archive candidates are ordered archived → paused →
+    active instead of sorting active projects by old-note count; `review` badge/suggestion only for
+    archived/paused projects (old notes no longer mark active projects as archive candidates).
+  - Period Summary now labels runtime execution metrics **OpenCode runs** (instead of “OpenCode
+    sessions”), avoiding confusion with notebook work sessions.
+
 ## [0.1.7] - 2026-12-28
 
 ### Changed
@@ -428,6 +442,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.8
 [0.1.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.7
 [0.1.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.6
 [0.1.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.5

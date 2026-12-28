@@ -297,8 +297,8 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   highlights, previous-period comparison, readable period labels, OpenCode session/tool/token/
   checklist summary, mini bars, Copy summary, collapsible details, `?period=`),
   `claims.html` (Active Edits), `health.html` (grouped issues, per-project update, OpenCode
-  activity summary or fallback, collapsible technical details), `archive.html` (contextual confirm
-  + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy, and
+  activity summary or fallback, collapsed healthy projects, backups and technical details),
+  `archive.html` (archived/paused first, contextual confirm + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy, and
   **About this project and contributors** with cached GitHub founder/top contributors and avatars;
   Home has a compact Created by strip). It also writes
   `$HANDOFF_HOME/global-ledger.json` and `hub-config.json` (`archived`, `pausedAfterDays`,
