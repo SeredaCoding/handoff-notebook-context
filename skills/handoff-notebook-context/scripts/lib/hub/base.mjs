@@ -3,6 +3,8 @@
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos e status tecnicos em portugues | Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: CSS/JS basico sem paleta, Quick Peek e triagem | Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename
 // @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Quick Peek sem duplicar JSON em decisoes | Antes: data-peek repetia o texto de cada decisao | Depois: data-peek-kind le o proprio cartao no cliente
+// @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Correcao visual apos screenshots reais (v1.3.1) | Antes: titulos serifados, overflow mobile e cartoes pesados | Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Ajuste fino mobile e tipografia apos novas capturas | Antes: grid de projetos estourava 390px e texto de triagem pesado | Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -265,6 +267,108 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
   .palette-box { margin-top: 0; }
   .peek-panel { width: 100vw; }
 }
+/* v1.3.1 calm visual reset: consistent sans type, tighter hierarchy, no newspaper look */
+html, body { max-width: 100%; overflow-x: hidden; }
+body { overflow-wrap: anywhere; }
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+header.top h1, h2, h3, .hero-question, .hero-lead-card .lead-title, .group-head h3, .month-head, .peek-panel h2 {
+  font-family: var(--font); letter-spacing: -0.01em;
+}
+header.top { background: var(--panel); }
+.top-inner { padding-top: 14px; }
+header.top h1 { font-size: 21px; font-weight: 700; }
+header.top .subtitle { font-size: 12.5px; }
+main { padding: 18px 0 48px; }
+h2 { font-size: 16px; margin: 22px 0 8px; }
+h3 { font-size: 14.5px; }
+.hero-question { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.hero-lead-card { padding: 14px 16px; margin-bottom: 12px; border-left-width: 4px; border-radius: 12px; }
+.hero-lead-card .lead-kicker { font-size: 10.5px; }
+.hero-lead-card .lead-title { font-size: 17px; line-height: 1.35; margin: 4px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-lead-card .lead-meta { font-size: 12.5px; margin-bottom: 8px; }
+.hero-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.welcome-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border-left-width: 4px; }
+.welcome-panel h2 { margin: 0 0 2px; font-size: 15px; }
+.welcome-panel p { margin: 0; font-size: 12.5px; }
+.welcome-panel .actions { margin-top: 0; }
+.welcome-panel ul { display: none; }
+.card, .section-card { padding: 13px 14px; border-radius: 11px; }
+.card.metric { padding: 12px 14px; }
+.card.metric .n { font-size: 22px; }
+.kv-grid { gap: 6px; }
+.kv { padding: 7px 9px; }
+.kv .n { font-size: 17px; }
+.badge.status-active, .badge.status-paused, .badge.status-archived {
+  border-radius: 999px; text-transform: none; letter-spacing: 0; font-size: 11px; padding: 2px 8px;
+}
+.thread-text.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.thread-text, .lead-title, .result-item h3, .event-card h3, .project-card h3 { overflow-wrap: anywhere; }
+.triage-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.triage-tab { cursor: pointer; border: 1px solid var(--line-strong); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.triage-tab:hover { border-color: var(--accent); color: var(--accent-strong); }
+.triage-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.triage-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); padding: 6px 14px; }
+.triage-panel .attention-item { padding: 10px 0; }
+.triage-panel .thread-text { font-size: 14px; font-weight: 500; line-height: 1.45; }
+.triage-more { margin: 4px 0 8px; }
+.triage-panel .briefing-actions .btn { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+.project-group .hub-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.project-card { padding: 12px 14px; gap: 6px; min-width: 0; }
+.project-card > *, .project-card .card-head > *, .project-card .last-handoff { min-width: 0; }
+.project-card .card-head { gap: 6px; }
+.project-card .card-head h3 { font-size: 15px; flex: 1; min-width: 0; }
+.project-card .last-handoff { padding: 6px 9px; font-size: 12px; }
+.project-card .last-handoff .lh-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group-head { margin-top: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.group-head h3 { font-size: 15.5px; }
+.project-group .hub-grid { margin-top: 8px; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.project-card .card-head h3 { overflow-wrap: break-word; word-break: normal; }
+.project-card .actions { margin-top: 2px; }
+.project-card .actions .btn { min-height: 32px; padding: 4px 10px; }
+.icon-btn { padding: 2px 6px; font-size: 12px; }
+.health-store { padding: 10px 12px; margin: 8px 0; }
+.health-store .meta { margin-bottom: 2px; }
+.health-store .action-row .btn { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+details.tech-details { margin-top: 6px; }
+details.tech-details > summary { font-size: 12px; }
+.result-item { padding: 9px 12px; margin: 6px 0; }
+.result-item h3 { font-size: 13.5px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.result-item p { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.event-card { padding: 10px 12px; margin: 7px 0; }
+.event-card .meta h3 { font-size: 14px; }
+.event-card .excerpt { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.month-head { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 1px solid var(--line); margin: 16px 0 4px; padding-bottom: 5px; }
+.period-nav { align-items: center; gap: 6px; }
+.period-nav select, #periodSelect, .period-nav #periodSelect { min-width: 0 !important; width: 370px; max-width: 100%; }
+.period-nav .spacer { display: none; }
+.graph-shell { padding: 4px; }
+.graph-shell svg { width: 100%; height: auto; max-height: 430px; }
+.graph-shell .node-label { font-size: 11px; }
+.claims .claim-card, .decision-item { padding: 10px 13px; }
+.claim-card .meta h3 { font-size: 14px; }
+.archive-table td, .archive-table th { padding: 8px 9px; font-size: 12.5px; }
+.archive-table th { white-space: nowrap; }
+.archive-table td[data-label="Suggestion"] { min-width: 170px; }
+#projectPickerToolbar select { max-width: 100%; }
+.project-view .hero-lead-card { padding: 13px 15px; }
+.project-view .hero-lead-card .lead-title { font-size: 20px; -webkit-line-clamp: 1; }
+.project-view .section-card { padding: 11px 13px; }
+.project-view .thread-card .thread-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.peek-panel { padding: 16px 18px 30px; }
+.peek-panel h2 { font-size: 19px; line-height: 1.3; }
+.palette-box { border-radius: 12px; }
+@media (max-width: 720px) {
+  header.top h1 { font-size: 19px; }
+  .hero-question { font-size: 18px; }
+  .hero-lead-card .lead-title { font-size: 15.5px; }
+  .project-group .hub-grid { grid-template-columns: minmax(0, 1fr); }
+  .project-card .card-head h3 { flex: 1 1 100%; }
+  .project-card .card-head { flex-wrap: wrap; }
+  .hub-toolbar .field, .hub-toolbar .field.grow { min-width: 0; flex: 1 1 100%; }
+  .hub-toolbar .field select, .hub-toolbar .field input { max-width: 100%; }
+  .period-nav select, #periodSelect, .period-nav #periodSelect { width: 100%; }
+  .triage-panel { padding: 4px 11px; }
+}
 @media print {
   header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions, .peek-panel, .peek-backdrop, .palette-backdrop { display: none !important; }
   body { font-size: 11pt; }
@@ -522,7 +626,13 @@ document.addEventListener("click", (ev) => {
     else if (action === "archive" || action === "reactivate") payload = { key: actionBtn.dataset.key || "", name: actionBtn.dataset.name || "" };
     else if (action === "rename") { renameProject(actionBtn, actionBtn.dataset.key || "", actionBtn.dataset.name || ""); return; }
     else if (action === "toggle-mode") { toggleHubMode(); return; }
+    else if (action === "peek") { try { openPeek(JSON.parse(actionBtn.dataset.peek || "{}")); } catch (e) {} return; }
     runHubAction(action, payload, actionBtn);
+    return;
+  }
+  const openEl = ev.target.closest ? ev.target.closest("[data-open-href]") : null;
+  if (openEl && !ev.target.closest("a,button,summary,input,select,textarea,label,details")) {
+    location.href = openEl.dataset.openHref;
     return;
   }
   const peekEl = ev.target.closest ? ev.target.closest("[data-peek],[data-peek-kind]") : null;
@@ -716,8 +826,11 @@ export function badge(text, cls = "") {
 }
 
 export function humanizeKey(key) {
-  const base = String(key || "").replace(/-[0-9a-f]{8}$/i, "").replace(/[-_]+/g, " ").trim();
+  let base = String(key || "").replace(/-[0-9a-f]{8}$/i, "").replace(/[-_]+/g, " ").trim();
   if (!base) return String(key || "Project");
+  const agent = base.match(/^agent ([0-9a-f]{8})\b/i);
+  if (agent) return `Agent ${agent[1]}`;
+  if (base.length > 38) base = `${base.slice(0, 36).trimEnd()}…`;
   return base
     .split(/\s+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

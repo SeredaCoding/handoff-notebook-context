@@ -4,6 +4,8 @@
 // @data 28-12-2026 12:07 | Tipo: correcao | Motivo: Evitar links quebrados para projetos sem paginas geradas | Antes: cartoes ligavam para views inexistentes | Depois: hasNotebook no ledger e links condicionais
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: sem pinned/topicStates/project.html e saude alarmava projetos vazios | Depois: pinned, triagem de topicos, pagina de projeto e saude mais humana
 // @data 28-12-2026 13:44 | Tipo: correcao | Motivo: Evitar links para views antigas em portugues | Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads | Depois: links para project.html e timeline do hub
+// @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) | Antes: Agent com UUID inteiro na interface | Depois: Agent <8 hex> e limite de 38 caracteres
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) | Antes: texto longo da decisao em negrito como titulo | Depois: titulo da nota em destaque e decisao como resumo
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -143,8 +145,11 @@ export function projectDisplayName(key, config) {
   const rawKey = String(key || "");
   const configured = config && config.displayNames ? config.displayNames[rawKey] : "";
   if (configured) return configured;
-  const base = rawKey.replace(/-[0-9a-f]{8}$/i, "").replace(/[-_]+/g, " ").trim();
+  let base = rawKey.replace(/-[0-9a-f]{8}$/i, "").replace(/[-_]+/g, " ").trim();
   if (!base) return rawKey || "Project";
+  const agent = base.match(/^agent ([0-9a-f]{8})\b/i);
+  if (agent) return `Agent ${agent[1]}`;
+  if (base.length > 38) base = `${base.slice(0, 36).trimEnd()}…`;
   return base
     .split(/\s+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -1180,8 +1185,8 @@ export function buildSearchIndex(globalLedger) {
       projectName: decision.projectName || names[decision.project] || decision.project,
       date: decision.date,
       status: "",
-      title: decision.text,
-      sub: decision.title,
+      title: decision.title,
+      sub: decision.text,
       href: decision.link,
       hay: [decision.text, decision.title, decision.project].join(" "),
     });

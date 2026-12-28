@@ -4,6 +4,32 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-28
+
+### Fixed
+
+- **Visual correction after real browser screenshots** of the hub pages:
+  - Replaced serif editorial headings with the same clean sans stack used by the rest of the
+    interface, with a calmer type scale and tighter spacing.
+  - Home: compact “Start here” banner, shorter single-decision hero using the latest handoff note,
+    attention groups moved to compact tabs (3 items initially, `Show all N`), simplified project
+    cards (single primary `Open project`, overflow menu for Quick look/Pin/Rename/History/Copy)
+    and collapsed secondary sections (`At a glance`, latest handoff notes, open-items details).
+  - Fixed mobile horizontal overflow: project-card grid and cards now use `min-width: 0` and
+    single-column mobile layout; text wraps safely; tables stay inside their own scroll wrapper.
+  - Project page: compact hero, KPI strip instead of large cards, `More` overflow menu, decisions
+    collapsed after 4 items, default project chosen by pinned/most recent activity instead of
+    alphabetical.
+  - Connections: map limited to the 12 most connected projects and strongest 28 edges on a wide
+    ellipse, with clearer node labels and smaller chart height.
+  - Health: compact project cards without repeated “Looks good” lines; old notebook link moved to
+    technical details. Archive: reduced to 7 readable columns (project + inline suggestion, status,
+    notes, note ages, old notes, size, action) with mobile card layout preserved.
+  - Search: Decision results now show the note title as the heading and decision text as summary;
+    result titles/snippets clamped to two lines. Period Summary selector widened so period labels
+    are readable. Search inputs no longer show the browser’s default clear “×”.
+  - Shorter readable names for `agent-*` projects (`Agent <8 hex>`); auto names capped at 38 chars.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

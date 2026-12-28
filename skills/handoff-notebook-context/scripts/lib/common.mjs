@@ -9,7 +9,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Liberar hub global v1.1.0 | Antes: VERSION 1.0.4 | Depois: VERSION 1.1.0
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Liberar hub em ingles simples (v1.2.0) | Antes: VERSION 1.1.0 | Depois: VERSION 1.2.0
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Liberar hub interativo artesanal (v1.3.0) | Antes: VERSION 1.2.0 | Depois: VERSION 1.3.0
-export const VERSION = "1.3.0";
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Liberar correcao visual do hub (v1.3.1) | Antes: VERSION 1.3.0 | Depois: VERSION 1.3.1
+export const VERSION = "1.3.1";
 
 export function toCamel(flag) {
   return flag

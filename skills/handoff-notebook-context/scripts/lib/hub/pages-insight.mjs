@@ -3,6 +3,7 @@
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos tecnicos em portugues | Depois: Connections explicado, Decisions e Period Summary em ingles simples com chips e nomes legiveis
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: Connections estatico, Decisions sem peek e Digest textual | Depois: hover/peek/filtro por tipo, peek em decisoes e destaques/comparativo/mini-grafico no Digest
 // @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Evitar HTML gigante em Decisions | Antes: data-peek com JSON completo por decisao (3.1MB) | Depois: data-peek-kind le o proprio cartao no cliente
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Melhorar leitura visual de Connections e Period Summary (v1.3.1) | Antes: grafo minúsculo/espalhado e select de periodo cortado | Depois: elipse larga com 12 nos e select de 370px
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -33,15 +34,17 @@ import {
 function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const rel = gl.relations || { edges: [], nodes: [], isolated: [], degree: {}, sharedItems: [] };
   const projects = gl.projects || [];
-  const nodes = rel.nodes || [];
-  const W = 960, H = 600, cx = W / 2, cy = H / 2;
-  const radius = nodes.length <= 1 ? 0 : Math.min(240, Math.max(150, nodes.length * 12));
+  const allNodes = rel.nodes || [];
+  const nodes = allNodes.slice(0, 12);
+  const W = 1160, H = 440, cx = W / 2, cy = H / 2;
+  const rx = nodes.length <= 1 ? 0 : Math.min(460, Math.max(240, nodes.length * 36));
+  const ry = nodes.length <= 1 ? 0 : Math.min(170, Math.max(90, nodes.length * 13));
   const pos = new Map();
   nodes.forEach((key, i) => {
     const angle = nodes.length === 1 ? 0 : (2 * Math.PI * i) / nodes.length - Math.PI / 2;
-    pos.set(key, { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) });
+    pos.set(key, { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) });
   });
-  const visualEdges = (rel.edges || []).filter((e) => pos.has(e.a) && pos.has(e.b));
+  const visualEdges = (rel.edges || []).filter((e) => pos.has(e.a) && pos.has(e.b)).slice(0, 28);
   const maxScore = Math.max(1, ...visualEdges.map((e) => e.score));
   const edgeSvg = visualEdges
     .map((e) => {
@@ -137,7 +140,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
 </div>
 <div class="chart-panel">
   <h2>How projects are connected ${helpTip("Two projects are connected when they mention the same file, topic, skill, or folder.")}</h2>
-  <p class="hint">Projects are linked because they share files, topics, or folders. Click a project to filter the lists below.</p>
+  <p class="hint">Projects are linked because they share files, topics, or folders. The map shows the 12 most connected projects and the strongest links; use the table below for all connections. Click a node for a quick look.</p>
   <div class="legend-row">
     <span><i style="background:${STATUS_COLORS.active}"></i>Active</span>
     <span><i style="background:${STATUS_COLORS.paused}"></i>No recent activity</span>

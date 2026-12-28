@@ -5,6 +5,7 @@
 // @data 28-12-2026 12:10 | Tipo: correcao | Motivo: Evitar link quebrado em Active Edits para projeto sem notebook | Antes: badge do projeto sempre apontava para views/index.html | Depois: badge vira texto quando hasNotebook e false
 // @data 28-12-2026 12:14 | Tipo: correcao | Motivo: Evitar link quebrado no botao de notebook em Active Edits | Antes: botao sempre apontava para views/index.html | Depois: botao so aparece quando hasNotebook e true
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: Health sem grupos/update individual e Archive sem Undo/mobile | Depois: grupos e update por projeto, confirmacao com nome/Undo, tabela em cartoes no mobile
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Compactar Health e Archive apos screenshots (v1.3.1) | Antes: cartoes de Health altos e Archive com 9 colunas/acoes apertadas | Depois: cartoes compactos e tabela com 7 colunas legiveis
 
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
@@ -222,7 +223,7 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
         : "Pages are up to date";
       const issues = (s.issues || []).length
         ? `<ul class="plain-list">${s.issues.map((i) => `<li class="issue-line">${levelBadge(i.level)} <span>${esc(i.text)}</span></li>`).join("")}</ul>`
-        : `<p class="small" style="margin:6px 0 0">${badge("Looks good", "level-ok")}</p>`;
+        : "";
       const hasBook = s.hasNotebook !== false;
       return `<article class="health-store" data-status="${esc(s.status)}" data-search="${esc(searchText)}">
         <div class="meta">
@@ -232,15 +233,14 @@ function renderHealthPage(gl, { now = gl.now || Date.now() } = {}) {
         </div>
         <div class="small muted">${s.activeClaims} active edit(s) · ${s.expiredClaims} expired · ${s.doneClaims} finished</div>
         ${issues}
-        <div class="action-row" style="margin-top:8px">
+        <div class="action-row" style="margin-top:6px">
           <a class="btn sm" href="${projectPageHref(s.key)}">Open project page</a>
-          ${s.status !== "ok" || s.viewsStale || s.viewsMissing === "all" || (Array.isArray(s.viewsMissing) && s.viewsMissing.length) ? `<button type="button" class="btn sm" data-action="update" data-key="${esc(s.key)}">Update this project</button>` : ""}
-          ${hasBook ? `<a class="btn sm" href="../${encodeURIComponent(s.key)}/views/index.html">Older notebook pages</a>` : ""}
+          ${s.status !== "ok" || s.viewsStale || s.viewsMissing === "all" || (Array.isArray(s.viewsMissing) && s.viewsMissing.length) ? `<button type="button" class="btn sm" data-action="update" data-key="${esc(s.key)}" title="Update this project">Update this project</button>` : ""}
         </div>
         <details class="tech-details"><summary>Show technical details</summary><div>
-          <p class="small muted">Project ID: <span class="mono">${esc(s.key)}</span></p>
-          <p class="small muted">Size: ${esc(formatBytes(s.sizeBytes))} · Files: ${s.fileCount} · Archive file: ${s.archiveExists ? "yes" : "no"} · History file: ${s.ledgerExists ? "yes" : "no"}</p>
+          <p class="small muted">Project ID: <span class="mono">${esc(s.key)}</span> · Size: ${esc(formatBytes(s.sizeBytes))} · Files: ${s.fileCount} · Archive file: ${s.archiveExists ? "yes" : "no"} · History file: ${s.ledgerExists ? "yes" : "no"}</p>
           ${s.ledgerError ? `<p class="small" style="color:var(--red)">History could not be read: ${esc(s.ledgerError)}</p>` : ""}
+          ${hasBook ? `<p class="small"><a href="../${encodeURIComponent(s.key)}/views/index.html">Older notebook pages</a></p>` : ""}
           <pre>node hub.mjs update</pre>
         </div></details>
       </article>`;
@@ -367,19 +367,13 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
       const action = p.status === "archived" ? "reactivate" : "archive";
       const actionLabel = p.status === "archived" ? "Reactivate" : "Archive";
       return `<tr class="archive-row" data-status="${esc(p.status)}" data-search="${esc(searchText)}">
-        <td data-label="Project"><a href="${projectPageHref(p.key)}">${esc(projectName)}</a></td>
-        <td data-label="Status">${statusBadge(p.status, project, now)}</td>
-        <td data-label="Handoff notes" class="num">${p.manualNotes}</td>
-        <td data-label="Session summaries" class="num">${p.retroNotes}</td>
+        <td data-label="Project"><a href="${projectPageHref(p.key)}">${esc(projectName)}</a>${p.suggestion ? `<div class="table-sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.suggestion)}</div>` : ""}</td>
+        <td data-label="Status">${statusBadge(p.status, project, now)}${p.archiveExists ? ` <span class="table-sub">ARCHIVE.md</span>` : ""}</td>
+        <td data-label="Notes" class="num">${p.manualNotes + p.retroNotes}<div class="table-sub">${p.manualNotes} handoff · ${p.retroNotes} session</div></td>
         <td data-label="Note ages"><span class="small">${buckets.recent} recent · ${buckets.mid} medium · ${buckets.old} old</span><div class="table-sub">recent ≤ ${archive.suggestDays}d · medium ≤ 90d · old &gt; 90d</div></td>
         <td data-label="Old notes" class="num">${p.candidates}</td>
         <td data-label="Size" class="num" style="white-space:nowrap">${formatBytes(p.sizeBytes)}</td>
-        <td data-label="Archive file">${p.archiveExists ? badge("Yes", "neutral") : '<span class="muted small">No</span>'}</td>
-        <td data-label="Suggestion" class="small">${esc(p.suggestion || "—")}${p.suggested ? ` ${badge("review", "level-warn")}` : ""}
-          <div class="action-row" style="margin-top:6px">
-            <button type="button" class="btn sm" data-action="${action}" data-key="${esc(p.key)}" data-name="${esc(projectName)}">${actionLabel}</button>
-          </div>
-        </td>
+        <td data-label="Action"><button type="button" class="btn sm" data-action="${action}" data-key="${esc(p.key)}" data-name="${esc(projectName)}">${actionLabel}</button>${p.suggested ? ` ${badge("review", "level-warn")}` : ""}</td>
       </tr>`;
     })
     .join("\n");
@@ -426,9 +420,9 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
 </form>
 <div class="filter-chips" id="archiveChips" aria-label="Active filters"></div>
 <div class="table-wrap"><table class="archive-table">
-  <thead><tr><th>Project</th><th>Status</th><th class="num">Handoff notes</th><th class="num">Session summaries</th><th>Note ages</th><th class="num">Old notes</th><th class="num">Size</th><th>Archive file</th><th>Suggestion</th></tr></thead>
+  <thead><tr><th>Project</th><th>Status</th><th class="num">Notes</th><th>Note ages</th><th class="num">Old notes</th><th class="num">Size</th><th>Action</th></tr></thead>
   <tbody id="archiveBody">
-    ${bodyRows || '<tr><td colspan="9" class="empty-state">No projects found yet.</td></tr>'}
+    ${bodyRows || '<tr><td colspan="7" class="empty-state">No projects found yet.</td></tr>'}
   </tbody>
 </table></div>
 ${serverNote()}

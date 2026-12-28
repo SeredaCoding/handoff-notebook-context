@@ -1,6 +1,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) | Antes: links abriam views antigas em portugues | Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes
 // @data 28-12-2026 13:50 | Tipo: correcao | Motivo: Ativar Quick Peek no hero da pagina de projeto | Antes: data-peek ficava em div oculta | Depois: hero usa data-peek e div oculta removida
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) | Antes: hero alto, 5 cartoes e decisoes longas | Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -39,7 +40,7 @@ function buildProjectSection(gl, p, now) {
     ...manuals.map((n) => ({ kind: "Handoff note", date: n.date, title: n.title, status: n.status, summary: n.goal || n.summary, decisions: n.decisions || [], pending: n.pending || [], files: n.files || [], themes: [], href: `../${key}/${n.file}` })),
   ]
     .sort((a, b) => b.date - a.date)
-    .slice(0, 14);
+    .slice(0, 8);
 
   const last = p.lastHandoff;
   const statusText = humanStatus(p, now);
@@ -69,7 +70,7 @@ function buildProjectSection(gl, p, now) {
     : '<p class="muted">No open topics for this project.</p>';
 
   const decisionsHtml = decisions.length
-    ? `<ul class="plain-list">${decisions.map((d) => `<li>${timeTag(d.date, now)} · ${esc(d.text)} <span class="small muted">· ${esc(d.title)}</span></li>`).join("")}</ul>`
+    ? `${decisions.length > 4 ? `<ul class="plain-list">${decisions.slice(0, 4).map((d) => `<li>${timeTag(d.date, now)} · ${esc(d.text)} <span class="small muted">· ${esc(d.title)}</span></li>`).join("")}</ul><details class="tech-details"><summary>Show all ${decisions.length} decisions</summary><div><ul class="plain-list">${decisions.slice(4).map((d) => `<li>${timeTag(d.date, now)} · ${esc(d.text)} <span class="small muted">· ${esc(d.title)}</span></li>`).join("")}</ul></div></details>` : `<ul class="plain-list">${decisions.map((d) => `<li>${timeTag(d.date, now)} · ${esc(d.text)} <span class="small muted">· ${esc(d.title)}</span></li>`).join("")}</ul>`}`
     : '<p class="muted">No decisions recorded yet.</p>';
 
   const claimsHtml = claims.length
@@ -109,20 +110,22 @@ function buildProjectSection(gl, p, now) {
     <div class="action-row">
       <a class="btn primary" href="timeline.html?project=${encodeURIComponent(key)}">Open History</a>
       <a class="btn" href="index.html#projects">Back to projects</a>
-      <button type="button" class="btn sm" data-action="rename" data-key="${esc(key)}" data-name="${esc(name)}">Rename</button>
-      <button type="button" class="btn sm" data-action="${p.pinned ? "unpin" : "pin"}" data-key="${esc(key)}">${p.pinned ? "Unpin" : "Pin"}</button>
-      ${safeCopyButton(gl, shortSummary, "Copy summary")}
-      <button type="button" class="btn sm" data-print>Print</button>
+      <details class="card-menu"><summary class="btn sm">More</summary><div class="menu-list">
+        <button type="button" data-action="rename" data-key="${esc(key)}" data-name="${esc(name)}">Rename</button>
+        <button type="button" data-action="${p.pinned ? "unpin" : "pin"}" data-key="${esc(key)}">${p.pinned ? "Unpin" : "Pin"}</button>
+        <button type="button" class="copy-btn" data-copy="${esc(shortSummary)}">Copy summary</button>
+        <button type="button" data-print>Print</button>
+      </div></details>
     </div>
-    ${last ? `<div class="resume" style="margin-top:12px"><div class="r-label">Pick up where you left off</div><div class="r-text"><a href="${esc(last.href)}">${esc(last.title)}</a></div><div class="small muted">${timeTag(last.date, now)} · ${kindBadge(last.kind)}</div></div>` : ""}
+    ${last ? `<div class="resume" style="margin-top:10px"><div class="r-label">Pick up where you left off</div><div class="r-text"><a href="${esc(last.href)}">${esc(last.title)}</a></div><div class="small muted">${timeTag(last.date, now)} · ${kindBadge(last.kind)}</div></div>` : ""}
   </div>
 
-  <div class="grid cards">
-    <div class="card metric"><div class="n">${p.counts.sessions}</div><div class="l">work sessions</div></div>
-    <div class="card metric"><div class="n">${p.counts.notes}</div><div class="l">handoff notes</div></div>
-    <div class="card metric"><div class="n">${p.counts.pending}</div><div class="l">open items</div></div>
-    <div class="card metric"><div class="n">${threads.length}</div><div class="l">open topics</div></div>
-    <div class="card metric"><div class="n">${claims.length}</div><div class="l">active edits</div></div>
+  <div class="kv-grid" style="margin-bottom:12px">
+    <div class="kv"><div class="n">${p.counts.sessions}</div><div class="l">work sessions</div></div>
+    <div class="kv"><div class="n">${p.counts.notes}</div><div class="l">handoff notes</div></div>
+    <div class="kv"><div class="n">${p.counts.pending}</div><div class="l">open items</div></div>
+    <div class="kv"><div class="n">${threads.length}</div><div class="l">open topics</div></div>
+    <div class="kv"><div class="n">${claims.length}</div><div class="l">active edits</div></div>
   </div>
 
   ${claimsHtml ? `<section class="section-card"><h3>Active edits ${helpTip("Someone is working in this project right now. Avoid editing the same folder or branch.")}</h3>${claimsHtml}</section>` : ""}
@@ -155,11 +158,11 @@ function buildProjectSection(gl, p, now) {
 }
 
 export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
-  const projects = (gl.projects || []).slice().sort((a, b) => (a.name || nameFor(gl, a.key)).localeCompare(b.name || nameFor(gl, b.key)));
-  const sections = projects
-    .map((p, i) => buildProjectSection(gl, { ...p, defaultView: i === 0 }, now))
-    .join("\n");
-  const options = projects.map((p) => `<option value="${esc(p.key)}">${esc(p.name || nameFor(gl, p.key))}</option>`).join("");
+  const allProjects = gl.projects || [];
+  const projects = allProjects.slice().sort((a, b) => (a.name || nameFor(gl, a.key)).localeCompare(b.name || nameFor(gl, b.key)));
+  const defaultKey = (allProjects.slice().sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastActivityAt - a.lastActivityAt)[0] || {}).key || "";
+  const sections = projects.map((p) => buildProjectSection(gl, { ...p, defaultView: p.key === defaultKey }, now)).join("\n");
+  const options = projects.map((p) => `<option value="${esc(p.key)}"${p.key === defaultKey ? " selected" : ""}>${esc(p.name || nameFor(gl, p.key))}</option>`).join("");
   const body = `
 <form class="toolbar hub-toolbar" id="projectPickerToolbar" action="project.html" method="get">
   <div class="field grow">
@@ -170,17 +173,19 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
   <a class="btn" href="index.html#projects">All projects</a>
   <span class="result-count">${projects.length} project(s)</span>
 </form>
-<div id="projectViews">
+<div id="projectViews" data-default-project="${esc(defaultKey)}">
   ${sections || '<p class="empty-state">No projects found yet.</p>'}
 </div>`;
 
   const script = `
 (function () {
+  const wrap = document.getElementById("projectViews");
   const sections = Array.from(document.querySelectorAll("[data-project-view]"));
   const select = document.getElementById("projectPicker");
   const keys = sections.map((s) => s.dataset.projectView);
+  const FALLBACK = wrap ? wrap.dataset.defaultProject : "";
   function show(key) {
-    if (!keys.includes(key)) key = keys[0] || "";
+    if (!keys.includes(key)) key = keys.includes(FALLBACK) ? FALLBACK : keys[0] || "";
     sections.forEach((s) => { s.hidden = s.dataset.projectView !== key; });
     if (select) select.value = key;
     const active = sections.find((s) => s.dataset.projectView === key);

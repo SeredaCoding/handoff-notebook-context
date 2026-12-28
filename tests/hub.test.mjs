@@ -2,6 +2,7 @@
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Cobertura automatizada do hub global (v1.1.0) | Antes: sem testes do hub | Depois: 24 checagens de build, paginas, incremental, update, archive e HTML
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Cobertura do hub em ingles simples e acoes locais (v1.2.0) | Antes: asserts em portugues e 9 paginas | Depois: 10 paginas em ingles simples, displayNames, ajuda, chips, acoes e API do servidor local
 // @data 28-12-2026 13:44 | Tipo: melhoria | Motivo: Cobertura do hub interativo artesanal (v1.3.0) | Antes: 10 paginas e APIs update/archive | Depois: 11 paginas com project.html, triagem, pin/rename, History compacto, Search com teclado e servidor com /api/topic e /api/project
+// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Atualizar versao esperada para v1.3.1 | Antes: asserts em 1.3.0 | Depois: asserts em 1.3.1
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -242,7 +243,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 4);
-assert.equal(ledger.appVersion, "1.3.0");
+assert.equal(ledger.appVersion, "1.3.1");
 assert.equal(ledger.config.archived.length, 1);
 assert.equal(ledger.config.displayNames[fx.alpha.key], "Alpha Project");
 assert.equal(ledger.projectNames[fx.alpha.key], "Alpha Project");
@@ -513,7 +514,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "1.3.0");
+assert.equal(status.hubVersion, "1.3.1");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
