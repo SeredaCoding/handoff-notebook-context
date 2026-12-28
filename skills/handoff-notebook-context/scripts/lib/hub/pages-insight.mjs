@@ -1,5 +1,5 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: paginas de relacoes, decisoes globais e retrospectiva global
+// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: paginas de relacoes, decisoes globais e retrospectiva global
 
 // Global hub pages: relations map, decisions, global retrospective digest.
 

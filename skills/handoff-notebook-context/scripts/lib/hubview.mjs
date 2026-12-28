@@ -1,5 +1,5 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente views por projeto | Depois: agregador das 9 paginas HTML do hub global
+// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente views por projeto | Depois: agregador das 9 paginas HTML do hub global
 
 // Global hub HTML views aggregator.
 

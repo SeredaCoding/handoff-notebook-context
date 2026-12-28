@@ -1,5 +1,5 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente leitura isolada por projeto | Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado
+// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente leitura isolada por projeto | Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).

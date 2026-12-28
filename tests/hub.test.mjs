@@ -1,5 +1,5 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Cobertura automatizada do hub global (v1.1.0) | Antes: sem testes do hub | Depois: 24 checagens de build, paginas, incremental, update, archive e HTML
+// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Cobertura automatizada do hub global (v1.1.0) | Antes: sem testes do hub | Depois: 24 checagens de build, paginas, incremental, update, archive e HTML
 
 // Global hub tests: data aggregation, 9 pages, incremental build/update, archive and conflicts.
 // Uses temporary stores only; never touches the real handoff store.

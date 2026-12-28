@@ -5,8 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Liberar hub global v1.1.0 | Antes: VERSION 1.0.4 | Depois: VERSION 1.1.0
+// @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Liberar hub global v1.1.0 | Antes: VERSION 1.0.4 | Depois: VERSION 1.1.0
 export const VERSION = "1.1.0";
 
 export function toCamel(flag) {
@@ -99,8 +99,8 @@ export function oneLine(text, max = 120) {
   return s.slice(0, Math.max(0, max - 1)).trimEnd() + "…";
 }
 
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Evitar caminhos absolutos no HTML do hub | Antes: textos e indice mantinham caminhos locais | Depois: scrubAbsolutePaths encurta caminhos para …/arquivo
+// @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Evitar caminhos absolutos no HTML do hub | Antes: textos e indice mantinham caminhos locais | Depois: scrubAbsolutePaths encurta caminhos para …/arquivo
 export function scrubAbsolutePaths(value) {
   let text = String(value == null ? "" : value);
   if (!text) return text;

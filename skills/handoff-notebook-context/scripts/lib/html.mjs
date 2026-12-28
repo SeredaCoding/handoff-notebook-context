@@ -227,8 +227,8 @@ const NAV_ITEMS = [
   ["digest.html", "Digest"],
 ];
 
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Suportar navegacao e rodape do hub global | Antes: htmlPage fixo em NAV_ITEMS e rodape padrao | Depois: navItems/navLabel/footerLeft/footerRight e HUB_NAV_ITEMS retrocompativeis
+// @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao do hub global | Antes: somente NAV_ITEMS por projeto | Depois: exporta HUB_NAV_ITEMS para as 9 paginas globais
 export const HUB_NAV_ITEMS = [
   ["index.html", "Hub"],
   ["timeline.html", "Timeline"],
@@ -245,6 +245,8 @@ const DEFAULT_FOOTER_LEFT =
   'Caderno local gerado a partir de <span class="mono">ledger.json</span> — nenhum dado foi enviado.';
 const DEFAULT_FOOTER_RIGHT = "Tema claro · HTML autocontido";
 
+// @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao e rodape do hub global | Antes: htmlPage fixo em NAV_ITEMS e rodape padrao | Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis
 export function htmlPage({
   title,
   subtitle = "",

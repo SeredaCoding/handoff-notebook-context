@@ -1,5 +1,5 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub
+// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub
 
 // Shared helpers, CSS and client-side utilities for the global hub pages.
 

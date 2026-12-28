@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store
+// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
