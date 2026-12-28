@@ -10,6 +10,7 @@
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Decisions com JSON compacto, paginacao e render no cliente (v0.1.5) | Antes: 1234 cards e 155k px no DOM | Depois: preview de 30 + Show more, busca/filtros no cliente e estado vazio
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Connections enxuta com tabelas paginadas e ruido filtrado (v0.1.6) | Antes: 80+38 linhas e 26k px no mobile | Depois: 8 linhas + Show more em cada tabela e itens none recorded removidos
 // @data 28-12-2026 17:35 | Tipo: correcao | Motivo: Distinguir OpenCode runs de work sessions no Period Summary (v0.1.8) | Antes: ambas metricas chamadas sessions | Depois: OpenCode runs nos cards/destaques/detalhes
+// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Secao de arquivos compartilhados entre projetos em Connections (v0.2.4) | Antes: relacoes so por projeto/linhas | Depois: hotspots de arquivos compartilhados com projetos, toques e busca
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -56,6 +57,32 @@ import {
   typeClass,
   typeLabel,
 } from "./base.mjs";
+
+function buildSharedFileHotspots(gl, limit = 12) {
+  const files = new Map();
+  const add = (raw, project, date) => {
+    let filePath = String(raw || "").trim().replace(/\\/g, "/");
+    if (!filePath) return;
+    filePath = scrubAbsolutePaths(filePath).replace(/^\.\//, "");
+    if (!filePath) return;
+    if (!files.has(filePath)) files.set(filePath, { path: filePath, projects: new Set(), touches: 0, lastAt: 0 });
+    const entry = files.get(filePath);
+    entry.projects.add(project);
+    entry.touches++;
+    entry.lastAt = Math.max(entry.lastAt, Number(date) || 0);
+  };
+  for (const session of gl.sessions || []) {
+    for (const file of session.files || []) add(file, session.project, session.created);
+  }
+  for (const note of gl.manualNotes || []) {
+    for (const file of note.files || []) add(file, note.project, note.date);
+  }
+  return [...files.values()]
+    .filter((entry) => entry.projects.size >= 2)
+    .sort((a, b) => b.projects.size - a.projects.size || b.touches - a.touches || b.lastAt - a.lastAt || a.path.localeCompare(b.path))
+    .slice(0, limit)
+    .map((entry) => ({ ...entry, projectKeys: [...entry.projects].sort() }));
+}
 
 function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const rel = gl.relations || { edges: [], nodes: [], isolated: [], degree: {}, sharedItems: [] };
@@ -172,6 +199,18 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     .join("");
 
   const projectKeys = [...new Set([...projects.map((p) => p.key), ...sharedItems.flatMap((i) => i.projects)])].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
+  const sharedFiles = buildSharedFileHotspots(gl, 12);
+  const sharedFilesHtml = sharedFiles.length
+    ? `<div class="hot-files-grid">${sharedFiles
+        .map(
+          (file) => `<article class="hot-file">
+        <div class="hot-file-head"><span class="mono">${esc(file.path)}</span><span class="small muted">${file.projects.size} project(s) · ${file.touches} touch(es)</span></div>
+        <div class="chips">${file.projectKeys.map((k) => `<a class="chip" href="${projectPageHref(k)}">${esc(nameFor(gl, k))}</a>`).join("")}</div>
+        <div class="small muted">Last touched ${timeTag(file.lastAt, now)} · <a href="search.html?q=${encodeURIComponent(file.path)}">Search mentions</a></div>
+      </article>`
+        )
+        .join("")}</div>`
+    : '<p class="small muted">No file path appears in more than one project yet.</p>';
 
   const body = `
 <div class="grid cards">
@@ -191,6 +230,11 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   </div>
   ${svg}
 </div>
+<section class="section-card" id="shared-files" style="margin-top:12px">
+  <div class="hub-section-head" style="margin-top:0"><h2>Shared files across projects</h2><span class="small muted">${sharedFiles.length} file(s) touched in 2+ projects</span></div>
+  <p class="small muted" style="margin-top:0">Files that appear in more than one project's sessions or handoff notes — useful context before editing shared code.</p>
+  ${sharedFilesHtml}
+</section>
 <form class="toolbar hub-toolbar" id="relToolbar" action="relations.html" method="get">
   <div class="field">
     <label for="relProject">Filter by project</label>

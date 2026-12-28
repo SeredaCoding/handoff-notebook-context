@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-28
+
+### Added
+
+- **Shared files across projects** section on Connections (`relations.html#shared-files`):
+  - Aggregates files touched by 2+ projects from sessions/handoff notes, sorted by project count
+    and touches, with project chips, last-touched timestamp and a Search mentions link.
+  - Grid of compact hot-file cards with explicit empty state when no file crosses projects.
+
 ## [0.2.3] - 2026-12-28
 
 ### Added
@@ -509,6 +518,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.4
 [0.2.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.3
 [0.2.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.2
 [0.2.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.1

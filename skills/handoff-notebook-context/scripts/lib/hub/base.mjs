@@ -14,6 +14,7 @@
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) | Antes: alturas e rodapes variados entre cards | Depois: card-actions padronizado e summary.btn alinhado em action-row
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) | Antes: sem area de grafo de arquivos no hub | Depois: file-graph-shell responsivo com dim de hover e rotulos
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) | Antes: apenas Copy summary curto | Depois: prompt pronto para continuar no agente
+// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) | Antes: sem grid de arquivos compartilhados | Depois: hot-files-grid e hot-file cards responsivos
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -276,6 +277,10 @@ a.badge { transition: border-color .14s ease, color .14s ease, background .14s e
 @media (max-width: 800px) { .work-facts { grid-template-columns: 1fr; } }
 .checklist-items { margin: 6px 0 0; padding: 0; list-style: none; }
 .checklist-items li { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+.hot-files-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.hot-file { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0; }
+.hot-file-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+.hot-file-head .mono { overflow-wrap: anywhere; }
 .file-graph-layout { margin-top: 8px; }
 .file-graph-shell { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; overflow-x: auto; min-width: 0; }
 .file-graph-shell svg { display: block; width: 100%; height: auto; max-height: 360px; }

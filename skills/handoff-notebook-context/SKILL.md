@@ -293,7 +293,8 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   with month-by-default chart, Months/Weeks toggle, consecutive periods, full date-range labels,
   primary project/search and collapsible More filters), `search.html` (clean start prompt, then
   highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
-  and type filter, paginated tables and noise-filtered shared items), `decisions.html` (with Quick Peek, compact client-paginated list and
+  and type filter, shared-file hotspots, paginated tables and noise-filtered shared items),
+  `decisions.html` (with Quick Peek, compact client-paginated list and
   empty state), `digest.html` (Period Summary with
   highlights, previous-period comparison, readable period labels, OpenCode session/tool/token/
   checklist summary, mini bars, Copy summary, collapsible details, `?period=`),
