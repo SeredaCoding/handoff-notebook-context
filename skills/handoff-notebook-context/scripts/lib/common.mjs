@@ -25,7 +25,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Liberar grafo nativo de arquivos por projeto (v0.2.2) | Antes: VERSION 0.2.1 | Depois: VERSION 0.2.2
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Liberar Home focada em proxima acao e Copy resume prompt (v0.2.3) | Antes: VERSION 0.2.2 | Depois: VERSION 0.2.3
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Liberar arquivos compartilhados entre projetos em Connections (v0.2.4) | Antes: VERSION 0.2.3 | Depois: VERSION 0.2.4
-export const VERSION = "0.2.4";
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Liberar polimento visual workbench/anti-slop (v0.2.5) | Antes: VERSION 0.2.4 | Depois: VERSION 0.2.5
+export const VERSION = "0.2.5";
 
 export function toCamel(flag) {
   return flag

@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.5] - 2026-12-28
+
+### Changed
+
+- **Workbench visual polish**: flatter surfaces (removed heavy card/hero/event shadows, kept
+  borders and restrained hover), slightly stronger page/section hierarchy, lighter badge weight
+  and improved thread-text line-height; mobile title/section scale adjusted to stay compact.
+
 ## [0.2.4] - 2026-12-28
 
 ### Added
@@ -518,6 +526,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.5
 [0.2.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.4
 [0.2.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.3
 [0.2.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.2

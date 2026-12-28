@@ -15,6 +15,7 @@
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) | Antes: sem area de grafo de arquivos no hub | Depois: file-graph-shell responsivo com dim de hover e rotulos
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) | Antes: apenas Copy summary curto | Depois: prompt pronto para continuar no agente
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) | Antes: sem grid de arquivos compartilhados | Depois: hot-files-grid e hot-file cards responsivos
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) | Antes: sombras e cards pesados | Depois: superficies planas, titulos mais fortes e badges mais leves
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -458,6 +459,18 @@ details.tech-details > summary { font-size: 12px; }
   .hub-toolbar .field select, .hub-toolbar .field input { max-width: 100%; }
   .period-nav select, #periodSelect, .period-nav #periodSelect { width: 100%; }
   .triage-panel { padding: 4px 11px; }
+}
+/* v0.2.5 workbench polish: flatter surfaces, stronger page hierarchy, quieter chrome */
+header.top h1 { font-size: 23px; letter-spacing: -0.02em; }
+.hub-section-head h2, .chart-panel h2 { font-size: 17px; font-weight: 700; }
+.card, .section-card, .event-card, .result-item, .claim-card, .health-store, .triage-panel, .welcome-panel, .hero-lead-card { box-shadow: none; }
+.project-card:hover { box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+.badge { font-weight: 500; }
+.thread-text { line-height: 1.5; }
+.hub-toolbar { border-radius: 11px; }
+@media (max-width: 720px) {
+  header.top h1 { font-size: 21px; }
+  .hub-section-head h2, .chart-panel h2 { font-size: 16px; }
 }
 @media print {
   header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions, .peek-panel, .peek-backdrop, .palette-backdrop { display: none !important; }

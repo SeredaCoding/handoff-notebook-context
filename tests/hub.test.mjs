@@ -18,6 +18,7 @@
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Cobrir grafo nativo de arquivos por projeto na versao 0.2.2 | Antes: asserts em 0.2.1 | Depois: asserts em 0.2.2, project-file-graphs, Files and graph e fallback vazio
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Cobrir Copy resume prompt e prioridade da Home na versao 0.2.3 | Antes: asserts em 0.2.2 | Depois: asserts em 0.2.3, botoes de prompt em Home/Project
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Cobrir arquivos compartilhados em Connections na versao 0.2.4 | Antes: asserts em 0.2.3 | Depois: asserts em 0.2.4 e secao Shared files across projects
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Cobrir polimento visual workbench na versao 0.2.5 | Antes: asserts em 0.2.4 | Depois: asserts em 0.2.5 e CSS v0.2.5
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -297,7 +298,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.2.4");
+assert.equal(ledger.appVersion, "0.2.5");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -350,6 +351,7 @@ assert.ok(indexHtml.includes("details.tech-details"));
 assert.ok(indexHtml.includes('class="btn sm primary" data-action="update"'));
 assert.ok(indexHtml.includes('class="actions card-actions"'));
 assert.ok(indexHtml.includes(".card-actions"));
+assert.ok(indexHtml.includes("v0.2.5 workbench polish"));
 assert.ok(indexHtml.includes('data-action="topic-snooze"'));
 assert.ok(indexHtml.includes('data-action="topic-done"'));
 assert.ok(indexHtml.includes('data-action="rename"'));
@@ -627,7 +629,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.2.4");
+assert.equal(status.hubVersion, "0.2.5");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
