@@ -167,6 +167,16 @@ assert.equal(cliReleased.claim.status, "done");
 const cliList = jsonCli(["list", "--root", repo]);
 assert.ok(cliList.claims.some((c) => c.session_id === "ses_CLI"));
 
+// 12. git subprocesses hide console windows on Windows
+for (const file of ["projkey.mjs", "branchguard.mjs"]) {
+  const source = fs.readFileSync(path.join(scripts, file), "utf8");
+  assert.match(
+    source,
+    /execFileSync\("git",[\s\S]*?windowsHide:\s*true/,
+    `${file} must hide git console windows`
+  );
+}
+
 console.log("branchguard tests: ALL PASSED");
 console.log("checks:", {
   projectKey: keyRepo,

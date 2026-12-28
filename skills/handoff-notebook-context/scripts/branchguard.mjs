@@ -34,6 +34,7 @@ function runGit(cwd, args) {
       out: execFileSync("git", ["-C", cwd, ...args], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
+        windowsHide: true,
       }).trim(),
     };
   } catch (error) {

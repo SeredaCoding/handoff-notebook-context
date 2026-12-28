@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const VERSION = "1.0.3";
+export const VERSION = "1.0.4";
 
 export function toCamel(flag) {
   return flag

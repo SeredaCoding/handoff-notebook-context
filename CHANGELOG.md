@@ -4,34 +4,45 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-28
+
+### Fixed
+
+- `projkey.mjs` and `branchguard.mjs` now pass `windowsHide: true` when spawning `git`,
+  preventing console windows from flashing on Windows.
+- Remaining Portuguese text in the v1.0.2 and v1.0.3 release notes has been translated to English.
+
+### Changed
+
+- Added a regression check to ensure the skill's `git` subprocesses keep `windowsHide: true`.
+
 ## [1.0.3] - 2026-12-27
 
 ### Added
 
 - **Clarity + charts package across all notebook views** with inline SVG charts
   (`scripts/lib/charts.mjs`) — no external dependencies or CDN, theme light fixed.
-- **Início (`index.html`)**: “Resumo do momento” (últimos 7 dias relativos à sessão mais recente),
-  KPIs clicáveis, “Precisa da sua atenção” (top fios canônicos), busca global com resultados
-  agrupados, gráfico de atividade das últimas 8 semanas clicável e últimas sessões raiz.
-- **Timeline**: gráficos de atividade por semana (raízes × subagentes) e temas ao longo do tempo
-  (top 5 + Outros) com filtro por clique; faixa de intensidade por sessão (duração, arquivos,
-  pendências); cartões reordenados com Resultado primeiro e detalhes recolhíveis; destaque do termo
-  buscado; chips de filtros removíveis; drawer lateral de detalhes; deep-links
-  `?week=`, `?month=`, `?theme=`, `?agent=`, `?session=`.
-- **Grafo**: modos guiados (Panorama, Explorar arquivo, Só raízes, Agrupar por agente), clusters
-  visuais por área/agente com bolhas e rótulos, layout agrupado determinístico, painel lateral com
-  resumo/decisões/pendências/arquivos e links para timeline/nota, modo foco (“Centralizar”) e
-  atalhos (`/`, `Enter`, `Esc`).
-- **Heatmap**: linguagem clara (“Onde o tempo foi”, “Arquivos revisitados em sessões diferentes”),
-  filtros de janela (tudo/6m/3m/4 semanas) e granularidade (dia/semana/mês), cross-filter por
-  célula/tema/arquivo com lista de sessões, cartões de insight e colunas vazias omitidas.
-- **Fios abertos**: fios canônicos deduplicados (pendências parecidas agrupadas com contagem de
-  sessões), abas por situação (prontos para retomar / parados / sem retomada), confiança explicada
-  em linguagem humana com motivos, ações “Copiar briefing”, links de origem/possível retomada,
-  deep-link por `#cth_...` (ids legados `th_...` aceitos no `--resume`).
-- **Retrospectiva (`digest.html`)**: resumo em 30 segundos, gráficos de sessões por dia e temas,
-  navegação de período na própria página (`?period=...`, semanas e meses), “Para retomar agora” com
-  links para os fios, entregas/decisões/pendências/retrabalho por período.
+- **Home (`index.html`)**: "Summary of the moment" (last 7 days relative to the most recent
+  session), clickable KPIs, "Needs your attention" (top canonical threads), global search with
+  grouped results, clickable 8-week activity chart, and latest root sessions.
+- **Timeline**: weekly activity charts (roots × subagents) and themes over time (top 5 + Other)
+  with click-to-filter; per-session intensity bars (duration, files, pending items); cards
+  reordered with Outcome first and collapsible details; search term highlighting; removable filter
+  chips; side detail drawer; deep links `?week=`, `?month=`, `?theme=`, `?agent=`, `?session=`.
+- **Graph**: guided modes (Panorama, Explore file, Roots only, Group by agent), visual clusters by
+  area/agent with bubbles and labels, deterministic grouped layout, side panel with
+  summary/decisions/pending/files and links to timeline/note, focus mode ("Center") and shortcuts
+  (`/`, `Enter`, `Esc`).
+- **Heatmap**: plain-language labels ("Where the time went", "Files revisited across sessions"),
+  window filters (all/6m/3m/4 weeks) and granularity (day/week/month), cross-filter by
+  cell/theme/file with session list, insight cards, and omitted empty columns.
+- **Open threads**: deduplicated canonical threads (similar pending items grouped with session
+  counts), tabs by status (ready to resume / stalled / no restart), confidence explained in plain
+  language with reasons, "Copy briefing" actions, source/possible-continuation links, and
+  `#cth_...` deep links (legacy `th_...` ids accepted by `--resume`).
+- **Retrospective (`digest.html`)**: 30-second summary, charts of sessions per day and themes,
+  in-page period navigation (`?period=...`, weeks and months), "To resume now" with links to
+  threads, and deliveries/decisions/pending/rework per period.
 - Tests updated with assertions for charts, canonical threads, heatmap cross-filter UI, period
   catalog and landing-page search/attention/chart.
 
@@ -57,16 +68,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - All notebook HTML views now use a fixed **light theme** (`color-scheme: light`) with no
   `prefers-color-scheme: dark` switching, refined typography, spacing and sticky navigation
-  including a new **Início** link.
+  including a new **Home** link.
 - `graph.mjs`: interactive canvas moved to `lib/graphview.mjs`; defaults to **root sessions +
   files/specs** with toggles for subagents and skills, agent filter, search results with direct
-  selection, tooltips, neighbor highlighting, fit/zoom controls, `Limpar filtros` and a details
+  selection, tooltips, neighbor highlighting, fit/zoom controls, `Clear filters` and a details
   panel with note links.
-- `timeline.mjs`: subagents are collapsed under their parent with a “Mostrar subagentes” toggle;
+- `timeline.mjs`: subagents are collapsed under their parent with a "Show subagents" toggle;
   added area, theme, worktree and month filters, a sticky filter bar, collapsible decisions/pending
-  lists, and paginated days (`Mostrar mais dias`).
+  lists, and paginated days (`Show more days`).
 - `threads.mjs`: search and filters (continuity, agent, worktree), compact cards, collapsible
-  details, “Abrir detalhes” toggle and paginated results (`Carregar mais fios`).
+  details, "Open details" toggle and paginated results (`Load more threads`).
 - `heatmap.mjs`: sticky first column, cell tooltips, compact empty periods and tighter tables.
 - `digest.mjs`: cleaner cards, theme bars with tracks and spacing, improved delivery list.
 - New `overview.mjs` generates `views/index.html` with totals, view cards, latest root sessions
@@ -130,6 +141,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[1.0.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.4
 [1.0.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.3
 [1.0.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.2
 [1.0.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.1
