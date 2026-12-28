@@ -1,5 +1,6 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:44 | Tipo: criacao | Motivo: Botoes reais no hub local (v1.2.0) | Antes: acoes apenas por copiar comando | Depois: servidor HTTP local em 127.0.0.1 com estaticos do store e APIs de update/archive/status
+// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs update/archive/status | Depois: tambem /api/topic e /api/project para triagem, rename e pin
 
 // Local-only HTTP server for the global handoff hub. It serves the generated
 // pages and project notebooks and exposes small JSON endpoints for one-click
@@ -102,6 +103,22 @@ export function createHubServer({ store, output, actions }) {
         const key = typeof body.key === "string" ? body.key.trim() : "";
         if (!key) return sendJson(res, 400, { error: "project key is required" });
         const result = await actions.archive({ key, archived: body.archived !== false });
+        return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/topic" && req.method === "POST") {
+        const body = await readBody(req);
+        const gid = typeof body.gid === "string" ? body.gid.trim() : "";
+        if (!gid) return sendJson(res, 400, { error: "topic id is required" });
+        if (typeof actions.topic !== "function") return sendJson(res, 501, { error: "topic actions are not available" });
+        const result = await actions.topic({ gid, action: body.action });
+        return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/project" && req.method === "POST") {
+        const body = await readBody(req);
+        const key = typeof body.key === "string" ? body.key.trim() : "";
+        if (!key) return sendJson(res, 400, { error: "project key is required" });
+        if (typeof actions.project !== "function") return sendJson(res, 501, { error: "project actions are not available" });
+        const result = await actions.project({ key, displayName: body.displayName, pinned: body.pinned });
         return sendJson(res, 200, result);
       }
       if (req.method !== "GET" && req.method !== "HEAD") {

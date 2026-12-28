@@ -4,6 +4,56 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-28
+
+### Added
+
+- **Interactive, artisanal plain-English hub** (11 pages, including `project.html`):
+  - **Editorial Home**: “What should I pick up next?” hero, triage columns (Ready to pick up /
+    Waiting / No follow-up yet) with **Snooze 7d**, **Done**, **Restore** and a “Handled recently”
+    list backed by `topicStates` in `hub-config.json`, revamped project groups (Active / Quiet for
+    a while / Archived) with a single primary **Open project** action, overflow menu, pin (★),
+    inline rename, real 21-day activity sparkline and Quick Peek.
+  - **Project page** (`project.html?key=...`): hub-native English view of each project with short
+    summary, next step, open topics, open items, recent work expandable rows, decisions, active
+    edits and collapsible technical details; hub links no longer send readers to the old
+    Portuguese notebook pages by default.
+  - **Command palette**: `Ctrl/Cmd+K` or `/` jumps to projects, pages, actions and open topics;
+    arrow keys/Enter/Esc and recent queries (`?` shows shortcut help).
+  - **Quick Peek** side panel for project cards, open topics, decision cards, connection nodes and
+    project hero without leaving the page.
+  - **History**: compact JSON + client-side rendering (smaller HTML, preview of 40), filters by
+    kind and status, hide subtasks, month headers, compact density (persisted), Show more.
+  - **Search**: highlighted matches (`<mark>`), ↑/↓/Enter keyboard navigation, recent searches,
+    no-result suggestion chips and “Only this project” toggle.
+  - **Connections**: hover neighbor highlighting, clickable nodes with Quick Peek of shared items,
+    filter by relation type (Files/Topics/Skills/Folders).
+  - **Period Summary**: highlights in plain sentences, previous-period comparison, mini project
+    bars, Copy summary per period and detail lists inside “Show details”.
+  - **Health**: issue groups (Needs a page update / Folder not found / No history yet / Small
+    notes to tidy), “No history yet” no longer alarms empty projects, per-project Update.
+  - **Archive**: contextual confirmation with project name, **Undo** toast after archive/reactivate,
+    no copy-command clutter in rows and table-to-card layout on mobile.
+  - **Help**: shortcuts, Quick Peek, triage and pin/rename documented.
+- New server APIs and actions: `POST /api/topic` (done/snooze/restore), `POST /api/project`
+  (`displayName`/`pinned`), `POST /api/update` with optional `{ "key": "project-key" }` for a
+  single project; `archive`/`reactivate`/topic actions expose Undo in the toast.
+- Config fields `pinned` and `topicStates` in `hub-config.json`; `global-ledger.json` version 4
+  with `handledTopics` and per-project `pinned`/`hasNotebook`.
+- Artisanal styling layer: serif editorial headings, quieter status seals, tactile button
+  microinteractions, mobile archive cards and print refinements.
+
+### Changed
+
+- Hub project links now point to `project.html?key=...`, `timeline.html?project=...` or
+  `project.html#topics` instead of old per-project views; old pages remain only as “Older
+  notebook pages” in technical details.
+- Empty projects without a ledger show “No organized history yet. Nothing is wrong…” as info
+  instead of a warning; `views` warnings are only evaluated when a ledger exists.
+- Hub tests expanded to 27 checks covering the 11 pages, project page, triage, pin/rename,
+  compact History, Search interactions, Connections, Digest highlights, Health groups, Archive
+  mobile/Undo metadata and the new server APIs.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

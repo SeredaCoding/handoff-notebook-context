@@ -2,6 +2,8 @@
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: somente leitura isolada por projeto | Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: nomes por chave e mensagens tecnicas em portugues | Depois: displayNames, nomes legiveis, textos humanos em ingles e tipos de busca simples
 // @data 28-12-2026 12:07 | Tipo: correcao | Motivo: Evitar links quebrados para projetos sem paginas geradas | Antes: cartoes ligavam para views inexistentes | Depois: hasNotebook no ledger e links condicionais
+// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: sem pinned/topicStates/project.html e saude alarmava projetos vazios | Depois: pinned, triagem de topicos, pagina de projeto e saude mais humana
+// @data 28-12-2026 13:44 | Tipo: correcao | Motivo: Evitar links para views antigas em portugues | Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads | Depois: links para project.html e timeline do hub
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -31,9 +33,10 @@ import {
 import { noteTitleFor } from "./extract.mjs";
 import { buildCanonicalThreads, normalizeText } from "./insights.mjs";
 
-export const HUB_DATA_VERSION = 3;
+export const HUB_DATA_VERSION = 4;
 export const HUB_PAGE_FILES = [
   "index.html",
+  "project.html",
   "timeline.html",
   "search.html",
   "relations.html",
@@ -98,13 +101,14 @@ const GENERIC_WORKSPACES = new Set([
 ]);
 
 export function defaultHubConfig() {
-  return { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {} };
+  return { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {}, pinned: [], topicStates: {} };
 }
 
 export function normalizeHubConfig(raw) {
   const def = defaultHubConfig();
   if (!raw || typeof raw !== "object") return def;
   const archived = Array.isArray(raw.archived) ? [...new Set(raw.archived.map((k) => String(k).trim()).filter(Boolean))].sort() : [];
+  const pinned = Array.isArray(raw.pinned) ? [...new Set(raw.pinned.map((k) => String(k).trim()).filter(Boolean))].sort() : [];
   const paused = Number(raw.pausedAfterDays);
   const suggest = Number(raw.archiveSuggestDays);
   const displayNames = {};
@@ -115,11 +119,23 @@ export function normalizeHubConfig(raw) {
       if (k && v) displayNames[k] = v.slice(0, 80);
     }
   }
+  const topicStates = {};
+  if (raw.topicStates && typeof raw.topicStates === "object" && !Array.isArray(raw.topicStates)) {
+    for (const [gid, state] of Object.entries(raw.topicStates)) {
+      if (!gid || !state || typeof state !== "object") continue;
+      const done = Boolean(state.done);
+      const until = Number(state.snoozedUntil);
+      const snoozedUntil = Number.isFinite(until) && until > 0 ? Math.round(until) : 0;
+      if (done || snoozedUntil) topicStates[gid] = { done, snoozedUntil };
+    }
+  }
   return {
     archived,
     pausedAfterDays: Number.isFinite(paused) && paused >= 0 ? paused : def.pausedAfterDays,
     archiveSuggestDays: Number.isFinite(suggest) && suggest > 0 ? suggest : def.archiveSuggestDays,
     displayNames,
+    pinned,
+    topicStates,
   };
 }
 
@@ -814,6 +830,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     key: data.key,
     name: projectDisplayName(data.key, config),
     identity: data.identity,
+    pinned: config.pinned.includes(data.key),
     status: classify(data.lastActivityAt, data.key, config, now),
     workspaces: data.workspaces,
     rootsAvailable: data.rootsAvailable,
@@ -846,19 +863,27 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
   for (const data of scanned) {
     for (const t of data.threads) {
       const ageDays = Math.max(0, Math.floor((now - t.createdAt) / DAY_MS));
+      const gid = `${data.key}#${t.id}`;
+      const state = config.topicStates[gid] || {};
       threads.push({
         ...t,
         project: data.key,
         projectName: projectNames[data.key],
-        gid: `${data.key}#${t.id}`,
+        gid,
         ageDays,
-        href: `../${data.key}/views/threads.html#${encodeURIComponent(t.id)}`,
+        topicState: { done: Boolean(state.done), snoozedUntil: Number(state.snoozedUntil) || 0 },
+        href: `project.html?key=${encodeURIComponent(data.key)}#topics`,
       });
     }
   }
   threads.sort((a, b) => b.createdAt - a.createdAt || a.gid.localeCompare(b.gid));
-  const actionableThreads = threads.filter((t) => t.category !== "sem-retomada");
-  const attention = (actionableThreads.length ? actionableThreads : threads)
+  const visibleThreads = threads.filter((t) => !t.topicState.done && !(t.topicState.snoozedUntil > now));
+  const handledThreads = threads
+    .filter((t) => t.topicState.done || t.topicState.snoozedUntil > now)
+    .slice()
+    .sort((a, b) => (b.topicState.snoozedUntil || 0) - (a.topicState.snoozedUntil || 0) || b.lastAt - a.lastAt);
+  const actionableThreads = visibleThreads.filter((t) => t.category !== "sem-retomada");
+  const attention = (actionableThreads.length ? actionableThreads : visibleThreads)
     .slice()
     .sort((a, b) => attentionScore(b) - attentionScore(a) || b.lastAt - a.lastAt)
     .slice(0, 12);
@@ -866,7 +891,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
   const decisions = [];
   const pending = [];
   for (const s of sessions) {
-    const link = s.noteFile ? `../${s.project}/${s.noteFile}` : `../${s.project}/views/timeline.html?session=${encodeURIComponent(s.id)}`;
+    const link = s.noteFile ? `../${s.project}/${s.noteFile}` : `project.html?key=${encodeURIComponent(s.project)}`;
     for (const text of s.decisions) {
       decisions.push({ text, project: s.project, projectName: projectNames[s.project], date: s.created, title: s.title, sessionId: s.id, link, source: "session" });
     }
@@ -942,18 +967,21 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     const add = (level, code, text) => issues.push({ level, code, text });
     if (!input.metaExists) add("warn", "meta_missing", "Project details are missing.");
     if (input.metaError) add("error", "meta_invalid", `Project details could not be read: ${oneLine(input.metaError, 120)}`);
-    if (!input.ledgerExists) add("warn", "ledger_missing", "No organized history yet.");
-    if (input.ledgerError) add("error", "ledger_invalid", `Project history could not be read: ${oneLine(input.ledgerError, 120)}`);
-    if (input.missingViews.length === STORE_VIEW_FILES.length) add("warn", "views_missing", "Project pages have not been generated yet.");
-    else if (input.missingViews.length) add("warn", "views_partial", `Some project pages are missing: ${input.missingViews.join(", ")}`);
-    else if (input.ledgerMtime && input.newestViewMtime && input.newestViewMtime + 1500 < input.ledgerMtime) {
-      add("warn", "views_stale", "Project pages are older than the latest history.");
+    if (!input.ledgerExists) {
+      add("info", "ledger_missing", "No organized history yet. Nothing is wrong; notes will appear after the first session.");
+    } else {
+      if (input.ledgerError) add("error", "ledger_invalid", `Project history could not be read: ${oneLine(input.ledgerError, 120)}`);
+      if (input.missingViews.length === STORE_VIEW_FILES.length) add("warn", "views_missing", "Project pages have not been generated yet.");
+      else if (input.missingViews.length) add("warn", "views_partial", `Some project pages are missing: ${input.missingViews.join(", ")}`);
+      else if (input.ledgerMtime && input.newestViewMtime && input.newestViewMtime + 1500 < input.ledgerMtime) {
+        add("warn", "views_stale", "Project pages are older than the latest history.");
+      }
+      if (input.missingNoteFileCount) add("warn", "notes_missing", `${input.missingNoteFileCount} summary note(s) listed in history have no file.`);
+      if (input.sessionsMissingSummary) add("info", "summary_missing", `${input.sessionsMissingSummary} work session(s) have no summary yet.`);
+      if (input.manualNotesMissingGoal) add("warn", "goal_missing", `${input.manualNotesMissingGoal} handoff note(s) have no Goal section.`);
+      if (input.headerMismatch && input.headerMismatch.length) add("warn", "project_mismatch", `${input.headerMismatch.length} note(s) mention a different project name.`);
+      if (input.threadsError) add("warn", "threads_error", `Open topics could not be calculated: ${oneLine(input.threadsError, 120)}`);
     }
-    if (input.missingNoteFileCount) add("warn", "notes_missing", `${input.missingNoteFileCount} summary note(s) listed in history have no file.`);
-    if (input.sessionsMissingSummary) add("info", "summary_missing", `${input.sessionsMissingSummary} work session(s) have no summary yet.`);
-    if (input.manualNotesMissingGoal) add("warn", "goal_missing", `${input.manualNotesMissingGoal} handoff note(s) have no Goal section.`);
-    if (input.headerMismatch && input.headerMismatch.length) add("warn", "project_mismatch", `${input.headerMismatch.length} note(s) mention a different project name.`);
-    if (input.threadsError) add("warn", "threads_error", `Open topics could not be calculated: ${oneLine(input.threadsError, 120)}`);
     const expiredClaims = data.claims.filter((c) => c.status !== "done" && c.expires_at && Date.parse(c.expires_at) < now).length;
     if (expiredClaims) add("info", "claims_expired", `${expiredClaims} active edit(s) expired without being released.`);
     if (data.rootsAvailable === false) add("info", "root_unavailable", "Project folder was not found on this computer; automatic page updates are skipped.");
@@ -1053,6 +1081,8 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     pending: pending.length,
     decisions: decisions.length,
     threads: threads.length,
+    threadsVisible: visibleThreads.length,
+    handledTopics: handledThreads.length,
     attention: attention.length,
     claimsOpen: openClaims.length,
     claimsExpired: claims.filter((c) => c.state === "expired").length,
@@ -1086,6 +1116,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     sessions,
     manualNotes,
     threads,
+    handledTopics: handledThreads,
     attention,
     decisions,
     pending,
@@ -1125,7 +1156,7 @@ export function buildSearchIndex(globalLedger) {
       status: s.status,
       title: s.title,
       sub: s.summary,
-      href: `../${s.project}/views/timeline.html?session=${encodeURIComponent(s.id)}`,
+      href: `project.html?key=${encodeURIComponent(s.project)}`,
       hay: [s.title, s.goal, s.summary, ...(s.decisions || []), ...(s.pending || []), ...(s.themes || []), ...(s.files || []), ...(s.skills || []), s.agent, s.id].join(" "),
     });
   }

@@ -1,6 +1,8 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: paginas de relacoes, decisoes globais e retrospectiva global
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos tecnicos em portugues | Depois: Connections explicado, Decisions e Period Summary em ingles simples com chips e nomes legiveis
+// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: Connections estatico, Decisions sem peek e Digest textual | Depois: hover/peek/filtro por tipo, peek em decisoes e destaques/comparativo/mini-grafico no Digest
+// @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Evitar HTML gigante em Decisions | Antes: data-peek com JSON completo por decisao (3.1MB) | Depois: data-peek-kind le o proprio cartao no cliente
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -17,7 +19,9 @@ import {
   kindBadge,
   nameFor,
   nowStamp,
+  peekData,
   projectLink,
+  projectPageHref,
   STATUS_COLORS,
   statusBadge,
   taskStatusBadge,
@@ -49,7 +53,8 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       if (e.themes.length) shared.push(`${e.themes.length} topic(s)`);
       if (e.skills.length) shared.push(`${e.skills.length} skill(s)`);
       if (e.workspaces.length) shared.push(`${e.workspaces.length} folder(s)`);
-      return `<line class="edge" data-a="${esc(e.a)}" data-b="${esc(e.b)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0f766e" stroke-opacity="${op}" stroke-width="${w}"><title>${esc(nameFor(gl, e.a))} and ${esc(nameFor(gl, e.b))}: ${esc(shared.join(", "))}</title></line>`;
+      const edgeTypes = [e.files.length ? "file" : "", e.themes.length ? "theme" : "", e.skills.length ? "skill" : "", e.workspaces.length ? "workspace" : ""].filter(Boolean).join(",");
+      return `<line class="edge" data-a="${esc(e.a)}" data-b="${esc(e.b)}" data-types="${esc(edgeTypes)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0f766e" stroke-opacity="${op}" stroke-width="${w}"><title>${esc(nameFor(gl, e.a))} and ${esc(nameFor(gl, e.b))}: ${esc(shared.join(", "))}</title></line>`;
     })
     .join("");
   const nodeSvg = nodes
@@ -64,8 +69,27 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       const shortLabel = label.length > 22 ? `${label.slice(0, 20)}…` : label;
       const anchor = p.x >= cx ? "start" : "end";
       const lx = p.x + (p.x >= cx ? r + 5 : -r - 5);
-      return `<g class="node" data-key="${esc(key)}">
-        <a href="index.html?project=${encodeURIComponent(key)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" stroke="#fffefb" stroke-width="2"><title>${esc(label)} (${esc(status === "active" ? "Active" : status === "paused" ? "No recent activity" : "Archived")})</title></circle></a>
+      const neighborEdges = (rel.edges || []).filter((e) => e.a === key || e.b === key).slice(0, 6);
+      const sharedHere = (rel.sharedItems || []).filter((item) => item.projects.includes(key)).slice(0, 8);
+      const connectionRows = neighborEdges
+        .map((e) => {
+          const other = e.a === key ? e.b : e.a;
+          const parts = [];
+          if (e.files.length) parts.push(`${e.files.length} file(s)`);
+          if (e.themes.length) parts.push(`${e.themes.length} topic(s)`);
+          if (e.skills.length) parts.push(`${e.skills.length} skill(s)`);
+          if (e.workspaces.length) parts.push(`${e.workspaces.length} folder(s)`);
+          return `<li>${esc(nameFor(gl, other))} — ${esc(parts.join(", "))}</li>`;
+        })
+        .join("");
+      const peek = peekData({
+        title: label,
+        subtitle: `${status === "active" ? "Active" : status === "paused" ? "No recent activity" : "Archived"} · ${degree} connection(s)`,
+        meta: `${sharedHere.length} shared item(s)`,
+        bodyHtml: `<div class="peek-section"><h4>Connects with</h4>${connectionRows ? `<ul class="plain-list">${connectionRows}</ul>` : '<p class="muted small">No direct connections yet.</p>'}</div>${sharedHere.length ? `<div class="peek-section"><h4>Shared items</h4><div class="chips">${sharedHere.map((item) => `<span class="chip">${esc(typeLabel(item.type))}: ${esc(item.name)}</span>`).join("")}</div></div>` : ""}<div class="action-row" style="margin-top:12px"><a class="btn primary" href="${projectPageHref(key)}">Open project page</a><a class="btn" href="index.html?project=${encodeURIComponent(key)}">Show in Home</a></div>`,
+      });
+      return `<g class="node peek-trigger" data-key="${esc(key)}" data-peek="${peek}" style="cursor:pointer">
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" stroke="#fffefb" stroke-width="2"><title>${esc(label)} — click for a quick look</title></circle>
         <text class="node-label" x="${lx.toFixed(1)}" y="${(p.y + 3.5).toFixed(1)}" text-anchor="${anchor}">${esc(shortLabel)}</text>
       </g>`;
     })
@@ -82,8 +106,9 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
         ...(e.skills || []).slice(0, 4).map((s) => badge(s, "type-skill")),
         ...(e.workspaces || []).slice(0, 3).map((w) => badge(w, "type-workspace")),
       ].join(" ");
-      return `<tr class="edge-row" data-a="${esc(e.a)}" data-b="${esc(e.b)}">
-        <td><a href="index.html?project=${encodeURIComponent(e.a)}">${esc(nameFor(gl, e.a))}</a> and <a href="index.html?project=${encodeURIComponent(e.b)}">${esc(nameFor(gl, e.b))}</a></td>
+      const hasTypes = [e.files.length ? "file" : "", e.themes.length ? "theme" : "", e.skills.length ? "skill" : "", e.workspaces.length ? "workspace" : ""].filter(Boolean).join(",");
+      return `<tr class="edge-row" data-a="${esc(e.a)}" data-b="${esc(e.b)}" data-has="${esc(hasTypes)}">
+        <td><a href="${projectPageHref(e.a)}">${esc(nameFor(gl, e.a))}</a> and <a href="${projectPageHref(e.b)}">${esc(nameFor(gl, e.b))}</a></td>
         <td class="num">${e.score}</td>
         <td><div class="chips">${shared || '<span class="muted small">—</span>'}</div></td>
       </tr>`;
@@ -126,6 +151,16 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     <label for="relProject">Filter by project</label>
     <select id="relProject"><option value="">All projects</option>${projectKeys.map((k) => `<option value="${esc(k)}">${esc(nameFor(gl, k))}</option>`).join("")}</select>
   </div>
+  <div class="field">
+    <label for="relType">Type</label>
+    <select id="relType">
+      <option value="">All types</option>
+      <option value="file">Files</option>
+      <option value="theme">Topics</option>
+      <option value="skill">Skills</option>
+      <option value="workspace">Folders</option>
+    </select>
+  </div>
   <div class="field grow">
     <label for="relQ">Search shared items</label>
     <input type="search" id="relQ" placeholder="File, topic, skill, or folder">
@@ -157,45 +192,68 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const script = `
 (function () {
   const sel = document.getElementById("relProject");
+  const typeSel = document.getElementById("relType");
   const qInput = document.getElementById("relQ");
   const edgeRows = Array.from(document.querySelectorAll("#edgeTable .edge-row"));
   const sharedRows = Array.from(document.querySelectorAll("#sharedTable .shared-row"));
   const count = document.getElementById("relCount");
   const chips = document.getElementById("relChips");
+  const allNodes = Array.from(document.querySelectorAll(".graph-shell .node"));
+  const allEdges = Array.from(document.querySelectorAll(".graph-shell .edge"));
   function apply(updateUrl) {
     const project = sel.value;
+    const type = typeSel.value;
     const q = qInput.value.trim().toLowerCase();
-    if (updateUrl) { setParam("project", project); setParam("q", q); }
+    if (updateUrl) { setParam("project", project); setParam("type", type); setParam("q", q); }
     let visibleEdges = 0;
     for (const row of edgeRows) {
-      const ok = !project || row.dataset.a === project || row.dataset.b === project;
+      const okProject = !project || row.dataset.a === project || row.dataset.b === project;
+      const okType = !type || (row.dataset.has || "").split(",").includes(type);
+      const ok = okProject && okType;
       row.hidden = !ok;
       row.classList.toggle("edge-row-dim", !ok);
       if (ok) visibleEdges++;
     }
     for (const row of sharedRows) {
       const okProject = !project || (row.dataset.projects || "").split(" ").includes(project);
+      const okType = !type || row.dataset.type === type;
       const okQ = !q || (row.dataset.name || "").includes(q);
-      row.hidden = !(okProject && okQ);
+      row.hidden = !(okProject && okType && okQ);
     }
     count.textContent = visibleEdges + " connection(s)";
     renderFilterChips(chips, [
       { label: "Project", value: project, text: sel.options[sel.selectedIndex].text, clear: () => { sel.value = ""; apply(true); } },
+      { label: "Type", value: type, text: typeSel.options[typeSel.selectedIndex].text, clear: () => { typeSel.value = ""; apply(true); } },
       { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
     ]);
-    for (const el of document.querySelectorAll(".graph-shell .node")) {
-      el.classList.toggle("node-dim", Boolean(project) && el.dataset.key !== project);
+    for (const el of allNodes) {
+      const okNode = !project || el.dataset.key === project;
+      el.classList.toggle("node-dim", !okNode);
     }
-    for (const el of document.querySelectorAll(".graph-shell .edge")) {
-      const ok = !project || el.dataset.a === project || el.dataset.b === project;
-      el.classList.toggle("edge-dim", !ok);
+    for (const el of allEdges) {
+      const okEdge = (!project || el.dataset.a === project || el.dataset.b === project) && (!type || (el.dataset.types || "").split(",").includes(type));
+      el.classList.toggle("edge-dim", !okEdge);
     }
   }
   sel.value = qs("project");
+  typeSel.value = qs("type");
   qInput.value = qs("q");
   sel.addEventListener("change", () => apply(true));
+  typeSel.addEventListener("change", () => apply(true));
   qInput.addEventListener("input", debounce(() => apply(true), 150));
-  document.getElementById("relClear").addEventListener("click", () => { sel.value = ""; qInput.value = ""; apply(true); });
+  document.getElementById("relClear").addEventListener("click", () => { sel.value = ""; typeSel.value = ""; qInput.value = ""; apply(true); });
+  for (const node of allNodes) {
+    node.addEventListener("mouseenter", () => {
+      const key = node.dataset.key;
+      const neighbors = new Set([key]);
+      for (const edge of allEdges) {
+        if (edge.dataset.a === key || edge.dataset.b === key) { neighbors.add(edge.dataset.a); neighbors.add(edge.dataset.b); }
+      }
+      for (const n of allNodes) n.classList.toggle("node-dim", !neighbors.has(n.dataset.key));
+      for (const edge of allEdges) edge.classList.toggle("edge-dim", edge.dataset.a !== key && edge.dataset.b !== key);
+    });
+    node.addEventListener("mouseleave", () => apply(false));
+  }
   apply(false);
 })();`;
 
@@ -206,6 +264,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     body,
     script,
     now,
+    gl,
   });
 }
 
@@ -216,10 +275,10 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   const cards = decisions
     .map((d) => {
       const searchText = [d.project, d.projectName || nameFor(gl, d.project), d.text, d.title, d.source].join(" ").toLowerCase();
-      return `<article class="thread-card decision-item" data-project="${esc(d.project)}" data-date="${d.date}" data-search="${esc(searchText)}">
+      return `<article class="thread-card decision-item peek-trigger" data-project="${esc(d.project)}" data-date="${d.date}" data-search="${esc(searchText)}" data-peek-kind="decision">
         <div class="meta-row">
           <span class="small muted">${timeTag(d.date, now)}</span>
-          <a class="badge" href="../${encodeURIComponent(d.project)}/views/index.html">${esc(d.projectName || nameFor(gl, d.project))}</a>
+          <a class="badge" href="${projectPageHref(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a>
           ${badge(d.source === "manual" ? "Handoff note" : "Session summary", d.source === "manual" ? "kind-manual" : "kind-retro")}
           <span class="small muted">${esc(d.title)}</span>
         </div>
@@ -306,6 +365,7 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
     body,
     script,
     now,
+    gl,
   });
 }
 
@@ -320,7 +380,7 @@ function capList(items, render, max = 30) {
   return `<ul class="digest-list">${shown}</ul>${rest > 0 ? `<p class="small muted">… and ${rest} more item(s).</p>` : ""}`;
 }
 
-function buildDigestSection(gl, entry, now) {
+function buildDigestSection(gl, entry, now, previous = null) {
   const { since, until } = entry;
   const sessions = gl.sessions.filter((s) => inRange(s.created, since, until));
   const manuals = gl.manualNotes.filter((n) => inRange(n.date, since, until));
@@ -374,7 +434,7 @@ function buildDigestSection(gl, entry, now) {
         <tbody>${projectRows
           .map(
             (r) => `<tr>
-          <td><a href="../${encodeURIComponent(r.key)}/views/index.html">${esc(nameFor(gl, r.key))}</a></td>
+          <td><a href="${projectPageHref(r.key)}">${esc(nameFor(gl, r.key))}</a></td>
           <td class="num">${r.sessions}</td><td class="num">${r.manuals}</td><td class="num">${r.decisions}</td><td class="num">${r.pending}</td>
           <td class="small">${timeTag(r.lastAt, now)}</td></tr>`
           )
@@ -402,7 +462,40 @@ function buildDigestSection(gl, entry, now) {
     20
   );
 
+  const prevSessions = previous ? gl.sessions.filter((s) => inRange(s.created, previous.since, previous.until)).length : null;
+  const prevManuals = previous ? gl.manualNotes.filter((n) => inRange(n.date, previous.since, previous.until)).length : null;
+  const prevDelta = prevSessions == null ? null : sessions.length - prevSessions;
+  const prevNoteDelta = prevManuals == null ? null : manuals.length - prevManuals;
+  const topProject = projectRows[0] || null;
+  const maxProjectActivity = Math.max(1, ...projectRows.map((r) => r.sessions + r.manuals));
+  const miniBars = projectRows.length
+    ? `<div class="mini-bars">${projectRows
+        .slice(0, 8)
+        .map((r) => {
+          const value = r.sessions + r.manuals;
+          const pct = Math.max(4, Math.round((value / maxProjectActivity) * 100));
+          return `<div class="mini-bar-row"><a href="${projectPageHref(r.key)}">${esc(nameFor(gl, r.key))}</a><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="num">${value}</div></div>`;
+        })
+        .join("")}</div>`
+    : "";
+  const highlights = [];
+  if (topProject) highlights.push(`${nameFor(gl, topProject.key)} had the most activity (${topProject.sessions} work session(s), ${topProject.manuals} handoff note(s)).`);
+  highlights.push(`${decisions.length} decision(s) recorded and ${pending.length} open item(s) still waiting.`);
+  if (previous && prevDelta != null) {
+    const word = prevDelta > 0 ? `+${prevDelta}` : String(prevDelta);
+    const noteWord = prevNoteDelta > 0 ? `+${prevNoteDelta}` : String(prevNoteDelta);
+    highlights.push(`Compared with the previous ${entry.gran}: ${word} work session(s) and ${noteWord} handoff note(s).`);
+  } else {
+    highlights.push(`No previous ${entry.gran} to compare yet.`);
+  }
+  const summaryText = [
+    `Summary - ${entry.label}`,
+    ...highlights.map((h) => `- ${h}`),
+    `Completed work: ${deliveries.length} · Decisions: ${decisions.length} · Open items: ${pending.length} · Files revisited: ${rework.length}`,
+  ].join("\n");
+
   return `
+<div class="action-row" style="margin-bottom:8px"><button type="button" class="btn sm" data-copy="${esc(summaryText)}">Copy summary</button><span class="small muted">${esc(entry.label)}</span></div>
 <div class="grid cards">
   <div class="card metric"><div class="n">${sessions.length}</div><div class="l">work sessions</div><div class="small muted">${roots} main · ${subagents} subtask(s)</div></div>
   <div class="card metric"><div class="n">${manuals.length}</div><div class="l">handoff notes</div></div>
@@ -411,14 +504,18 @@ function buildDigestSection(gl, entry, now) {
   <div class="card metric"><div class="n">${rework.length}</div><div class="l">files worked on more than once</div></div>
   <div class="card metric"><div class="n">${projectRows.length}</div><div class="l">active projects in period</div></div>
 </div>
+<div class="callout" style="margin-top:12px">
+  <ul class="plain-list highlights">${highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
+</div>
 <h3 style="margin:14px 0 6px">By project</h3>
+${miniBars}
 ${projectTable}
-<div class="chart-grid" style="margin-top:14px">
+<details class="tech-details"><summary>Show details: completed work, decisions, open items, revisited files</summary><div class="chart-grid" style="margin-top:14px">
   <div class="chart-panel"><h3>Completed work</h3>${deliveryList}</div>
   <div class="chart-panel"><h3>Decisions</h3>${decisionList}</div>
   <div class="chart-panel"><h3>Open items</h3>${pendingList}</div>
   <div class="chart-panel"><h3>Files revisited (worked on more than once)</h3>${reworkList}</div>
-</div>`;
+</div></details>`;
 }
 
 function periodHasActivity(gl, entry) {
@@ -456,8 +553,17 @@ function renderDigestPage(gl, { now = gl.now || Date.now() } = {}) {
   if (!entries.length) entries.push({ key: "all", gran: "all", label: "All time", since: 0, until: now });
   const withActivity = entries.find((entry) => periodHasActivity(gl, entry));
   const defaultKey = (withActivity || entries[0]).key;
+  const previousByKey = new Map();
+  for (let i = 0; i < entries.length; i++) {
+    for (let j = i + 1; j < entries.length; j++) {
+      if (entries[j].gran === entries[i].gran) {
+        previousByKey.set(entries[i].key, entries[j]);
+        break;
+      }
+    }
+  }
   const sections = entries
-    .map((entry) => `<section class="period-view" data-period-view="${esc(entry.key)}"${entry.key === defaultKey ? "" : " hidden"}>${buildDigestSection(gl, entry, now)}</section>`)
+    .map((entry) => `<section class="period-view" data-period-view="${esc(entry.key)}"${entry.key === defaultKey ? "" : " hidden"}>${buildDigestSection(gl, entry, now, previousByKey.get(entry.key) || null)}</section>`)
     .join("\n");
   const weeks = entries.filter((e) => e.gran === "week");
   const months = entries.filter((e) => e.gran === "month");
@@ -502,6 +608,7 @@ ${sections}`;
     body,
     script,
     now,
+    gl,
   });
 }
 

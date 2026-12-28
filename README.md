@@ -99,10 +99,13 @@ that usually lives only in the conversation and disappears when the session ends
   `digest.mjs` and `ask.mjs` turn the ledger into self-contained local HTML, Markdown, Mermaid, JSON
   and terminal reports.
 - **Global hub across projects** - `hub.mjs` aggregates all project notebooks under
-  `$HANDOFF_HOME` into 10 plain-English local pages in `$HANDOFF_HOME/views/` (Home, History,
-  Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive, Help), with a
-  Simple/Advanced mode, readable project names, human dates, removable filter chips, one-click
-  actions via the local `serve` command, incremental updates and consistent deep links.
+  `$HANDOFF_HOME` into 11 plain-English local pages in `$HANDOFF_HOME/views/` (Home, Project,
+  History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive, Help),
+  with an editorial Home, Simple/Advanced mode, readable project names, Quick Peek panels, a
+  keyboard command palette (`Ctrl/Cmd+K` or `/`), topic triage (Snooze/Done/Restore), pin/rename,
+  compact client-rendered History, highlighted keyboard Search, explorable Connections, visual
+  Period Summary, grouped Health with per-project update, Archive with Undo, one-click actions via
+  the local `serve` command and incremental updates.
 
 ## Quick start
 
@@ -192,7 +195,7 @@ All views read `<handoff_dir>/ledger.json` and write self-contained local files 
 | `brief.mjs` | Dossier before editing a file/module/topic (“git blame of intent”) | `node brief.mjs src/billing/round.ts` |
 | `digest.mjs` | Weekly/monthly retrospective with 30-second summary, clickable charts, in-page period navigation (`?period=...`), “Para retomar agora” and top threads | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
 | `ask.mjs` | Offline keyword search over notes + ledger, always citing the source note | `node ask.mjs "billing asaas" --file app/Services` |
-| `hub.mjs` | Plain-English cross-project hub in `$HANDOFF_HOME/views/`: Home, History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive and Help; one-click actions through `serve` | `node hub.mjs update` / `node hub.mjs serve` |
+| `hub.mjs` | Plain-English cross-project hub in `$HANDOFF_HOME/views/`: Home, Project, History, Search, Connections, Decisions, Period Summary, Active Edits, Health, Archive and Help; command palette, Quick Peek, triage, one-click actions through `serve` | `node hub.mjs update` / `node hub.mjs serve` |
 
 All HTML views are self-contained, use a fixed light theme (no dark-mode media query and no CDN),
 and share navigation with the `Início` landing page. Charts are inline SVG generated locally
@@ -210,22 +213,26 @@ and `$HANDOFF_HOME/hub-config.json`:
 
 | Page | Contents |
 |---|---|
-| `index.html` | Home: “What do you need to do?”, pick up where you left off, needs your attention, changed in the last 7 days, projects with open items, project cards with readable names, filters with removable chips (`?status=`, `?project=`, `?tag=`, `?q=`), copy summary, print overview, first-visit “Start here” |
-| `timeline.html` | History: weekly stacked chart by project and chronological work/handoff notes with `?project=`, `?week=`, `?period=`, `?q=` |
-| `search.html` | Search: embedded index across Work sessions, Handoff notes, Decisions and Open topics, case- and accent-insensitive (`?q=`, `?kind=`, `?project=`) |
-| `relations.html` | Connections: “How projects are connected” SVG map and “What these projects share” tables of files, topics, skills and folders (`?project=`, `?q=`) |
-| `decisions.html` | Decisions from session summaries and handoff notes (`?project=`, `?period=`, `?q=`) |
-| `digest.html` | Period Summary: global retrospective with pre-rendered week/month periods, by-project standing and `?period=KEY` |
+| `index.html` | Home: “What should I pick up next?” editorial lead, triage columns (Ready to pick up / Waiting / No follow-up yet) with Snooze/Done/Restore, handled-recently list, changed in the last 7 days, project groups (Active / Quiet for a while / Archived) with pin, inline rename, sparkline, Quick Peek and single primary Open action, filters/chips, copy summary, print overview, first-visit “Start here” |
+| `project.html` | Project page in plain English (`?key=PROJECT_KEY`): short summary, next step, open topics, open items, recent work (expandable), decisions, active edits and collapsible technical details; replaces old Portuguese notebook views as the main path |
+| `timeline.html` | History: compact JSON + client-side rendering (preview of 40), weekly chart, filters by project/week/type/status/time/text, hide subtasks, compact density, month headers and Show more (`?project=`, `?week=`, `?kind=`, `?status=`, `?period=`, `?q=`) |
+| `search.html` | Search: embedded global index across Work sessions, Handoff notes, Decisions and Open topics, highlight `<mark>`, ↑/↓/Enter keyboard navigation, recent searches, suggestion chips, “Only this project” toggle (`?q=`, `?kind=`, `?project=`) |
+| `relations.html` | Connections: “How projects are connected” SVG map with hover highlight, node Quick Peek and shared-items peek, filter by project/type (Files/Topics/Skills/Folders) and search (`?project=`, `?type=`, `?q=`) |
+| `decisions.html` | Decisions from session summaries and handoff notes with Quick Peek (`?project=`, `?period=`, `?q=`) |
+| `digest.html` | Period Summary: highlights, previous-period comparison, mini project bars, Copy summary, by-project standing, detail lists inside “Show details”, pre-rendered week/month periods (`?period=KEY`) |
 | `claims.html` | Active Edits: active/expired/finished edits, expiry and folder/branch conflicts (`?state=`, `?project=`, `?q=`) |
-| `health.html` | Health: “All notebooks look good” / “N projects need attention” summary, collapsible technical details and backups (`?status=`, `?q=`) |
-| `archive.html` | Archive: active/no-recent-activity/archived projects, plain-English note ages, sizes, suggestions, and Archive/Reactivate buttons (`?status=`, `?q=`) |
-| `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, glossary, FAQ and privacy |
+| `health.html` | Health: friendly verdict, issue groups (Needs a page update / Folder not found / No history yet / Small notes to tidy), “No history yet” without alarm, per-project Update, collapsible technical details and backups (`?status=`, `?q=`) |
+| `archive.html` | Archive: active/no-recent-activity/archived projects, note ages, sizes, suggestions, Archive/Reactivate with contextual confirmation + Undo, mobile card layout (`?status=`, `?q=`) |
+| `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, keyboard shortcuts, Quick Peek/triage, glossary, FAQ and privacy |
 
 Simple view is the default navigation (Home, Projects, History, Search, Help). The
 **Advanced view** button (or `?mode=advanced`) adds Connections, Decisions, Period Summary, Active
 Edits, Health and Archive. Readable project names come from `displayNames` in `hub-config.json`
 or are derived from the project key. Statuses and dates are human (“Active”, “No activity for 3
-weeks”, “2 days ago” with the exact date on hover).
+weeks”, “2 days ago” with the exact date on hover). Press `Ctrl/Cmd+K` or `/` anywhere for the
+quick-jump palette; `?` shows shortcut help; click project cards, open topics or nodes for a
+**Quick Peek** without leaving the page. Pin and rename projects or triage topics with Snooze,
+Done and Restore; these preferences live in `hub-config.json` (`pinned`, `topicStates`).
 
 Project classification is `active`, `paused` (inactive longer than `pausedAfterDays`, default 14) or
 `archived` (listed in `hub-config.json`). Archiving only changes the hub classification — no file
@@ -244,8 +251,11 @@ node hub.mjs serve --port 0   # pick a free port
 ```
 
 The server serves the generated pages and project files from the store and exposes
-`POST /api/update`, `POST /api/archive` and `GET /api/status`. Without the server (`file://`) the
-pages still work and show a plain message explaining how to enable one-click actions.
+`POST /api/update` (optional `{ "key": "project-key" }` for one project), `POST /api/archive`,
+`POST /api/topic` (`done`/`snooze`/`restore`), `POST /api/project` (`displayName`/`pinned`) and
+`GET /api/status`. Archive/Reactivate and topic triage support Undo in the toast. Without the
+server (`file://`) the pages still work read-only and show a plain message explaining how to
+enable one-click actions.
 
 ## Installation
 
@@ -350,8 +360,8 @@ Storage defaults to `~/.local/share/opencode/handoffs/<project-key>/` and can be
 
 ```text
 global-ledger.json           # aggregated cross-project data (generated by hub.mjs)
-hub-config.json              # global hub config: archived keys, pausedAfterDays, archiveSuggestDays, displayNames
-views/                       # global hub: 10 plain-English HTML pages + .hub-cache.json + .hub-build.json
+hub-config.json              # global hub config: archived, pausedAfterDays, archiveSuggestDays, displayNames, pinned, topicStates
+views/                       # global hub: 11 plain-English HTML pages + .hub-cache.json + .hub-build.json
 <project-key>/
 ├── project.txt              # project identity + known path aliases
 ├── INDEX.md                 # up to 8 most recent handoffs
@@ -496,7 +506,7 @@ human-readable summary.
 | `brief.mjs` | `<path-or-topic> --limit N --format terminal\|md\|json --llm-model` | stdout |
 | `digest.mjs` | `--week` · `--month YYYY-MM` · `--since --until --format md\|html\|json --llm-model` | stdout / `views/digest.html` |
 | `ask.mjs` | `<query>` + same filters as timeline, `--limit N --format terminal\|md\|json` | stdout with citations |
-| `hub.mjs` | `build` (default), `update`, `serve`, `archive <key>`, `unarchive <key>`, `status`; `--store --output --force --json --now --skip-store-views --port --no-open` | `$HANDOFF_HOME/views/*.html` (10 pages) + `global-ledger.json` |
+| `hub.mjs` | `build` (default), `update`, `serve`, `archive <key>`, `unarchive <key>`, `status`; `--store --output --force --json --now --skip-store-views --port --no-open` | `$HANDOFF_HOME/views/*.html` (11 pages) + `global-ledger.json` |
 
 ## Configuration
 

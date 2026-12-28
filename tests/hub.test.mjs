@@ -1,6 +1,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Cobertura automatizada do hub global (v1.1.0) | Antes: sem testes do hub | Depois: 24 checagens de build, paginas, incremental, update, archive e HTML
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Cobertura do hub em ingles simples e acoes locais (v1.2.0) | Antes: asserts em portugues e 9 paginas | Depois: 10 paginas em ingles simples, displayNames, ajuda, chips, acoes e API do servidor local
+// @data 28-12-2026 13:44 | Tipo: melhoria | Motivo: Cobertura do hub interativo artesanal (v1.3.0) | Antes: 10 paginas e APIs update/archive | Depois: 11 paginas com project.html, triagem, pin/rename, History compacto, Search com teclado e servidor com /api/topic e /api/project
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -14,14 +15,14 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
 import { createHubServer } from "../skills/handoff-notebook-context/scripts/lib/hubserver.mjs";
-import { archiveProject, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
+import { archiveProject, setProjectSettings, setTopicState, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPTS = path.resolve(HERE, "../skills/handoff-notebook-context/scripts");
 const HUB = path.join(SCRIPTS, "hub.mjs");
 const DAY = 86400000;
 const NOW = Date.parse("2026-12-28T15:00:00.000Z");
-const PAGES = ["index.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html", "help.html"];
+const PAGES = ["index.html", "project.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html", "help.html"];
 const NAV_HREFS = ["index.html", "index.html#projects", "timeline.html", "search.html", "help.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"];
 
 let passed = 0;
@@ -211,7 +212,9 @@ assert.equal(first.totals.claimsExpired, 1);
 assert.equal(first.totals.claimsDone, 1);
 assert.equal(first.totals.conflicts, 1);
 assert.equal(first.config.displayNames[fx.alpha.key], "Alpha Project");
-ok("build writes all 10 pages + global-ledger.json and classifies projects");
+assert.deepEqual(first.config.pinned, []);
+assert.deepEqual(first.config.topicStates, {});
+ok("build writes all 11 pages + global-ledger.json and classifies projects");
 
 for (const page of PAGES) {
   const file = path.join(store, "views", page);
@@ -223,6 +226,8 @@ for (const page of PAGES) {
   assert.ok(html.includes("data-hub-mode"), `${page} mode bootstrap`);
   assert.ok(html.includes("hubModeToggle"), `${page} mode toggle`);
   assert.ok(html.includes("nav-advanced"), `${page} advanced nav class`);
+  assert.ok(html.includes("hubPalette"), `${page} command palette`);
+  assert.ok(html.includes("peekPanel"), `${page} quick look panel`);
   assert.ok(html.includes("Everything stays on this computer. Nothing is uploaded."), `${page} privacy footer`);
   assert.ok(html.includes("Plain-English local pages"), `${page} simple footer`);
   assert.ok(!/<script[^>]+src=/i.test(html), `${page} has external script`);
@@ -233,11 +238,11 @@ for (const page of PAGES) {
     assert.ok(html.includes(`href="${href}"`), `${page} nav ${href}`);
   }
 }
-ok("all 10 hub pages are plain-English, self-contained and free of absolute temp paths");
+ok("all 11 hub pages are plain-English, self-contained and free of absolute temp paths");
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
-assert.equal(ledger.version, 3);
-assert.equal(ledger.appVersion, "1.2.0");
+assert.equal(ledger.version, 4);
+assert.equal(ledger.appVersion, "1.3.0");
 assert.equal(ledger.config.archived.length, 1);
 assert.equal(ledger.config.displayNames[fx.alpha.key], "Alpha Project");
 assert.equal(ledger.projectNames[fx.alpha.key], "Alpha Project");
@@ -262,9 +267,12 @@ assert.equal(ledger.archive.totals.candidates > 0, true);
 ok("global-ledger has readable project names, plain-English health and search-ready data");
 
 const indexHtml = read(path.join(store, "views", "index.html"));
-assert.ok(indexHtml.includes("What do you need to do?"));
+assert.ok(indexHtml.includes("What should I pick up next?"));
 assert.ok(indexHtml.includes("Pick up where you left off"));
 assert.ok(indexHtml.includes("Needs your attention"));
+assert.ok(indexHtml.includes("Ready to pick up"));
+assert.ok(indexHtml.includes("Waiting"));
+assert.ok(indexHtml.includes("No follow-up yet"));
 assert.ok(indexHtml.includes("Changed in the last 7 days"));
 assert.ok(indexHtml.includes("Projects with open items"));
 assert.ok(indexHtml.includes("At a glance"));
@@ -279,6 +287,14 @@ assert.ok(indexHtml.includes("Copy summary"));
 assert.ok(indexHtml.includes("Print overview"));
 assert.ok(indexHtml.includes("Update project pages"));
 assert.ok(indexHtml.includes('data-action="update"'));
+assert.ok(indexHtml.includes('data-action="topic-snooze"'));
+assert.ok(indexHtml.includes('data-action="topic-done"'));
+assert.ok(indexHtml.includes('data-action="rename"'));
+assert.ok(indexHtml.includes('data-action="pin"') || indexHtml.includes('data-action="unpin"'));
+assert.ok(indexHtml.includes("data-peek="));
+assert.ok(indexHtml.includes("sparkline"));
+assert.ok(indexHtml.includes("project.html?key="));
+assert.ok(indexHtml.includes('class="project-group"'));
 assert.ok(indexHtml.includes("2 days ago"));
 assert.ok(indexHtml.includes("<time datetime="));
 assert.ok(indexHtml.includes("statusFilter"));
@@ -287,19 +303,37 @@ assert.ok(indexHtml.includes('id="tagFilter"'));
 assert.ok(indexHtml.includes("projectFilterChips"));
 assert.ok(indexHtml.includes("welcomePanel"));
 assert.ok(indexHtml.includes("welcomeDismiss"));
+assert.ok(indexHtml.includes("Ctrl/Cmd + K"));
 assert.ok(!indexHtml.includes("Visão do dia"));
 assert.ok(!indexHtml.includes("Precisa da sua atenção"));
 assert.ok(!indexHtml.includes("Copiar briefing"));
-ok("Home shows what to do, readable project names, natural dates, onboarding, summary and update action");
+ok("Home is editorial, supports triage/peek/pin/rename and groups readable project cards");
+
+const projectHtml = read(path.join(store, "views", "project.html"));
+assert.ok(projectHtml.includes("data-project-view="));
+assert.ok(projectHtml.includes("Alpha Project"));
+assert.ok(projectHtml.includes("Open History"));
+assert.ok(projectHtml.includes("Open topics"));
+assert.ok(projectHtml.includes("Recent work"));
+assert.ok(projectHtml.includes("Technical details"));
+assert.ok(projectHtml.includes("projectPicker"));
+assert.ok(projectHtml.includes('data-action="rename"'));
+assert.ok(projectHtml.includes('data-action="pin"') || projectHtml.includes('data-action="unpin"'));
+ok("project.html gives a hub-native English project view for every project");
 
 const timelineHtml = read(path.join(store, "views", "timeline.html"));
 assert.ok(timelineHtml.includes("<svg"));
 assert.ok(timelineHtml.includes("Work by week and project"));
 assert.ok(timelineHtml.includes("tlProject"));
 assert.ok(timelineHtml.includes("tlWeek"));
+assert.ok(timelineHtml.includes("tlKind"));
+assert.ok(timelineHtml.includes("tlStatus"));
 assert.ok(timelineHtml.includes("tlPeriod"));
 assert.ok(timelineHtml.includes("tlQ"));
+assert.ok(timelineHtml.includes("tlHideSubtasks"));
+assert.ok(timelineHtml.includes("tlCompact"));
 assert.ok(timelineHtml.includes("tlChips"));
+assert.ok(timelineHtml.includes('id="timeline-events"'));
 assert.ok(timelineHtml.includes("Fix alpha feature"));
 assert.ok(timelineHtml.includes("Alpha handoff"));
 assert.ok(timelineHtml.includes("Subtask"));
@@ -309,7 +343,7 @@ assert.ok(!timelineHtml.includes("C:\\Users\\Test"), "timeline scrubs local abso
 assert.ok(timelineHtml.includes("…/file.js"));
 assert.ok(!timelineHtml.includes("Atividade semanal por projeto"));
 assert.ok(!timelineHtml.includes("Subagente"));
-ok("History renders weekly chart, plain filters/chips and natural dates");
+ok("History uses compact client rendering with type/status/subtask/month/density controls");
 
 const searchHtml = read(path.join(store, "views", "search.html"));
 assert.ok(searchHtml.includes('id="search-index"'));
@@ -323,9 +357,13 @@ assert.ok(searchHtml.includes('"projectName":"Alpha Project"'));
 assert.ok(!searchHtml.includes('"kind":"Sessão"'));
 assert.ok(searchHtml.includes("searchKind"));
 assert.ok(searchHtml.includes("searchProject"));
+assert.ok(searchHtml.includes("searchOnlyProject"));
 assert.ok(searchHtml.includes("searchChips"));
+assert.ok(searchHtml.includes("recentSearches"));
+assert.ok(searchHtml.includes("data-suggest"));
+assert.ok(searchHtml.includes("<mark>"));
 assert.ok(searchHtml.includes("Try: invoice, login error, phinx"));
-ok("Search embeds the plain-English global index with human filters and chips");
+ok("Search embeds the plain-English index with highlight, keyboard, recent searches and suggestions");
 
 const relationsHtml = read(path.join(store, "views", "relations.html"));
 assert.ok(relationsHtml.includes("How projects are connected"));
@@ -336,10 +374,13 @@ assert.ok(relationsHtml.includes("<svg"));
 assert.ok(relationsHtml.includes("src/shared.js"));
 assert.ok(relationsHtml.includes("Alpha Project"));
 assert.ok(relationsHtml.includes("relProject"));
+assert.ok(relationsHtml.includes("relType"));
 assert.ok(relationsHtml.includes("relQ"));
 assert.ok(relationsHtml.includes("relChips"));
+assert.ok(relationsHtml.includes("data-peek="));
+assert.ok(relationsHtml.includes("mouseenter"));
 assert.ok(!relationsHtml.includes("Mapa de relações entre projetos"));
-ok("Connections explains the map and shared items in plain English");
+ok("Connections is explorable with hover, quick look and type filter");
 
 const decisionsHtml = read(path.join(store, "views", "decisions.html"));
 assert.ok(decisionsHtml.includes("Use Phinx for schema"));
@@ -352,8 +393,9 @@ assert.ok(decisionsHtml.includes("decPeriod"));
 assert.ok(decisionsHtml.includes("decQ"));
 assert.ok(decisionsHtml.includes("decChips"));
 assert.ok(decisionsHtml.includes("Alpha Project"));
+assert.ok(decisionsHtml.includes('data-peek-kind="decision"'));
 assert.ok(decisionsHtml.includes("2 days ago"));
-ok("Decisions lists plain-English decisions with filters and chips");
+ok("Decisions lists plain-English decisions with filters, chips and quick look");
 
 const digestHtml = read(path.join(store, "views", "digest.html"));
 assert.ok(digestHtml.includes("data-period-view="));
@@ -366,8 +408,13 @@ assert.ok(digestHtml.includes("Files revisited"));
 assert.ok(digestHtml.includes("?period="));
 assert.ok(digestHtml.includes("Previous"));
 assert.ok(digestHtml.includes("Next"));
+assert.ok(digestHtml.includes("Copy summary"));
+assert.ok(digestHtml.includes("highlights"));
+assert.ok(digestHtml.includes("mini-bars"));
+assert.ok(digestHtml.includes("Compared with the previous"));
+assert.ok(digestHtml.includes("Show details: completed work"));
 assert.ok(!digestHtml.includes("Patamar por projeto"));
-ok("Period Summary pre-renders week/month periods with plain-English standing and lists");
+ok("Period Summary has highlights, previous-period comparison, mini bars and copy summary");
 
 const claimsHtml = read(path.join(store, "views", "claims.html"));
 assert.ok(claimsHtml.includes("Conflicts to resolve"));
@@ -389,22 +436,28 @@ assert.ok(healthHtml.includes("A few things need attention") || healthHtml.inclu
 assert.ok(healthHtml.includes("Project pages have not been generated yet."));
 assert.ok(healthHtml.includes("Show technical details"));
 assert.ok(healthHtml.includes('data-action="update"'));
+assert.ok(healthHtml.includes("Update this project"));
+assert.ok(healthHtml.includes("Needs a page update"));
 assert.ok(healthHtml.includes("Backup copies"));
 assert.ok(healthHtml.includes("healthStatus"));
 assert.ok(healthHtml.includes("healthChips"));
 assert.ok(!healthHtml.includes("views ausentes"));
-ok("Health shows a friendly summary, issues and collapsible technical details");
+ok("Health groups issues, supports per-project update and collapsible technical details");
 
 const archiveHtml = read(path.join(store, "views", "archive.html"));
 assert.ok(archiveHtml.includes("How archiving works"));
 assert.ok(archiveHtml.includes("Note ages"));
 assert.ok(archiveHtml.includes("data-action=\"archive\""));
 assert.ok(archiveHtml.includes("data-action=\"reactivate\""));
+assert.ok(archiveHtml.includes("data-name="));
+assert.ok(archiveHtml.includes("archive-table"));
+assert.ok(archiveHtml.includes('data-label="Project"'));
 assert.ok(archiveHtml.includes("Alpha Project"));
 assert.ok(archiveHtml.includes("Gamma"));
 assert.ok(archiveHtml.includes("archiveChips"));
+assert.ok(!archiveHtml.includes("Copy command"));
 assert.ok(!archiveHtml.includes("Política de retenção"));
-ok("Archive shows plain-English retention info and real action buttons");
+ok("Archive shows plain-English retention info, mobile cards and Undo-ready actions");
 
 const helpHtml = read(path.join(store, "views", "help.html"));
 assert.ok(helpHtml.includes("How to use this hub"));
@@ -416,7 +469,9 @@ assert.ok(helpHtml.includes("Is anything sent to the internet?"));
 assert.ok(helpHtml.includes("Everything stays on this computer. Nothing is uploaded."));
 assert.ok(helpHtml.includes("displayNames"));
 assert.ok(helpHtml.includes("node hub.mjs serve"));
-ok("Help page has guide, glossary, FAQ and privacy in plain English");
+assert.ok(helpHtml.includes("Ctrl/Cmd + K"));
+assert.ok(helpHtml.includes("Quick Look"));
+ok("Help page has guide, glossary, FAQ, shortcuts and privacy in plain English");
 
 // --- Incremental build ---
 const indexFile = path.join(store, "views", "index.html");
@@ -453,12 +508,12 @@ ok("--force rescans every store and re-renders");
 // --- Status ---
 const status = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
 assert.equal(status.ok, true);
-assert.equal(status.pages.length, 10);
+assert.equal(status.pages.length, 11);
 assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "1.2.0");
+assert.equal(status.hubVersion, "1.3.0");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -544,8 +599,10 @@ ok("archive rejects unknown project keys");
     output: viewsDir,
     actions: {
       status: () => statusHub({ store, now: NOW }),
-      update: () => updateHub({ store, output: viewsDir, now: NOW }),
+      update: (payload) => updateHub({ store, output: viewsDir, now: NOW, onlyKey: payload && payload.key ? payload.key : "" }),
       archive: ({ key, archived: flag }) => archiveProject({ store, output: viewsDir, key, archived: flag, now: NOW }),
+      topic: ({ gid, action }) => setTopicState({ store, output: viewsDir, gid, action, now: NOW }),
+      project: ({ key, displayName, pinned }) => setProjectSettings({ store, output: viewsDir, key, displayName, pinned, now: NOW }),
     },
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -555,13 +612,13 @@ ok("archive rejects unknown project keys");
     const homeRes = await fetch(`${baseUrl}/views/index.html`);
     assert.equal(homeRes.status, 200);
     const homeBody = await homeRes.text();
-    assert.ok(homeBody.includes("What do you need to do?"));
+    assert.ok(homeBody.includes("What should I pick up next?"));
     assert.equal((await fetch(`${baseUrl}/views/help.html`)).status, 200);
     const statusRes = await fetch(`${baseUrl}/api/status`);
     assert.equal(statusRes.status, 200);
     const statusBody = await statusRes.json();
     assert.equal(statusBody.command, "status");
-    assert.equal(statusBody.pages.length, 10);
+    assert.equal(statusBody.pages.length, 11);
     const archiveRes = await fetch(`${baseUrl}/api/archive`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -585,6 +642,48 @@ ok("archive rejects unknown project keys");
     });
     assert.equal(updateRes.status, 200);
     assert.equal((await updateRes.json()).ok, true);
+    const testGid = ledger.threads[0].gid;
+    const topicRes = await fetch(`${baseUrl}/api/topic`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gid: testGid, action: "snooze" }),
+    });
+    assert.equal(topicRes.status, 200);
+    assert.ok(JSON.parse(read(path.join(store, "hub-config.json"))).topicStates[testGid].snoozedUntil > 0);
+    let afterTopic = JSON.parse(read(path.join(store, "global-ledger.json")));
+    assert.ok(!afterTopic.attention.some((t) => t.gid === testGid));
+    assert.ok(afterTopic.handledTopics.some((t) => t.gid === testGid));
+    const restoreTopic = await fetch(`${baseUrl}/api/topic`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gid: testGid, action: "restore" }),
+    });
+    assert.equal(restoreTopic.status, 200);
+    afterTopic = JSON.parse(read(path.join(store, "global-ledger.json")));
+    assert.ok(!afterTopic.handledTopics.some((t) => t.gid === testGid));
+    const projectRes = await fetch(`${baseUrl}/api/project`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key, displayName: "Alpha Renamed", pinned: true }),
+    });
+    assert.equal(projectRes.status, 200);
+    const cfgAfterProject = JSON.parse(read(path.join(store, "hub-config.json")));
+    assert.equal(cfgAfterProject.displayNames[fx.alpha.key], "Alpha Renamed");
+    assert.ok(cfgAfterProject.pinned.includes(fx.alpha.key));
+    assert.ok(read(path.join(store, "views", "index.html")).includes("Alpha Renamed"));
+    const restoreProject = await fetch(`${baseUrl}/api/project`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key, displayName: "Alpha Project", pinned: false }),
+    });
+    assert.equal(restoreProject.status, 200);
+    const updateOne = await fetch(`${baseUrl}/api/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key }),
+    });
+    assert.equal(updateOne.status, 200);
+    assert.equal((await updateOne.json()).ok, true);
     const forbidden = await fetch(`${baseUrl}/api/status`, { headers: { Origin: "https://example.com" } });
     assert.equal(forbidden.status, 403);
     const missing = await fetch(`${baseUrl}/views/nope.html`);
@@ -595,7 +694,7 @@ ok("archive rejects unknown project keys");
     await new Promise((resolve) => server.close(resolve));
   }
 }
-ok("local hub server serves pages and exposes update/archive/status APIs safely");
+ok("local hub server serves pages and exposes update/archive/topic/project/status APIs safely");
 
 // --- Unavailable roots + custom output ---
 const ghostStore = path.join(fx.base, "ghost-store");
@@ -621,7 +720,7 @@ assert.ok(!fs.existsSync(path.join(ghostStore, "ghost-1234", "views", "index.htm
 const storeDirs = fs.readdirSync(ghostStore).filter((n) => n !== "views" && n !== "global-ledger.json" && n !== "hub-config.json");
 assert.deepEqual(storeDirs, ["ghost-1234"]);
 const ghostConfig = JSON.parse(read(path.join(ghostStore, "hub-config.json")));
-assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {} });
+assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {}, pinned: [], topicStates: {} });
 ok("update skips unavailable project roots gracefully and honors --output");
 
 fs.rmSync(fx.base, { recursive: true, force: true });

@@ -1,5 +1,6 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:44 | Tipo: criacao | Motivo: Ajuda embutida e glossario para leigos (v1.2.0) | Antes: sem pagina de ajuda ou explicacao dos termos | Depois: help.html com guia em 5 passos, glossario, perguntas frequentes e privacidade em ingles simples
+// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Ajuda dos novos atalhos e recursos interativos (v1.3.0) | Antes: ajuda sem atalhos/Quick Peek/triagem | Depois: secao de atalhos, Quick Look, pin/rename e triagem explicados
 
 // Plain-English help page for the global handoff hub.
 
@@ -50,6 +51,13 @@ export function renderHelpPage(gl, { now = gl.now || Date.now() } = {}) {
       <p><strong>Simple view</strong> is the default. It keeps only the main pages in the menu: Home, Projects, History, Search, and Help.</p>
       <p><strong>Advanced view</strong> adds extra tools for power users: Connections, Decisions, Period Summary, Active Edits, Health, and Archive. Use the <span class="mono">Advanced view</span> button in the top-right corner to switch. Your choice is remembered on this computer.</p>
       <p class="small muted">You can also open a mode directly from the address, for example <span class="mono">?mode=advanced</span>.</p>
+      <h4 style="margin-top:14px">Keyboard & quick actions</h4>
+      <ul class="plain-list">
+        <li><span class="mono">Ctrl/Cmd + K</span> or <span class="mono">/</span> — quick jump to a project, page, or action.</li>
+        <li><span class="mono">?</span> — show a short reminder of shortcuts; <span class="mono">Esc</span> closes panels.</li>
+        <li>Click any project card or open topic for a <strong>Quick Look</strong> without leaving the page.</li>
+        <li>Use the ★ button to pin a project, the pencil to rename it, and Snooze/Done to triage open topics.</li>
+      </ul>
     </div>
 
     <h2>What do the words mean? ${helpTip("Plain-English glossary for every label used in this hub.")}</h2>
@@ -90,5 +98,6 @@ node hub.mjs unarchive &lt;project-key&gt;</pre>
     body,
     script: "",
     now,
+    gl,
   });
 }

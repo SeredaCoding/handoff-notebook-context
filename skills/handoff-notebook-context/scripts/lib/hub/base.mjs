@@ -1,6 +1,8 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos e status tecnicos em portugues | Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade
+// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: CSS/JS basico sem paleta, Quick Peek e triagem | Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename
+// @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Quick Peek sem duplicar JSON em decisoes | Antes: data-peek repetia o texto de cada decisao | Depois: data-peek-kind le o proprio cartao no cliente
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -151,8 +153,120 @@ details.tech-details > div { margin-top: 8px; }
   .hero-summary .resume .r-text { font-size: 16px; }
   .toolbar .field { min-width: 140px; flex: 1 1 140px; }
 }
+/* Artisanal editorial layer: serif headings, quiet seals, tactile controls */
+:root { --hub-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+header.top h1, h2, h3 { font-family: var(--hub-display); letter-spacing: -0.015em; }
+header.top h1 { font-size: 28px; }
+h2 { font-size: 21px; }
+h3 { font-size: 16.5px; }
+.badge.status-active, .badge.status-paused, .badge.status-archived {
+  border-radius: 5px; text-transform: uppercase; letter-spacing: .045em; font-size: 10.5px; padding: 2px 7px;
+}
+.card, .section-card, .event-card, .result-item, .claim-card, .health-store, .project-card {
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.project-card { cursor: pointer; }
+.project-card:hover { border-color: var(--line-strong); box-shadow: 0 2px 4px rgba(16,24,40,.05), 0 12px 26px -20px rgba(16,24,40,.32); }
+.attention-item { transition: background .14s ease; border-radius: 8px; padding-left: 4px; padding-right: 4px; }
+.attention-item:hover { background: var(--panel-2); }
+.btn { transition: border-color .14s ease, background .14s ease, color .14s ease, transform .08s ease; }
+.btn:active { transform: translateY(1px); }
+a.badge { transition: border-color .14s ease, color .14s ease, background .14s ease; }
+.hero-question { font-family: var(--hub-display); font-size: 30px; line-height: 1.12; margin: 0 0 4px; letter-spacing: -0.02em; }
+.hero-lead-card { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; margin-bottom: 16px; }
+.hero-lead-card .lead-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.hero-lead-card .lead-title { font-family: var(--hub-display); font-size: 26px; line-height: 1.15; margin: 6px 0; }
+.hero-lead-card .lead-title a { color: var(--ink); }
+.hero-lead-card .lead-meta { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; padding: 8px 0; border-bottom: 1px dashed var(--line-strong); margin-top: 18px; }
+.group-head::-webkit-details-marker { display: none; }
+.group-head h3 { margin: 0; font-size: 19px; }
+.group-head .count { color: var(--muted); font-size: 12px; }
+.project-group[open] .group-head { border-bottom-style: solid; }
+.project-group .hub-grid { margin-top: 12px; }
+.card-head .spacer { flex: 1; }
+.icon-btn { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; cursor: pointer; padding: 3px 7px; font-size: 13px; color: var(--muted); line-height: 1.2; }
+.icon-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+.icon-btn.pinned { color: var(--amber); border-color: #efd4ac; background: var(--amber-soft); }
+.card-menu { position: relative; }
+.card-menu > summary { list-style: none; cursor: pointer; }
+.card-menu > summary::-webkit-details-marker { display: none; }
+.card-menu .menu-list { position: absolute; right: 0; top: 32px; z-index: 15; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; min-width: 190px; display: flex; flex-direction: column; gap: 2px; }
+.card-menu .menu-list a, .card-menu .menu-list button { text-align: left; padding: 7px 9px; border-radius: 6px; border: 0; background: transparent; cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+.card-menu .menu-list a:hover, .card-menu .menu-list button:hover { background: var(--panel-2); color: var(--accent-strong); text-decoration: none; }
+.sparkline { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; vertical-align: middle; }
+.sparkline span { width: 4px; background: var(--accent); opacity: .55; border-radius: 1px; display: block; }
+.peek-backdrop, .palette-backdrop { position: fixed; inset: 0; background: rgba(20,28,33,.35); z-index: 55; }
+.peek-panel { position: fixed; top: 0; right: 0; width: min(480px, 94vw); height: 100%; overflow: auto; background: var(--panel); border-left: 1px solid var(--line-strong); box-shadow: -12px 0 40px rgba(16,24,40,.18); z-index: 56; padding: 20px 22px 40px; }
+.peek-panel h2 { margin: 0 0 4px; font-size: 24px; }
+.peek-panel .peek-close { position: sticky; top: 0; float: right; z-index: 2; }
+.peek-panel .peek-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.peek-panel .peek-section { margin-top: 14px; }
+.peek-panel .peek-section h4 { margin: 0 0 5px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.palette-backdrop { z-index: 65; background: rgba(20,28,33,.28); padding: 10vh 16px 0; }
+.palette-box { width: min(640px, 100%); margin: 0 auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 24px 60px rgba(16,24,40,.25); overflow: hidden; }
+.palette-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.palette-head input { border: 0; min-height: 40px; font-size: 16px; padding: 4px 2px; outline: none; box-shadow: none; }
+.palette-head input:focus { border: 0; outline: none; }
+.palette-head kbd, .palette-foot kbd { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; color: var(--muted); background: var(--panel-2); }
+.palette-results { max-height: 52vh; overflow: auto; padding: 6px; }
+.palette-item { display: flex; align-items: baseline; gap: 9px; width: 100%; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 9px 10px; cursor: pointer; color: var(--ink); }
+.palette-item:hover, .palette-item.active { background: var(--accent-soft); }
+.palette-item .palette-type { flex: 0 0 92px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.palette-item .palette-title { font-weight: 600; }
+.palette-item .palette-sub { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+.palette-recent { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 0; }
+.palette-recent button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 3px 9px; cursor: pointer; font-size: 12px; color: var(--ink-soft); }
+.palette-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+.hub-toast { display: flex; align-items: center; gap: 12px; }
+.hub-toast .toast-btn { border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; border-radius: 6px; padding: 3px 9px; cursor: pointer; font: inherit; font-weight: 600; }
+.hub-toast .toast-btn:hover { background: rgba(255,255,255,.14); }
+.month-head { margin: 22px 0 4px; padding-bottom: 4px; border-bottom: 1px dashed var(--line-strong); font-family: var(--hub-display); font-size: 18px; color: var(--ink-soft); }
+.event-list.compact .event-card { padding: 8px 11px; margin: 6px 0; }
+.event-list.compact .event-card .excerpt { display: none; }
+.event-list.compact .event-card .meta h3 { font-size: 13.5px; }
+.density-toggle { display: inline-flex; gap: 4px; }
+.timeline-controls .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.timeline-controls .check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1px; }
+.recent-searches { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: -6px 0 12px; }
+.recent-searches button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 3px 9px; cursor: pointer; font-size: 12px; color: var(--ink-soft); }
+.search-hint { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.result-item.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
+.suggestion-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.suggestion-chips button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 3px 9px; cursor: pointer; font-size: 12px; color: var(--ink-soft); }
+.issue-groups { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+.issue-group { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: var(--panel-2); font-size: 12.5px; }
+.highlights { margin: 8px 0 12px; }
+.highlights li { margin: 4px 0; }
+.mini-bars { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.mini-bar-row { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 28px; gap: 8px; align-items: center; font-size: 12.5px; }
+.mini-bar-row .track { height: 9px; background: var(--bg-soft); border-radius: 99px; overflow: hidden; }
+.mini-bar-row .fill { height: 100%; background: var(--accent); border-radius: 99px; opacity: .85; }
+.mini-bar-row .num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.archive-table td[data-label]::before { display: none; }
+.triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.triage-col { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+.triage-col h3 { margin: 0 0 4px; font-size: 17px; }
+.triage-col .triage-count { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.triage-col .attention-item { border-bottom: 1px solid var(--line); }
+.triage-col .attention-item:last-child { border-bottom: 0; }
+.hero-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hero-row .spacer { flex: 1; }
+.peek-trigger { cursor: pointer; }
+.peek-trigger:hover { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 900px) { .triage-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .archive-table thead { display: none; }
+  .archive-table, .archive-table tbody, .archive-table tr, .archive-table td { display: block; width: 100%; }
+  .archive-table tr { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; padding: 10px 12px; background: var(--panel); box-shadow: var(--shadow); }
+  .archive-table td { border: 0; padding: 4px 0; }
+  .archive-table td[data-label]::before { content: attr(data-label) ": "; display: inline; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  .palette-box { margin-top: 0; }
+  .peek-panel { width: 100vw; }
+}
 @media print {
-  header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions { display: none !important; }
+  header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions, .peek-panel, .peek-backdrop, .palette-backdrop { display: none !important; }
   body { font-size: 11pt; }
   .hub-grid { display: block; }
   .project-card, .card, .event-card, .thread-card, .result-item { box-shadow: none; break-inside: avoid; margin-bottom: 10px; }
@@ -206,9 +320,24 @@ function getToast() {
   if (!el) { el = document.createElement("div"); el.id = "hubToast"; el.className = "hub-toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); el.hidden = true; document.body.appendChild(el); }
   return el;
 }
-function showToast(message, kind, ms) {
+function showToast(message, kind, ms, action) {
   const el = getToast();
-  el.textContent = message;
+  el.innerHTML = "";
+  const span = document.createElement("span");
+  span.textContent = message;
+  el.appendChild(span);
+  if (action && action.label) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-btn";
+    btn.textContent = action.label;
+    btn.addEventListener("click", () => {
+      clearTimeout(showToast._t);
+      el.hidden = true;
+      action.onClick();
+    });
+    el.appendChild(btn);
+  }
   el.className = "hub-toast" + (kind ? " " + kind : "");
   el.hidden = false;
   clearTimeout(showToast._t);
@@ -251,25 +380,74 @@ function renderFilterChips(container, entries) {
   }
 }
 function canUseServerActions() { return location.protocol === "http:" || location.protocol === "https:"; }
+function hubPost(endpoint, body) {
+  return fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+    .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+    .then(({ ok, data }) => { if (!ok) throw new Error((data && data.error) || "Action failed"); return data; });
+}
+function toggleHubMode() {
+  const next = document.documentElement.dataset.hubMode === "advanced" ? "simple" : "advanced";
+  document.documentElement.dataset.hubMode = next;
+  try { localStorage.setItem("hubMode", next); } catch (e) {}
+  setParam("mode", next === "advanced" ? "advanced" : "");
+  syncModeButton();
+}
+function syncModeButton() {
+  const modeBtn = document.getElementById("hubModeToggle");
+  if (!modeBtn) return;
+  const advanced = document.documentElement.dataset.hubMode === "advanced";
+  modeBtn.textContent = advanced ? "Simple view" : "Advanced view";
+  modeBtn.setAttribute("aria-pressed", advanced ? "true" : "false");
+  modeBtn.title = advanced ? "Switch to the simpler view" : "Show more tools and details";
+}
 function runHubAction(action, payload, button) {
   if (!canUseServerActions()) {
     showToast("One-click actions need the local hub. Start it with: node hub.mjs serve", "", 5200);
     return Promise.resolve(false);
   }
+  const data = payload || {};
   if (action === "archive" || action === "reactivate") {
-    const q = action === "archive" ? "Archive this project? This only hides it from the main list. No files will be deleted." : "Reactivate this project and show it as active again?";
+    const who = data.name ? '"' + data.name + '"' : "this project";
+    const q = action === "archive"
+      ? "Archive " + who + "? This only hides it from the main list. No files will be deleted."
+      : "Reactivate " + who + " and show it as active again?";
     if (!confirm(q)) return Promise.resolve(false);
   }
   const oldText = button ? button.textContent : "";
   if (button) { button.disabled = true; button.textContent = action === "update" ? "Updating..." : "Working..."; }
-  const endpoint = action === "update" ? "/api/update" : "/api/archive";
-  const body = action === "update" ? (payload || {}) : { key: payload.key, archived: action === "archive" };
-  return fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-    .then(({ ok, data }) => {
-      if (!ok) throw new Error((data && data.error) || "Action failed");
-      showToast(action === "update" ? "Everything is up to date." : action === "archive" ? "Project archived." : "Project reactivated.", "success", 2600);
-      setTimeout(() => location.reload(), 700);
+  let endpoint = "/api/archive";
+  let body = { key: data.key, archived: action === "archive" };
+  if (action === "update") { endpoint = "/api/update"; body = data.key ? { key: data.key } : {}; }
+  else if (action === "topic-done" || action === "topic-snooze" || action === "topic-restore") {
+    endpoint = "/api/topic";
+    body = { gid: data.gid, action: action === "topic-done" ? "done" : action === "topic-snooze" ? "snooze" : "restore" };
+  } else if (action === "pin" || action === "unpin") {
+    endpoint = "/api/project";
+    body = { key: data.key, pinned: action === "pin" };
+  }
+  return hubPost(endpoint, body)
+    .then(() => {
+      if (action === "archive" || action === "reactivate") {
+        const who = data.name ? '"' + data.name + '"' : "Project";
+        const archiveUndo = () => hubPost("/api/archive", { key: data.key, archived: action !== "archive" }).then(() => location.reload()).catch(() => location.reload());
+        showToast(action === "archive" ? "Archived " + who + "." : "Reactivated " + who + ".", "success", 6000, { label: "Undo", onClick: archiveUndo });
+        setTimeout(() => location.reload(), 6200);
+        return true;
+      }
+      if (action === "topic-done" || action === "topic-snooze") {
+        const label = action === "topic-done" ? "Topic marked done." : "Topic snoozed for 7 days.";
+        const undo = () => hubPost("/api/topic", { gid: data.gid, action: "restore" }).then(() => location.reload()).catch(() => location.reload());
+        showToast(label, "success", 5500, { label: "Undo", onClick: undo });
+        setTimeout(() => location.reload(), 5700);
+        return true;
+      }
+      if (action === "topic-restore") {
+        showToast("Topic restored.", "success", 1200);
+        setTimeout(() => location.reload(), 500);
+        return true;
+      }
+      showToast(action === "update" ? (data.key ? "Project pages updated." : "Everything is up to date.") : action === "pin" ? "Project pinned." : "Project unpinned.", "success", 1600);
+      setTimeout(() => location.reload(), 500);
       return true;
     })
     .catch((error) => {
@@ -277,6 +455,57 @@ function runHubAction(action, payload, button) {
       showToast("Could not complete the action: " + (error && error.message ? error.message : error), "error", 5200);
       return false;
     });
+}
+function renameProject(button, key, currentName) {
+  if (!canUseServerActions()) {
+    showToast("Renaming needs the local hub. Start it with: node hub.mjs serve", "", 5200);
+    return;
+  }
+  const name = prompt("Project name", currentName || "");
+  if (name === null) return;
+  if (button) button.disabled = true;
+  hubPost("/api/project", { key: key, displayName: name })
+    .then(() => { showToast("Project renamed.", "success", 900); setTimeout(() => location.reload(), 500); })
+    .catch((error) => {
+      if (button) button.disabled = false;
+      showToast("Could not rename: " + (error && error.message ? error.message : error), "error", 5200);
+    });
+}
+function openPeek(data) {
+  const backdrop = document.getElementById("peekBackdrop");
+  const panel = document.getElementById("peekPanel");
+  const body = document.getElementById("peekBody");
+  if (!backdrop || !panel || !body || !data) return;
+  const title = escHtml(data.title || "");
+  const subtitle = escHtml(data.subtitle || "");
+  const meta = escHtml(data.meta || "");
+  body.innerHTML = '<h2>' + title + '</h2>' + (subtitle ? '<div class="peek-meta">' + subtitle + (meta ? " · " + meta : "") + '</div>' : meta ? '<div class="peek-meta">' + meta + '</div>' : "") + (data.bodyHtml || "");
+  backdrop.hidden = false;
+  panel.hidden = false;
+  document.body.style.overflow = "hidden";
+  const closeBtn = document.getElementById("peekClose");
+  if (closeBtn) closeBtn.focus();
+}
+function closePeek() {
+  const backdrop = document.getElementById("peekBackdrop");
+  const panel = document.getElementById("peekPanel");
+  if (backdrop) backdrop.hidden = true;
+  if (panel) panel.hidden = true;
+  document.body.style.overflow = "";
+}
+function openPalette() {
+  const el = document.getElementById("hubPalette");
+  if (!el) return;
+  el.hidden = false;
+  const input = document.getElementById("hubPaletteInput");
+  if (input) { input.value = ""; input.focus(); }
+  window.__hubPaletteRender("");
+  document.body.style.overflow = "hidden";
+}
+function closePalette() {
+  const el = document.getElementById("hubPalette");
+  if (el) el.hidden = true;
+  document.body.style.overflow = "";
 }
 document.addEventListener("click", (ev) => {
   const copyBtn = ev.target.closest ? ev.target.closest("[data-copy]") : null;
@@ -287,29 +516,51 @@ document.addEventListener("click", (ev) => {
   if (actionBtn) {
     ev.preventDefault();
     const action = actionBtn.dataset.action;
-    const payload = action === "update" ? {} : { key: actionBtn.dataset.key || "" };
+    let payload = { key: actionBtn.dataset.key || "" };
+    if (action === "update") payload = actionBtn.dataset.key ? { key: actionBtn.dataset.key } : {};
+    else if (action.startsWith("topic-")) payload = { gid: actionBtn.dataset.gid || "" };
+    else if (action === "archive" || action === "reactivate") payload = { key: actionBtn.dataset.key || "", name: actionBtn.dataset.name || "" };
+    else if (action === "rename") { renameProject(actionBtn, actionBtn.dataset.key || "", actionBtn.dataset.name || ""); return; }
+    else if (action === "toggle-mode") { toggleHubMode(); return; }
     runHubAction(action, payload, actionBtn);
+    return;
   }
+  const peekEl = ev.target.closest ? ev.target.closest("[data-peek],[data-peek-kind]") : null;
+  if (peekEl && !ev.target.closest("a,button,summary,input,select,textarea,label")) {
+    if (peekEl.dataset.peekKind === "decision") {
+      const textEl = peekEl.querySelector(".thread-text");
+      const metaEl = peekEl.querySelector(".meta-row");
+      const linkEl = peekEl.querySelector("a.small");
+      const text = textEl ? textEl.textContent.trim() : "";
+      const meta = metaEl ? metaEl.textContent.replace(/\\s+/g, " ").trim() : "";
+      const href = linkEl ? linkEl.getAttribute("href") : "";
+      openPeek({
+        title: text,
+        subtitle: meta,
+        bodyHtml: '<div class="peek-section"><h4>Decision</h4><p>' + escHtml(text) + '</p></div><div class="peek-section"><h4>Source</h4><p class="small">' + escHtml(meta) + '</p></div><div class="action-row" style="margin-top:12px">' + (href ? '<a class="btn primary" href="' + escHtml(href) + '">Open original note</a>' : "") + '</div>',
+      });
+    } else {
+      try { openPeek(JSON.parse(peekEl.dataset.peek)); } catch (e) {}
+    }
+    return;
+  }
+});
+document.addEventListener("keydown", (ev) => {
+  const palette = document.getElementById("hubPalette");
+  if (palette && !palette.hidden) return;
+  const target = ev.target;
+  const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+  if (typing) return;
+  if ((ev.key === "k" || ev.key === "K") && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); openPalette(); return; }
+  if (ev.key === "/") { ev.preventDefault(); openPalette(); return; }
+  if (ev.key === "?" ) { ev.preventDefault(); showToast("Shortcuts: Ctrl/Cmd + K or / quick jump · ? this help · Esc close panels", "", 5200); return; }
+  if (ev.key === "Escape") { closePeek(); }
 });
 (function initHubCommon() {
   const modeBtn = document.getElementById("hubModeToggle");
-  function currentMode() { return document.documentElement.dataset.hubMode === "advanced" ? "advanced" : "simple"; }
-  function syncModeButton() {
-    if (!modeBtn) return;
-    const advanced = currentMode() === "advanced";
-    modeBtn.textContent = advanced ? "Simple view" : "Advanced view";
-    modeBtn.setAttribute("aria-pressed", advanced ? "true" : "false");
-    modeBtn.title = advanced ? "Switch to the simpler view" : "Show more tools and details";
-  }
   if (modeBtn) {
     syncModeButton();
-    modeBtn.addEventListener("click", () => {
-      const next = currentMode() === "advanced" ? "simple" : "advanced";
-      document.documentElement.dataset.hubMode = next;
-      try { localStorage.setItem("hubMode", next); } catch (e) {}
-      setParam("mode", next === "advanced" ? "advanced" : "");
-      syncModeButton();
-    });
+    modeBtn.addEventListener("click", toggleHubMode);
   }
   for (const el of document.querySelectorAll(".updated-at[data-ts]")) {
     const ts = Number(el.dataset.ts);
@@ -328,6 +579,91 @@ document.addEventListener("click", (ev) => {
   }
   const serverNotes = document.querySelectorAll(".server-note");
   if (canUseServerActions()) serverNotes.forEach((n) => { n.hidden = true; });
+  const peekClose = document.getElementById("peekClose");
+  if (peekClose) peekClose.addEventListener("click", closePeek);
+  const peekBackdrop = document.getElementById("peekBackdrop");
+  if (peekBackdrop) peekBackdrop.addEventListener("click", closePeek);
+  const palette = document.getElementById("hubPalette");
+  if (palette) {
+    const input = document.getElementById("hubPaletteInput");
+    const results = document.getElementById("hubPaletteResults");
+    const recentEl = document.getElementById("hubPaletteRecent");
+    let items = [];
+    try { items = JSON.parse(document.getElementById("hub-palette-data").textContent || "[]"); } catch (e) { items = []; }
+    let filtered = [];
+    let active = 0;
+    function recentQueries() { try { return JSON.parse(localStorage.getItem("hubRecentQueries") || "[]"); } catch (e) { return []; } }
+    function rememberQuery(q) {
+      if (!q) return;
+      const list = [q].concat(recentQueries().filter((x) => x !== q)).slice(0, 5);
+      try { localStorage.setItem("hubRecentQueries", JSON.stringify(list)); } catch (e) {}
+    }
+    function select(item) {
+      if (!item) return;
+      const q = input.value.trim();
+      rememberQuery(q);
+      closePalette();
+      if (item.action === "update") { runHubAction("update", {}, null); return; }
+      if (item.action === "toggle-mode") { toggleHubMode(); return; }
+      if (item.action === "print") { window.print(); return; }
+      if (item.href) location.href = item.href;
+    }
+    function render(q) {
+      const terms = norm(q).split(/\\s+/).filter(Boolean);
+      filtered = items.filter((it) => {
+        if (!terms.length) return true;
+        const hay = norm((it.title || "") + " " + (it.sub || "") + " " + (it.type || ""));
+        return terms.every((t) => hay.includes(t));
+      }).slice(0, 40);
+      active = 0;
+      results.innerHTML = "";
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "Nothing matched. Try a project name or a short action word.";
+        results.appendChild(empty);
+      }
+      filtered.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "palette-item" + (idx === active ? " active" : "");
+        btn.dataset.index = String(idx);
+        btn.innerHTML = '<span class="palette-type">' + escHtml(item.type || "") + '</span><span class="palette-title">' + escHtml(item.title || "") + '</span><span class="palette-sub">' + escHtml(item.sub || "") + '</span>';
+        btn.addEventListener("click", () => select(item));
+        results.appendChild(btn);
+      });
+      if (recentEl) {
+        recentEl.innerHTML = "";
+        if (!q) {
+          for (const r of recentQueries()) {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = r;
+            b.addEventListener("click", () => { input.value = r; render(r); input.focus(); });
+            recentEl.appendChild(b);
+          }
+        }
+      }
+    }
+    window.__hubPaletteRender = render;
+    window.__hubPaletteSelect = select;
+    input.addEventListener("input", () => render(input.value));
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { closePalette(); return; }
+      if (ev.key === "ArrowDown") { ev.preventDefault(); active = Math.min(filtered.length - 1, active + 1); renderKeep(input.value); return; }
+      if (ev.key === "ArrowUp") { ev.preventDefault(); active = Math.max(0, active - 1); renderKeep(input.value); return; }
+      if (ev.key === "Enter") { ev.preventDefault(); select(filtered[active]); return; }
+    });
+    function renderKeep(q) {
+      const saved = active;
+      render(q);
+      active = Math.min(saved, Math.max(0, filtered.length - 1));
+      const nodes = results.querySelectorAll(".palette-item");
+      nodes.forEach((n, i) => n.classList.toggle("active", i === active));
+      const activeNode = nodes[active];
+      if (activeNode && activeNode.scrollIntoView) activeNode.scrollIntoView({ block: "nearest" });
+    }
+    palette.addEventListener("click", (ev) => { if (ev.target === palette) closePalette(); });
+  }
 })();
 `;
 
@@ -461,11 +797,80 @@ export function levelBadge(level) {
   return badge(label, `level-${level}`);
 }
 
+export function projectPageHref(key, anchor = "") {
+  return `project.html?key=${encodeURIComponent(key)}${anchor ? `#${anchor}` : ""}`;
+}
+
 export function projectLink(glOrKey, keyOrExtra = "", extra = "") {
   // Backwards compatible with projectLink(key, extra) and new projectLink(gl, key, extra)
   let gl = null, key = glOrKey, suffix = keyOrExtra;
   if (glOrKey && typeof glOrKey === "object") { gl = glOrKey; key = keyOrExtra; suffix = extra || ""; }
-  return `<a class="badge" href="../${encodeURIComponent(key)}/views/index.html" title="Open project notebook">${esc(gl ? nameFor(gl, key) : humanizeKey(key))}</a>${suffix}`;
+  return `<a class="badge" href="${projectPageHref(key)}" title="Open project page">${esc(gl ? nameFor(gl, key) : humanizeKey(key))}</a>${suffix}`;
+}
+
+export function peekData(value) {
+  return esc(JSON.stringify(value));
+}
+
+export function buildPalette(gl, now = Date.now()) {
+  const items = [];
+  const pages = [
+    ["Home", "index.html", "Go to Home"],
+    ["Projects", "index.html#projects", "Jump to project cards"],
+    ["History", "timeline.html", "All work sessions and handoff notes"],
+    ["Search", "search.html", "Search everything"],
+    ["Connections", "relations.html", "How projects are linked"],
+    ["Decisions", "decisions.html", "Decisions from earlier work"],
+    ["Period Summary", "digest.html", "Week or month summary"],
+    ["Active Edits", "claims.html", "Current folder or branch edits"],
+    ["Health", "health.html", "Check project notebooks"],
+    ["Archive", "archive.html", "Archive and reactivate projects"],
+    ["Help", "help.html", "Guide, glossary, and FAQ"],
+  ];
+  for (const [title, href, sub] of pages) items.push({ type: "Page", title, sub, href });
+  items.push({ type: "Action", title: "Update project pages", sub: "Refresh changed pages", action: "update" });
+  items.push({ type: "Action", title: "Toggle Simple / Advanced view", sub: "Switch menu density", action: "toggle-mode" });
+  items.push({ type: "Action", title: "Print current page", sub: "Open print dialog", action: "print" });
+  if (gl) {
+    for (const p of gl.projects || []) {
+      items.push({
+        type: "Project",
+        title: p.name || nameFor(gl, p.key),
+        sub: `${humanStatus(p, now)} · ${p.counts.pending} open item${p.counts.pending === 1 ? "" : "s"}`,
+        href: projectPageHref(p.key),
+      });
+    }
+    for (const t of (gl.attention || []).slice(0, 20)) {
+      items.push({
+        type: "Open topic",
+        title: oneLine(t.text, 90),
+        sub: nameFor(gl, t.project),
+        href: projectPageHref(t.project, "topics"),
+      });
+    }
+  }
+  return items;
+}
+
+function oneLine(text, max = 100) {
+  const s = String(text || "").replace(/\s+/g, " ").trim();
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+export function sparkline(dates, now = Date.now(), days = 21) {
+  const buckets = new Array(days).fill(0);
+  const start = now - days * DAY_MS;
+  for (const ms of dates || []) {
+    if (ms >= start && ms <= now) {
+      const idx = Math.min(days - 1, Math.floor((ms - start) / DAY_MS));
+      buckets[idx]++;
+    }
+  }
+  const max = Math.max(1, ...buckets);
+  if (!buckets.some((n) => n > 0)) return "";
+  return `<span class="sparkline" aria-label="Activity in the last ${days} days" title="Activity in the last ${days} days">${buckets
+    .map((n) => `<span style="height:${Math.max(2, Math.round((n / max) * 18))}px"></span>`)
+    .join("")}</span>`;
 }
 
 export function projectFilterLink(gl, key) {
@@ -480,15 +885,33 @@ export function themeChips(themes, limit = 8) {
     .join("")}</div>`;
 }
 
-export function hubPage({ page, title, subtitle, body, script = "", extraCss = "", now = Date.now() }) {
+export function hubPage({ page, title, subtitle, body, script = "", extraCss = "", now = Date.now(), gl = null }) {
   const headScript = `(function(){try{var p=new URLSearchParams(location.search).get('mode');var m=p||localStorage.getItem('hubMode')||'simple';if(p&&p!=='simple'&&p!=='advanced')m='simple';if(p)localStorage.setItem('hubMode',m);document.documentElement.dataset.hubMode=m;}catch(e){document.documentElement.dataset.hubMode='simple';}})();`;
   const headerExtra = `<button type="button" class="btn sm mode-toggle" id="hubModeToggle" aria-pressed="false">Advanced view</button>`;
+  const paletteData = buildPalette(gl, now);
+  const overlays = `<div id="peekBackdrop" class="peek-backdrop" hidden></div>
+<aside id="peekPanel" class="peek-panel" aria-label="Quick look" hidden>
+  <button type="button" class="btn sm peek-close" id="peekClose">Close</button>
+  <div id="peekBody"></div>
+</aside>
+<div id="hubPalette" class="palette-backdrop" hidden>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="Quick jump">
+    <div class="palette-head">
+      <input id="hubPaletteInput" type="search" placeholder="Jump to a project, page, or action..." autocomplete="off" aria-label="Quick jump search">
+      <kbd>Esc</kbd>
+    </div>
+    <div id="hubPaletteRecent" class="palette-recent"></div>
+    <div id="hubPaletteResults" class="palette-results" role="listbox" aria-label="Quick jump results"></div>
+    <div class="palette-foot"><span>↑ ↓ navigate · Enter open · Esc close</span><span>Ctrl/Cmd + K · or /</span></div>
+  </div>
+</div>
+<script id="hub-palette-data" type="application/json">${safeJson(paletteData)}</script>`;
   return htmlPage({
     title,
     subtitle,
     project: "Local handoff hub",
     active: page,
-    body,
+    body: `${body}\n${overlays}`,
     script: `${CLIENT_COMMON}\n${script}`,
     extraCss: `${HUB_CSS}\n${extraCss}`,
     navItems: HUB_NAV_ITEMS,

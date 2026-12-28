@@ -2,6 +2,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com acoes reais (v1.2.0) | Antes: sem servidor local e 9 paginas | Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles
+// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs so update/archive/status | Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -294,10 +295,13 @@ function runStoreRefresh(store, dir, key, now, force) {
   }
 }
 
-export function updateHub({ store, output, force = false, now = Date.now(), skipStoreViews = false } = {}) {
+export function updateHub({ store, output, force = false, now = Date.now(), skipStoreViews = false, onlyKey = "" } = {}) {
   const viewsDir = output || path.join(store, "views");
   const stores = [];
-  for (const key of listProjectDirs(store)) {
+  const allKeys = listProjectDirs(store);
+  if (onlyKey && !allKeys.includes(onlyKey)) fail(`unknown project: ${onlyKey}`, 2);
+  for (const key of allKeys) {
+    if (onlyKey && key !== onlyKey) continue;
     const dir = path.join(store, key);
     if (skipStoreViews) {
       stores.push({ key, action: "skipped", reason: "--skip-store-views" });
@@ -318,6 +322,42 @@ export function updateHub({ store, output, force = false, now = Date.now(), skip
       failed: stores.filter((s) => s.action === "failed").length,
     },
   };
+}
+
+function setTopicState({ store, output, gid, action, now = Date.now() } = {}) {
+  const id = String(gid || "").trim();
+  if (!id) fail("topic id is required", 2);
+  if (!["done", "snooze", "restore"].includes(action)) fail(`unknown topic action: ${action}`, 2);
+  const config = loadHubConfig(store);
+  if (action === "restore") {
+    delete config.topicStates[id];
+  } else if (action === "done") {
+    config.topicStates[id] = { done: true, snoozedUntil: 0 };
+  } else {
+    config.topicStates[id] = { done: false, snoozedUntil: now + 7 * 86400000 };
+  }
+  saveHubConfig(store, config);
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return { ok: true, gid: id, action, config, changed: build.changed };
+}
+
+function setProjectSettings({ store, output, key, displayName, pinned, now = Date.now() } = {}) {
+  const projectKey = String(key || "").trim();
+  if (!projectKey) fail("project key is required", 2);
+  if (!listProjectDirs(store).includes(projectKey)) fail(`unknown project: ${projectKey}`, 2);
+  const config = loadHubConfig(store);
+  if (displayName !== undefined) {
+    const name = String(displayName == null ? "" : displayName).trim().slice(0, 80);
+    if (name) config.displayNames[projectKey] = name;
+    else delete config.displayNames[projectKey];
+  }
+  if (typeof pinned === "boolean") {
+    if (pinned) config.pinned = [...new Set([...config.pinned, projectKey])].sort();
+    else config.pinned = config.pinned.filter((k) => k !== projectKey);
+  }
+  saveHubConfig(store, config);
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return { ok: true, key: projectKey, config, changed: build.changed };
 }
 
 function archiveProject({ store, output, key, archived, now = Date.now() } = {}) {
@@ -475,7 +515,7 @@ async function main() {
       actions: {
         status: () => statusHub({ store, now: Date.now() }),
         update: (payload = {}) => {
-          const res = updateHub({ store, output, force: Boolean(payload && payload.force), now: Date.now() });
+          const res = updateHub({ store, output, force: Boolean(payload && payload.force), now: Date.now(), onlyKey: payload && payload.key ? String(payload.key) : "" });
           return {
             ok: true,
             changed: res.changed,
@@ -488,6 +528,8 @@ async function main() {
           const res = archiveProject({ store, output, key, archived, now: Date.now() });
           return { ok: true, key: res.key, archived: res.archived, changed: res.changed, config: res.config };
         },
+        topic: (payload = {}) => setTopicState({ store, output, gid: payload.gid, action: payload.action, now: Date.now() }),
+        project: (payload = {}) => setProjectSettings({ store, output, key: payload.key, displayName: payload.displayName, pinned: payload.pinned, now: Date.now() }),
       },
     });
     const serveInfo = {
@@ -534,4 +576,4 @@ if (isMain) {
   });
 }
 
-export { archiveProject, usage };
+export { archiveProject, setProjectSettings, setTopicState, usage };
