@@ -1,10 +1,12 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Home editorial e interativa do hub (v1.3.0) | Antes: renderIndexPage em pages-core | Depois: hero de decisao unica, triagem de atencao, grupos de projetos, fichas com Quick Peek, pin/rename e sparkline
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Correcao visual da Home apos screenshots reais (v1.3.1) | Antes: hero gigante, triagem em 3 colunas e cartoes pesados | Depois: hero truncado, triagem em abas compacta, cartoes simplificados e grupos recolhiveis
+// @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Faixa compacta de contribuidores na Home (v0.1.3) | Antes: Home sem founder/contribuidores | Depois: faixa com founder, mini avatares e link para o Help
 
 // Plain-English Home: one clear next step, attention triage, projects and latest notes.
 
 import { DAY_MS, badge, categoryLabel, esc, helpTip, hubPage, humanStatus, kindBadge, kindLabel, localDateKey, nameFor, nowStamp, peekData, projectPageHref, serverNote, sparkline, statusBadge, taskStatusBadge, themeChips, timeTag } from "./base.mjs";
+import { renderContributorsStrip } from "./contributors-view.mjs";
 
 function recentHandoffs(gl, limit = 10) {
   const items = [];
@@ -317,7 +319,9 @@ ${triage}
   <div class="card view-card"><h3>Archive old projects</h3><p>Hide projects you are not using from the main list. Nothing is deleted, and Undo is available.</p><a class="btn sm" href="archive.html">Open Archive</a></div>
   <div class="card view-card"><h3>Need help?</h3><p>Read the short guide, glossary, common questions, and keyboard shortcuts.</p><a class="btn sm" href="help.html">How to use this hub</a></div>
 </div>
-<details class="tech-details"><summary>Technical details</summary><div><p class="small muted">Commands for advanced users:</p><pre>node hub.mjs update\nnode hub.mjs build --force\nnode hub.mjs serve</pre><p class="small muted">Data is stored locally in <span class="mono">global-ledger.json</span> and <span class="mono">hub-config.json</span>.</p></div></details>`;
+
+${renderContributorsStrip(gl)}
+<details class="tech-details"><summary>Technical details</summary><div><p class="small muted">Commands for advanced users:</p><pre>node hub.mjs update\nnode hub.mjs build --force\nnode hub.mjs serve\nnode hub.mjs contributors</pre><p class="small muted">Data is stored locally in <span class="mono">global-ledger.json</span> and <span class="mono">hub-config.json</span>.</p></div></details>`;
 
   const script = `
 (function () {

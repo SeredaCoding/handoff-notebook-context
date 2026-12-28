@@ -6,6 +6,7 @@
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Cobrir timeline clara e enriquecimento OpenCode DB (v1.4.0) | Antes: asserts em 1.3.1 e labels W22 | Depois: asserts em 1.4.0, meses/semanas legiveis e fixture SQLite read-only com fallback
 // @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Atualizar asserts para versao 0.1.1 e cobrir motivos do CLI em ingles | Antes: asserts em 1.4.0 | Depois: asserts em 0.1.1 e checagem de mensagens sem portugues
 // @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Cobrir sync de contribuidores GitHub, cache, avatares e CLI (v0.1.2) | Antes: 28 checagens sem contribuidores | Depois: 29 checagens com servidor mock GitHub e fallback offline
+// @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Cobrir UI de contribuidores no Help/Home e versao 0.1.3 | Antes: asserts em 0.1.2 | Depois: asserts em 0.1.3, founder/ranking/avatares data URI e fallback de iniciais
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -285,7 +286,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.1.2");
+assert.equal(ledger.appVersion, "0.1.3");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -528,7 +529,10 @@ assert.ok(helpHtml.includes("Ctrl/Cmd + K"));
 assert.ok(helpHtml.includes("Quick Look"));
 assert.ok(helpHtml.includes("OpenCode activity"));
 assert.ok(helpHtml.includes("read-only mode"));
-ok("Help page has guide, glossary, FAQ, shortcuts and privacy in plain English");
+assert.ok(helpHtml.includes("About this project and contributors"));
+assert.ok(helpHtml.includes("GitHub contributors are not synced yet"));
+assert.ok(helpHtml.includes("node hub.mjs contributors"));
+ok("Help page has guide, glossary, FAQ, shortcuts, contributors fallback and privacy in plain English");
 
 // --- Incremental build ---
 const indexFile = path.join(store, "views", "index.html");
@@ -570,7 +574,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.1.2");
+assert.equal(status.hubVersion, "0.1.3");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -988,6 +992,10 @@ ok("update skips unavailable project roots gracefully and honors --output");
     }
     if (url.pathname.startsWith("/avatars/")) {
       calls.avatars++;
+      if (url.pathname === "/avatars/bob.png") {
+        sendJson(404, { message: "avatar unavailable" });
+        return;
+      }
       res.writeHead(200, { "Content-Type": "image/png", "Content-Length": png.length });
       res.end(png);
       return;
@@ -1002,7 +1010,7 @@ ok("update skips unavailable project roots gracefully and honors --output");
   const cProj = makeProject(cBase, cStore, "contrib", { created: NOW - 1 * DAY, sessionStatus: "done", files: ["src/app.js"] });
   fs.writeFileSync(
     path.join(cStore, "hub-config.json"),
-    JSON.stringify({ contributors: { repo: "acme/demo", founder: "founder", limit: 2 } }, null, 2)
+    JSON.stringify({ contributors: { repo: "acme/demo", founder: "founder", limit: 3 } }, null, 2)
   );
   try {
     const sync1 = await runHubAsync(["contributors", "--store", cStore, "--now", String(NOW), "--json"], { env: { HANDOFF_GITHUB_API: mockBase } });
@@ -1023,7 +1031,7 @@ ok("update skips unavailable project roots gracefully and honors --output");
     assert.ok(cache.contributors[0].avatarFile);
     assert.ok(fs.existsSync(path.join(cStore, "contributors-avatars", cache.contributors[0].avatarFile)));
     const avatarFiles = fs.readdirSync(path.join(cStore, "contributors-avatars"));
-    assert.equal(avatarFiles.length, 2, "only founder and top limit contributors download avatars");
+    assert.equal(avatarFiles.length, 2, "failed avatar download falls back to initials");
     assert.ok(!avatarFiles.some((file) => file.startsWith("bob-")));
     const cLedger = JSON.parse(read(path.join(cStore, "global-ledger.json")));
     assert.equal(cLedger.contributors.synced, true);
@@ -1034,6 +1042,23 @@ ok("update skips unavailable project roots gracefully and honors --output");
     assert.ok(cLedger.contributors.contributors[0].avatar.startsWith("data:image/png;base64,"));
     assert.equal(cLedger.contributors.contributors[2].avatar, "");
     assert.ok(!JSON.stringify(cLedger.contributors).includes(cBase), "contributors ledger has no temp paths");
+    const cHelp = read(path.join(cStore, "views", "help.html"));
+    assert.ok(cHelp.includes("About this project and contributors"));
+    assert.ok(cHelp.includes("Founder / original creator"));
+    assert.ok(cHelp.includes("Founder Name"));
+    assert.ok(cHelp.includes("Alice Dev"));
+    assert.ok(cHelp.includes("Bob"));
+    assert.ok(cHelp.includes('src="data:image/png;base64,'));
+    assert.ok(cHelp.includes('class="contributor-avatar fallback"'));
+    assert.ok(cHelp.includes("3 contributor(s)"));
+    assert.ok(!/<img[^>]+src=["']https?:/i.test(cHelp), "contributor images are embedded locally");
+    const cHome = read(path.join(cStore, "views", "index.html"));
+    assert.ok(cHome.includes("contributors-strip"));
+    assert.ok(cHome.includes("Created by"));
+    assert.ok(cHome.includes("Founder Name"));
+    assert.ok(cHome.includes("Top contributors"));
+    assert.ok(cHome.includes("help.html#contributors"));
+    assert.ok(!/<img[^>]+src=["']https?:/i.test(cHome), "home contributor images are embedded locally");
     const st = await runHubAsync(["contributors", "status", "--store", cStore, "--json"]);
     assert.equal(st.synced, true);
     assert.equal(st.totalContributors, 3);

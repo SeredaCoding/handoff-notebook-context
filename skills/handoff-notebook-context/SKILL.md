@@ -297,7 +297,9 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   checklist summary, mini bars, Copy summary, collapsible details, `?period=`),
   `claims.html` (Active Edits), `health.html` (grouped issues, per-project update, OpenCode
   activity summary or fallback, collapsible technical details), `archive.html` (contextual confirm
-  + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy). It also writes
+  + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy, and
+  **About this project and contributors** with cached GitHub founder/top contributors and avatars;
+  Home has a compact Created by strip). It also writes
   `$HANDOFF_HOME/global-ledger.json` and `hub-config.json` (`archived`, `pausedAfterDays`,
   `archiveSuggestDays`, `displayNames`, `pinned`, `topicStates`). Readable project names come from
   `displayNames` or are derived from the project key. Simple view is the default nav (Home,

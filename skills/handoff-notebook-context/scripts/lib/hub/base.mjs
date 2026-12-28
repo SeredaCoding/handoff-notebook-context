@@ -6,6 +6,7 @@
 // @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Correcao visual apos screenshots reais (v1.3.1) | Antes: titulos serifados, overflow mobile e cartoes pesados | Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Ajuste fino mobile e tipografia apos novas capturas | Antes: grid de projetos estourava 390px e texto de triagem pesado | Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) | Antes: sem estilos para alternar graficos e sem formatadores compactos | Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao
+// @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) | Antes: sem estilos para avatares/ranking/founder | Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -245,6 +246,35 @@ a.badge { transition: border-color .14s ease, color .14s ease, background .14s e
 @media (max-width: 800px) { .work-facts { grid-template-columns: 1fr; } }
 .checklist-items { margin: 6px 0 0; padding: 0; list-style: none; }
 .checklist-items li { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+.contributors-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; }
+.contributor-founder { display: flex; gap: 12px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.contributor-founder-body { min-width: 0; }
+.contributor-founder-body h3 { font-size: 17px; }
+.contributor-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+.contributor-avatar.lg { width: 64px; height: 64px; }
+.contributor-avatar.md { width: 44px; height: 44px; }
+.contributor-avatar.fallback { color: #fff; font-weight: 700; font-size: 13px; border-color: transparent; }
+.contributor-avatar.fallback.lg { font-size: 22px; }
+.contributor-avatar.fallback.md { font-size: 16px; }
+.contributor-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.contributor-row { display: grid; grid-template-columns: 28px 36px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.contributor-row .rank { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.contributor-row .who { min-width: 0; overflow-wrap: anywhere; }
+.contributor-row .bar { margin-top: 4px; height: 6px; border-radius: 99px; background: var(--bg-soft); overflow: hidden; max-width: 280px; }
+.contributor-row .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.contributor-row .count { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.contributor-strip { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 16px 0 8px; }
+.contributor-strip-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.contributor-strip-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.contributor-mini { display: inline-flex; align-items: center; }
+.contributor-mini .contributor-avatar { margin-left: -6px; border: 2px solid var(--panel); width: 30px; height: 30px; font-size: 11px; }
+.contributor-mini .contributor-avatar:first-child { margin-left: 0; }
+@media (max-width: 800px) {
+  .contributors-grid { grid-template-columns: 1fr; }
+  .contributor-row { grid-template-columns: 24px 32px minmax(0, 1fr); }
+  .contributor-row .count { grid-column: 3; justify-self: start; }
+  .contributor-strip { align-items: flex-start; }
+}
 mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1px; }
 .recent-searches { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: -6px 0 12px; }
 .recent-searches button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 3px 9px; cursor: pointer; font-size: 12px; color: var(--ink-soft); }

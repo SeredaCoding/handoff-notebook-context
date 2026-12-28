@@ -274,8 +274,10 @@ Configure it in `hub-config.json` under `contributors` (`repo`, `founder`, `limi
 `avatarSize`, `ttlHours`, `autoSync`). The sync uses the public GitHub API (optional
 `GITHUB_TOKEN`/`GH_TOKEN` for higher rate limits), stores `hub-contributors.json` and
 `contributors-avatars/` in `$HANDOFF_HOME`, and embeds cached avatars as `data:` URIs in the
-pages. `build`, `update`, `status` and `serve` never call the network and simply show nothing /
-a sync hint when no cache exists. If an API/network request fails, the previous cache is kept.
+pages. `help.html#contributors` shows the founder card and ranked top contributors (avatar or
+initials fallback, contributions bar); `index.html` shows a compact **Created by** strip linking
+to Help. When no cache exists, Help shows the sync command hint. `build`, `update`, `status` and
+`serve` never call the network. If an API/network request fails, the previous cache is kept.
 
 One-click actions (`Update project pages`, `Archive`, `Reactivate`) work when the hub is opened
 with the local-only server:

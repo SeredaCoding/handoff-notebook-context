@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-28
+
+### Added
+
+- **Contributors UI in the hub views**:
+  - `help.html#contributors` gained an **About this project and contributors** section:
+    repository link/description, a highlighted **Founder / original creator** card with avatar
+    (or colored initials fallback), and a ranked **Top contributors** list with cached photos,
+    contribution counts and proportional bars.
+  - `index.html` shows a compact **Created by** contributors strip with the founder, first five
+    contributor avatars and a link to the Help contributor section.
+  - Empty/offline state in Help explains how to run `node hub.mjs contributors`; raw contributor
+    data remains local and all avatars use embedded `data:` URIs (no remote image requests).
+  - Help FAQ/glossary updated for contributors privacy, local cache and GitHub profile links.
+- Tests expanded assertions for Help/Home contributors markup, founder/ranking, data-URI avatars,
+  initials fallback and no remote image tags.
+
 ## [0.1.2] - 2026-12-28
 
 ### Added
@@ -363,6 +380,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.3
 [0.1.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.2
 [0.1.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.1
 [0.1.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.0
