@@ -4,6 +4,7 @@
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com acoes reais (v1.2.0) | Antes: sem servidor local e 9 paginas | Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs so update/archive/status | Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates
 // @data 28-12-2026 15:24 | Tipo: correcao | Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) | Antes: uso citava 10 paginas | Depois: 11 paginas e override do banco OpenCode documentado
+// @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Traduzir motivos estaticos do CLI e alinhar serie 0.0.x (v0.0.11) | Antes: motivos de update em portugues | Depois: mensagens de status/update em ingles
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -211,12 +212,12 @@ function resolveRootForStore(dir, key) {
       if (`${project.repoName}-${hash}` === key) return { root, reason: null };
     } catch {}
   }
-  if (!roots.length) return { root: null, reason: "project.txt sem roots" };
+  if (!roots.length) return { root: null, reason: "project.txt has no roots" };
   return {
     root: null,
     reason: anyExisting
-      ? "nenhum root resolve para a chave deste store"
-      : "pasta do projeto não acessível nesta máquina",
+      ? "no root resolves to this store project key"
+      : "project folder is not accessible on this machine",
   };
 }
 
@@ -230,7 +231,7 @@ function storeNeedsRefresh(dir, force) {
   try {
     ledgerStat = fs.statSync(ledgerFile);
   } catch {
-    return { refresh: false, reason: "ledger.json ausente", ledger: null };
+    return { refresh: false, reason: "ledger.json is missing", ledger: null };
   }
   if (force) return { refresh: true, ledger: ledgerStat };
   const viewsDir = path.join(dir, "views");
@@ -244,10 +245,10 @@ function storeNeedsRefresh(dir, force) {
       stale = true;
     }
   }
-  if (stale) return { refresh: true, ledger: ledgerStat, reason: "views mais antigas que ledger.json" };
+  if (stale) return { refresh: true, ledger: ledgerStat, reason: "views are older than ledger.json" };
   const stamp = readViewsStamp(dir);
   if (!stamp || stamp.version !== VERSION || stamp.ledgerMtime !== ledgerStat.mtimeMs || stamp.ledgerSize !== ledgerStat.size) {
-    return { refresh: true, ledger: ledgerStat, reason: "stamp ausente ou desatualizado" };
+    return { refresh: true, ledger: ledgerStat, reason: "build stamp is missing or outdated" };
   }
   return { refresh: false, ledger: ledgerStat };
 }
@@ -255,10 +256,10 @@ function storeNeedsRefresh(dir, force) {
 function runStoreRefresh(store, dir, key, now, force) {
   const check = storeNeedsRefresh(dir, force);
   if (!check.refresh) {
-    return { key, action: "unchanged", reason: check.reason || "views atualizadas" };
+    return { key, action: "unchanged", reason: check.reason || "views are up to date" };
   }
   if (!check.ledger) {
-    return { key, action: "skipped", reason: check.reason || "ledger.json ausente" };
+    return { key, action: "skipped", reason: check.reason || "ledger.json is missing" };
   }
   const resolved = resolveRootForStore(dir, key);
   if (!resolved.root) {
@@ -277,7 +278,7 @@ function runStoreRefresh(store, dir, key, now, force) {
     }
     const missing = STORE_VIEW_FILES.filter((file) => !fs.existsSync(path.join(dir, "views", file)));
     if (missing.length) {
-      return { key, action: "failed", reason: `views não geradas: ${missing.join(", ")}` };
+      return { key, action: "failed", reason: `views were not generated: ${missing.join(", ")}` };
     }
     const ledgerStat = fs.statSync(path.join(dir, "ledger.json"));
     writeJsonAtomic(path.join(dir, "views", ".views-build.json"), {

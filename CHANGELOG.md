@@ -4,7 +4,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - 2026-12-28
+## [0.0.11] - 2026-12-28
+
+### Fixed
+
+- **Static hub CLI messages are fully English**: translated the remaining Portuguese `hub.mjs`
+  status/update reasons (`project.txt has no roots`, `no root resolves to this store project key`,
+  `project folder is not accessible on this machine`, `ledger.json is missing`, `views are older
+  than ledger.json`, `build stamp is missing or outdated`, `views are up to date`, and
+  `views were not generated: ...`). Raw saved note, decision and checklist content still displays in
+  its original language, as designed.
+
+### Changed
+
+- **Releases renumbered to a sequential 0.0.x series**: historical tags, releases and CHANGELOG
+  sections were remapped one step at a time (`v1.0.0` -> `v0.0.1`, `v1.0.1` -> `v0.0.2`,
+  `v1.0.2` -> `v0.0.3`, `v1.0.3` -> `v0.0.4`, `v1.0.4` -> `v0.0.5`, `v1.1.0` -> `v0.0.6`,
+  `v1.2.0` -> `v0.0.7`, `v1.3.0` -> `v0.0.8`, `v1.3.1` -> `v0.0.9`,
+  `v1.4.0` -> `v0.0.10`). Future releases increment only the last digit by one.
+- Hub tests now assert version `0.0.11` and English CLI status reasons.
+
+## [0.0.10] - 2026-12-28
 
 ### Added
 
@@ -46,7 +66,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   fixture covering read-only aggregation, path sanitization, cache reuse/invalidation and HTML
   integration; the main fixture sets `HANDOFF_OPENCODE_DB=off` to stay hermetic.
 
-## [1.3.1] - 2026-12-28
+## [0.0.9] - 2026-12-28
 
 ### Fixed
 
@@ -72,7 +92,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     are readable. Search inputs no longer show the browser’s default clear “×”.
   - Shorter readable names for `agent-*` projects (`Agent <8 hex>`); auto names capped at 38 chars.
 
-## [1.3.0] - 2026-12-28
+## [0.0.8] - 2026-12-28
 
 ### Added
 
@@ -122,7 +142,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   compact History, Search interactions, Connections, Digest highlights, Health groups, Archive
   mobile/Undo metadata and the new server APIs.
 
-## [1.2.0] - 2026-12-28
+## [0.0.7] - 2026-12-28
 
 ### Added
 
@@ -154,7 +174,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Hub tests expanded to 26 checks covering 10 plain-English pages, readable names, displayNames,
   onboarding, help, natural dates, chips, real actions and the local server API.
 
-## [1.1.0] - 2026-12-28
+## [0.0.6] - 2026-12-28
 
 ### Added
 
@@ -185,19 +205,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `HUB_NAV_ITEMS` for the hub navigation (existing notebook views unchanged).
 - `/hub` OpenCode command in `extras/opencode/commands/hub.md` and `tests/hub.test.mjs`.
 
-## [1.0.4] - 2026-12-28
+## [0.0.5] - 2026-12-28
 
 ### Fixed
 
 - `projkey.mjs` and `branchguard.mjs` now pass `windowsHide: true` when spawning `git`,
   preventing console windows from flashing on Windows.
-- Remaining Portuguese text in the v1.0.2 and v1.0.3 release notes has been translated to English.
+- Remaining Portuguese text in the v0.0.3 and v0.0.4 release notes has been translated to English.
 
 ### Changed
 
 - Added a regression check to ensure the skill's `git` subprocesses keep `windowsHide: true`.
 
-## [1.0.3] - 2026-12-27
+## [0.0.4] - 2026-12-27
 
 ### Added
 
@@ -235,7 +255,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `digest.mjs --format html` now emits a single catalog page with period navigation; explicit
   `--since/--until` still produces a single-period custom page.
 
-## [1.0.2] - 2026-12-27
+## [0.0.3] - 2026-12-27
 
 ### Fixed
 
@@ -266,7 +286,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Added regression assertions for the graph script fix, light theme and overview output; CI now
   checks the new view modules and `overview.mjs`.
 
-## [1.0.1] - 2026-12-27
+## [0.0.2] - 2026-12-27
 
 ### Added
 
@@ -304,7 +324,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `SKILL.md` and `README.md` document the Retro workflow, Rename workflow, ledger layout and
   notebook views/queries.
 
-## [1.0.0] - 2026-12-23
+## [0.0.1] - 2026-12-23
 
 ### Added
 
@@ -322,8 +342,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
-[1.0.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.4
-[1.0.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.3
-[1.0.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.2
-[1.0.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.1
-[1.0.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.0
+[0.0.11]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.11
+[0.0.10]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.10
+[0.0.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.9
+[0.0.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.8
+[0.0.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.7
+[0.0.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.6
+[0.0.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.5
+[0.0.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.4
+[0.0.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.3
+[0.0.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.2
+[0.0.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.1

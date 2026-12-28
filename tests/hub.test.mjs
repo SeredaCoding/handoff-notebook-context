@@ -4,6 +4,7 @@
 // @data 28-12-2026 13:44 | Tipo: melhoria | Motivo: Cobertura do hub interativo artesanal (v1.3.0) | Antes: 10 paginas e APIs update/archive | Depois: 11 paginas com project.html, triagem, pin/rename, History compacto, Search com teclado e servidor com /api/topic e /api/project
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Atualizar versao esperada para v1.3.1 | Antes: asserts em 1.3.0 | Depois: asserts em 1.3.1
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Cobrir timeline clara e enriquecimento OpenCode DB (v1.4.0) | Antes: asserts em 1.3.1 e labels W22 | Depois: asserts em 1.4.0, meses/semanas legiveis e fixture SQLite read-only com fallback
+// @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Atualizar asserts para versao 0.0.11 e cobrir motivos do CLI em ingles | Antes: asserts em 1.4.0 | Depois: asserts em 0.0.11 e checagem de mensagens sem portugues
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -248,7 +249,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 5);
-assert.equal(ledger.appVersion, "1.4.0");
+assert.equal(ledger.appVersion, "0.0.11");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -533,7 +534,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "1.4.0");
+assert.equal(status.hubVersion, "0.0.11");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -731,6 +732,8 @@ const customOut = path.join(fx.base, "custom-hub-views");
 const ghostUpdate = runHub(["update", "--store", ghostStore, "--output", customOut, "--now", String(NOW), "--json"]);
 assert.equal(ghostUpdate.stores.length, 1);
 assert.equal(ghostUpdate.stores[0].action, "unavailable");
+assert.equal(ghostUpdate.stores[0].reason, "project folder is not accessible on this machine");
+assert.ok(!/não|pasta|sem roots|nenhum|ausente|atualizad|gerad/.test(ghostUpdate.stores[0].reason));
 assert.equal(ghostUpdate.storeViews.failed, 0);
 assert.equal(ghostUpdate.storeViews.unavailable, 1);
 assert.equal(ghostUpdate.changed, true);

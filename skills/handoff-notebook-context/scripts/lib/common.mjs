@@ -11,7 +11,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Liberar hub interativo artesanal (v1.3.0) | Antes: VERSION 1.2.0 | Depois: VERSION 1.3.0
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Liberar correcao visual do hub (v1.3.1) | Antes: VERSION 1.3.0 | Depois: VERSION 1.3.1
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Liberar timeline clara e enriquecimento OpenCode DB (v1.4.0) | Antes: VERSION 1.3.1 | Depois: VERSION 1.4.0
-export const VERSION = "1.4.0";
+// @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Renumerar releases para serie 0.0.x e liberar traducao do CLI (v0.0.11) | Antes: VERSION 1.4.0 | Depois: VERSION 0.0.11
+export const VERSION = "0.0.11";
 
 export function toCamel(flag) {
   return flag

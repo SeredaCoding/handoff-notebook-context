@@ -28,7 +28,8 @@ npx skills add SeredaCoding/handoff-notebook-context -g -y
 ```
 
 Listed on [skills.sh](https://skills.sh/seredacoding/handoff-notebook-context) · See
-[CHANGELOG.md](CHANGELOG.md) for release notes.
+[CHANGELOG.md](CHANGELOG.md) for release notes. Releases use a sequential `0.0.x` series: every
+release increments only the last digit by one (`0.0.1`, `0.0.2`, ...).
 
 ## Table of contents
 
