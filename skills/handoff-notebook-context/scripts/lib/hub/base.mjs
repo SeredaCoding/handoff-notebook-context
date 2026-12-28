@@ -7,6 +7,7 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Ajuste fino mobile e tipografia apos novas capturas | Antes: grid de projetos estourava 390px e texto de triagem pesado | Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) | Antes: sem estilos para alternar graficos e sem formatadores compactos | Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) | Antes: sem estilos para avatares/ranking/founder | Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Correcoes de atrito do audit de UX (v0.1.4) | Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro | Depois: btn disabled, paleta busca href e falha de copia avisada
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -33,6 +34,7 @@ html[data-hub-mode="simple"] body { font-size: 15.5px; }
 html[data-hub-mode="simple"] .card, html[data-hub-mode="simple"] .section-card { padding: 18px; }
 .btn { min-height: 38px; }
 .btn.sm { min-height: 34px; padding: 5px 11px; font-size: 12.5px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .hub-toolbar { margin-bottom: 16px; }
 .hub-toolbar .field.grow { flex: 1 1 240px; }
 .hub-toolbar label { font-size: 12px; }
@@ -498,6 +500,7 @@ function copyWithButton(btn, text) {
   const done = (ok) => {
     btn.textContent = ok ? "Copied" : "Copy failed";
     if (ok) showToast("Copied to clipboard.", "success", 1800);
+    else showToast("Copy failed. Select the text and copy it manually.", "error", 4200);
     setTimeout(() => { btn.textContent = old; }, 1400);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -767,7 +770,7 @@ document.addEventListener("keydown", (ev) => {
       const terms = norm(q).split(/\\s+/).filter(Boolean);
       filtered = items.filter((it) => {
         if (!terms.length) return true;
-        const hay = norm((it.title || "") + " " + (it.sub || "") + " " + (it.type || ""));
+        const hay = norm((it.title || "") + " " + (it.sub || "") + " " + (it.type || "") + " " + (it.href || ""));
         return terms.every((t) => hay.includes(t));
       }).slice(0, 40);
       active = 0;

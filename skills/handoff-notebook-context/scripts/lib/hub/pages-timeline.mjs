@@ -1,6 +1,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: History mais leve e interativa (v1.3.0) | Antes: todos os eventos no HTML (2MB) | Depois: preview + JSON compacto, filtros por tipo/status, subtasks, mes e densidade
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Timeline clara com meses por padrao, semanas continuas e datas completas (v1.4.0) | Antes: rotulos W22 sem ano e apenas semanas ativas | Depois: graficos Meses/Semanas, eixo com datas, tooltips e filtros legiveis
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters desabilitado sem filtro ativo (v0.1.4) | Antes: botao ativo sem efeito | Depois: disabled ate existir filtro
 
 // Plain-English History page with compact data and client-side rendering.
 
@@ -319,7 +320,7 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   <div class="field"><label for="tlQ">Text search</label><input type="search" id="tlQ" placeholder="Title, summary, topic, file"></div>
   <label class="check" title="Hide subtask rows"><input type="checkbox" id="tlHideSubtasks"> Hide subtasks</label>
   <label class="check" title="Use compact rows"><input type="checkbox" id="tlCompact"> Compact rows</label>
-  <button type="button" class="btn" id="tlClear">Clear filters</button>
+  <button type="button" class="btn" id="tlClear" disabled>Clear filters</button>
   <span class="result-count" id="tlCount">${events.length} update(s)</span>
 </form>
 <div class="filter-chips" id="tlChips" aria-label="Active filters"></div>
@@ -350,6 +351,7 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   const hideSub = document.getElementById("tlHideSubtasks");
   const compact = document.getElementById("tlCompact");
   const count = document.getElementById("tlCount");
+  const clearBtn = document.getElementById("tlClear");
   const more = document.getElementById("tlMore");
   const chips = document.getElementById("tlChips");
   const NOW = Number(list.dataset.now) || Date.now();
@@ -426,6 +428,7 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
     const q = qInput.value.trim().toLowerCase();
     const hide = hideSub.checked;
     if (updateUrl) { setParam("project", project); setParam("month", month); setParam("week", week); setParam("kind", kind); setParam("status", status); setParam("period", period); setParam("q", q); }
+    if (clearBtn) clearBtn.disabled = !(project || month || week || kind || status || period || q || hide);
     if (!keepPage) shown = PAGE;
     const cutoff = period ? NOW - Number(period) * 86400000 : null;
     const matched = events.filter((e) => {

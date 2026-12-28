@@ -6,6 +6,7 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Melhorar leitura visual de Connections e Period Summary (v1.3.1) | Antes: grafo minúsculo/espalhado e select de periodo cortado | Depois: elipse larga com 12 nos e select de 370px
 
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Period Summary com custo, tokens, tools e checklists reais do OpenCode (v1.4.0) | Antes: resumo so com ledger e notas | Depois: destaque e detalhes agregados por periodo a partir do opencode.db
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled e empty state em Decisions (v0.1.4) | Antes: botoes no-op e busca sem mensagem de zero resultados | Depois: estado disabled e aviso de nenhum resultado
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -189,7 +190,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     <label for="relQ">Search shared items</label>
     <input type="search" id="relQ" placeholder="File, topic, skill, or folder">
   </div>
-  <button type="button" class="btn" id="relClear">Clear filters</button>
+  <button type="button" class="btn" id="relClear" disabled>Clear filters</button>
   <span class="result-count" id="relCount">${(rel.edges || []).length} connection(s)</span>
 </form>
 <div class="filter-chips" id="relChips" aria-label="Active filters"></div>
@@ -221,6 +222,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const edgeRows = Array.from(document.querySelectorAll("#edgeTable .edge-row"));
   const sharedRows = Array.from(document.querySelectorAll("#sharedTable .shared-row"));
   const count = document.getElementById("relCount");
+  const clearBtn = document.getElementById("relClear");
   const chips = document.getElementById("relChips");
   const allNodes = Array.from(document.querySelectorAll(".graph-shell .node"));
   const allEdges = Array.from(document.querySelectorAll(".graph-shell .edge"));
@@ -229,6 +231,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     const type = typeSel.value;
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("project", project); setParam("type", type); setParam("q", q); }
+    if (clearBtn) clearBtn.disabled = !(project || type || q);
     let visibleEdges = 0;
     for (const row of edgeRows) {
       const okProject = !project || row.dataset.a === project || row.dataset.b === project;
@@ -332,14 +335,15 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
       <option value="365">Last 365 days</option>
     </select>
   </div>
-  <button type="button" class="btn" id="decClear">Clear filters</button>
+  <button type="button" class="btn" id="decClear" disabled>Clear filters</button>
   <span class="result-count" id="decCount">${decisions.length} decision(s)</span>
 </form>
 <div class="filter-chips" id="decChips" aria-label="Active filters"></div>
 <p class="small muted">Decisions from session summaries and handoff notes. ${nowStamp(now)}</p>
 <div id="decList" data-now="${now}">
   ${cards || '<p class="empty-state">No decisions recorded yet. Decisions appear here after you summarize work.</p>'}
-</div>`;
+</div>
+<p class="empty-state" id="decEmpty" hidden>No decisions matched these filters. Try clearing a filter or widening the time range.</p>`;
 
   const script = `
 (function () {
@@ -349,6 +353,8 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   const projectSel = document.getElementById("decProject");
   const periodSel = document.getElementById("decPeriod");
   const count = document.getElementById("decCount");
+  const clearBtn = document.getElementById("decClear");
+  const empty = document.getElementById("decEmpty");
   const chips = document.getElementById("decChips");
   const NOW = Number(list.dataset.now) || Date.now();
   function apply(updateUrl) {
@@ -356,6 +362,7 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
     const project = projectSel.value;
     const period = periodSel.value;
     if (updateUrl) { setParam("q", q); setParam("project", project); setParam("period", period); }
+    if (clearBtn) clearBtn.disabled = !(q || project || period);
     const cutoff = period ? NOW - Number(period) * 86400000 : null;
     let visible = 0;
     for (const item of items) {
@@ -365,6 +372,7 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
       item.hidden = !ok;
       if (ok) visible++;
     }
+    if (empty) empty.hidden = visible > 0 || !items.length;
     count.textContent = visible + " of " + items.length + " decision(s)";
     renderFilterChips(chips, [
       { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },

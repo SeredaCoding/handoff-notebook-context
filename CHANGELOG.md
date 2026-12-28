@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-28
+
+### Fixed
+
+- **UX audit quick fixes**:
+  - `project.html`: changing the project picker now updates `?key=...` immediately, so refresh/copy-link keeps the selected project.
+  - `search.html`: removed the redundant/confusing `Only this project` checkbox that silently selected the first project when no project was chosen; the Project filter is now the single source of truth.
+  - Command palette now matches page `href`/route names too (for example typing `timeline`, `archive`, or `health`).
+  - `Clear filters` is disabled until a filter is active on History, Search, Connections, Decisions, Active Edits, Health and Archive.
+  - Decisions shows a clear empty state when filters return zero results; Copy buttons show an error toast on clipboard failure.
+
 ## [0.1.3] - 2026-12-28
 
 ### Added
@@ -380,6 +391,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.4
 [0.1.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.3
 [0.1.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.2
 [0.1.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.1

@@ -8,6 +8,7 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Compactar Health e Archive apos screenshots (v1.3.1) | Antes: cartoes de Health altos e Archive com 9 colunas/acoes apertadas | Depois: cartoes compactos e tabela com 7 colunas legiveis
 
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Health mostra atividade agregada do OpenCode DB (v1.4.0) | Antes: Health apenas validava notebooks | Depois: secao OpenCode activity com tools, erros, tokens, custo e checklists, com fallback visivel
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled em claims/health/archive (v0.1.4) | Antes: botoes ativos sem filtro | Depois: disabled ate existir filtro
 
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
@@ -132,7 +133,7 @@ ${conflictCards || '<p class="empty-state">No folder or branch conflicts right n
     <label for="claimsQ">Search</label>
     <input type="search" id="claimsQ" placeholder="Task, branch, or session...">
   </div>
-  <button type="button" class="btn" id="claimsClear">Clear filters</button>
+  <button type="button" class="btn" id="claimsClear" disabled>Clear filters</button>
   <span class="result-count" id="claimsCount">${claims.length} edit(s)</span>
 </form>
 <div class="filter-chips" id="claimsChips" aria-label="Active filters"></div>
@@ -147,12 +148,14 @@ ${conflictCards || '<p class="empty-state">No folder or branch conflicts right n
   const projectSel = document.getElementById("claimsProject");
   const qInput = document.getElementById("claimsQ");
   const count = document.getElementById("claimsCount");
+  const clearBtn = document.getElementById("claimsClear");
   const chips = document.getElementById("claimsChips");
   function apply(updateUrl) {
     const state = stateSel.value;
     const project = projectSel.value;
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("state", state === "open" ? "" : state); setParam("project", project); setParam("q", q); }
+    if (clearBtn) clearBtn.disabled = !(state !== "open" || project || q);
     let visible = 0;
     for (const card of cards) {
       const ok = (state === "all" || card.dataset.state === state) &&
@@ -326,7 +329,7 @@ ${ocSection}
     <label for="healthQ">Search</label>
     <input type="search" id="healthQ" placeholder="Project or problem...">
   </div>
-  <button type="button" class="btn" id="healthClear">Clear filters</button>
+  <button type="button" class="btn" id="healthClear" disabled>Clear filters</button>
   <span class="result-count" id="healthCount">${stores.length} project(s)</span>
 </form>
 <div class="filter-chips" id="healthChips" aria-label="Active filters"></div>
@@ -354,11 +357,13 @@ ${
   const statusSel = document.getElementById("healthStatus");
   const qInput = document.getElementById("healthQ");
   const count = document.getElementById("healthCount");
+  const clearBtn = document.getElementById("healthClear");
   const chips = document.getElementById("healthChips");
   function apply(updateUrl) {
     const status = statusSel.value;
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("status", status); setParam("q", q); }
+    if (clearBtn) clearBtn.disabled = !(status || q);
     let visible = 0;
     for (const card of cards) {
       const ok = (!status || card.dataset.status === status) && (!q || (card.dataset.search || "").includes(q));
@@ -453,7 +458,7 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
     <label for="archiveQ">Search</label>
     <input type="search" id="archiveQ" placeholder="Project or suggestion...">
   </div>
-  <button type="button" class="btn" id="archiveClear">Clear filters</button>
+  <button type="button" class="btn" id="archiveClear" disabled>Clear filters</button>
   <span class="result-count" id="archiveCount">${entries.length} project(s)</span>
 </form>
 <div class="filter-chips" id="archiveChips" aria-label="Active filters"></div>
@@ -472,11 +477,13 @@ ${serverNote()}
   const statusSel = document.getElementById("archiveStatus");
   const qInput = document.getElementById("archiveQ");
   const count = document.getElementById("archiveCount");
+  const clearBtn = document.getElementById("archiveClear");
   const chips = document.getElementById("archiveChips");
   function apply(updateUrl) {
     const status = statusSel.value;
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("status", status); setParam("q", q); }
+    if (clearBtn) clearBtn.disabled = !(status || q);
     let visible = 0;
     for (const row of rows) {
       const ok = (!status || row.dataset.status === status) && (!q || (row.dataset.search || "").includes(q));

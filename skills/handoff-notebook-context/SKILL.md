@@ -291,7 +291,7 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   OpenCode metrics/checklists when available), `timeline.html` (compact client-rendered History
   with month-by-default chart, Months/Weeks toggle, consecutive periods, full date-range labels,
   type/status/month/week/subtask/density filters), `search.html` (highlight, ↑/↓/Enter, recent
-  searches, suggestions, only-this-project), `relations.html` (Connections with hover, Quick Peek
+  searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
   and type filter), `decisions.html` (with Quick Peek), `digest.html` (Period Summary with
   highlights, previous-period comparison, readable period labels, OpenCode session/tool/token/
   checklist summary, mini bars, Copy summary, collapsible details, `?period=`),

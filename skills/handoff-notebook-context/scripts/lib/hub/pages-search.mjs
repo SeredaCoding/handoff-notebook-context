@@ -1,5 +1,6 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Search com destaque, teclado, recentes e foco em projeto (v1.3.0) | Antes: busca simples sem destaque nem teclado | Depois: mark, setas/Enter, buscas recentes, sugestoes e filtro so deste projeto
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Remover checkbox Only this project e desabilitar Clear sem filtro (v0.1.4) | Antes: checkbox ligava projeto sozinho e Clear no-op | Depois: filtro de projeto unico e Clear com estado disabled
 
 // Plain-English global Search with highlight, keyboard navigation and recent searches.
 
@@ -30,9 +31,8 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
   <div class="field grow"><label for="searchQ">Search all projects</label><input type="search" id="searchQ" name="q" placeholder="Try: invoice, login error, phinx..." autocomplete="off"></div>
   <div class="field"><label for="searchKind">Type</label><select id="searchKind" name="kind"><option value="">All results</option>${kinds.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select></div>
   <div class="field"><label for="searchProject">Project</label><select id="searchProject" name="project"><option value="">All projects</option>${projectOptions.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("")}</select></div>
-  <label class="check" title="Limit results to the selected project"><input type="checkbox" id="searchOnlyProject"> Only this project</label>
   <button type="submit" class="btn primary">Search</button>
-  <button type="button" class="btn" id="searchClear">Clear filters</button>
+  <button type="button" class="btn" id="searchClear" disabled>Clear filters</button>
   <span class="result-count" id="searchCount">${index.length} item(s) available</span>
 </form>
 <div class="recent-searches" id="recentSearches" aria-label="Recent searches"></div>
@@ -48,7 +48,7 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
   const qInput = document.getElementById("searchQ");
   const kindSel = document.getElementById("searchKind");
   const projectSel = document.getElementById("searchProject");
-  const onlyProject = document.getElementById("searchOnlyProject");
+  const clearBtn = document.getElementById("searchClear");
   const results = document.getElementById("searchResults");
   const count = document.getElementById("searchCount");
   const chips = document.getElementById("searchChips");
@@ -126,8 +126,8 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
     const q = qInput.value.trim();
     const kind = kindSel.value;
     const project = projectSel.value;
-    if (onlyProject.checked && !project) onlyProject.checked = false;
     if (updateUrl) { setParam("q", q); setParam("kind", kind); setParam("project", project); }
+    if (clearBtn) clearBtn.disabled = !(q || kind || project);
     const terms = norm(q).split(/\\s+/).filter(Boolean);
     matches = items.filter((item) => {
       if (kind && item.kind !== kind) return false;
@@ -148,23 +148,17 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
     renderFilterChips(chips, [
       { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; run(true); } },
       { label: "Type", value: kind, text: kind, clear: () => { kindSel.value = ""; run(true); } },
-      { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; onlyProject.checked = false; run(true); } },
+      { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; run(true); } },
     ]);
   }
   qInput.value = qs("q");
   kindSel.value = qs("kind");
   projectSel.value = qs("project");
-  onlyProject.checked = Boolean(projectSel.value);
   renderRecent();
   qInput.addEventListener("input", debounce(() => run(true), 120));
   kindSel.addEventListener("change", () => run(true));
-  projectSel.addEventListener("change", () => { if (projectSel.value) onlyProject.checked = true; else onlyProject.checked = false; run(true); });
-  onlyProject.addEventListener("change", () => {
-    if (!onlyProject.checked) { projectSel.value = ""; }
-    else if (!projectSel.value && projectSel.options.length > 1) { projectSel.selectedIndex = 1; }
-    run(true);
-  });
-  document.getElementById("searchClear").addEventListener("click", () => { qInput.value = ""; kindSel.value = ""; projectSel.value = ""; onlyProject.checked = false; run(true); });
+  projectSel.addEventListener("change", () => run(true));
+  document.getElementById("searchClear").addEventListener("click", () => { qInput.value = ""; kindSel.value = ""; projectSel.value = ""; run(true); });
   more.addEventListener("click", () => { shown += PAGE; render(); });
   document.getElementById("searchToolbar").addEventListener("submit", (ev) => { ev.preventDefault(); rememberSearch(qInput.value); run(true); });
   qInput.addEventListener("keydown", (ev) => {
@@ -187,8 +181,8 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
   results.addEventListener("click", (ev) => {
     const suggest = ev.target.closest ? ev.target.closest("[data-suggest]") : null;
     if (suggest) {
-      if (suggest.dataset.suggest === "clear") { qInput.value = ""; kindSel.value = ""; projectSel.value = ""; onlyProject.checked = false; run(true); }
-      else { projectSel.value = ""; onlyProject.checked = false; run(true); }
+      if (suggest.dataset.suggest === "clear") { qInput.value = ""; kindSel.value = ""; projectSel.value = ""; run(true); }
+      else { projectSel.value = ""; run(true); }
       return;
     }
     const link = ev.target.closest ? ev.target.closest("h3 a") : null;

@@ -3,6 +3,7 @@
 // @data 28-12-2026 13:50 | Tipo: correcao | Motivo: Ativar Quick Peek no hero da pagina de projeto | Antes: data-peek ficava em div oculta | Depois: hero usa data-peek e div oculta removida
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) | Antes: hero alto, 5 cartoes e decisoes longas | Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) | Antes: projeto so mostrava ledger e notas | Depois: sessoes rastreadas, tools, tokens, custo e checklists reais
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Sincronizar URL do seletor de projeto (v0.1.4) | Antes: trocar o select nao atualizava ?key= | Depois: change atualiza show + setParam
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -258,7 +259,7 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
     if (title && title.textContent) document.title = title.textContent + " · Handoff Hub";
   }
   show(qs("key"));
-  if (select) select.addEventListener("change", () => show(select.value));
+  if (select) select.addEventListener("change", () => { show(select.value); setParam("key", select.value); });
   document.getElementById("projectPickerToolbar").addEventListener("submit", (ev) => {
     ev.preventDefault();
     show(select.value);

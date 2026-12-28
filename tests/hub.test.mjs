@@ -7,6 +7,7 @@
 // @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Atualizar asserts para versao 0.1.1 e cobrir motivos do CLI em ingles | Antes: asserts em 1.4.0 | Depois: asserts em 0.1.1 e checagem de mensagens sem portugues
 // @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Cobrir sync de contribuidores GitHub, cache, avatares e CLI (v0.1.2) | Antes: 28 checagens sem contribuidores | Depois: 29 checagens com servidor mock GitHub e fallback offline
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Cobrir UI de contribuidores no Help/Home e versao 0.1.3 | Antes: asserts em 0.1.2 | Depois: asserts em 0.1.3, founder/ranking/avatares data URI e fallback de iniciais
+// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Cobrir correcoes de atrito do audit de UX (v0.1.4) | Antes: asserts em 0.1.3 com Only this project e Clear ativo | Depois: asserts em 0.1.4, sem checkbox redundante, empty state de decisions e sync de URL do projeto
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -286,7 +287,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.1.3");
+assert.equal(ledger.appVersion, "0.1.4");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -363,6 +364,7 @@ assert.ok(projectHtml.includes("Open topics"));
 assert.ok(projectHtml.includes("Recent work"));
 assert.ok(projectHtml.includes("Technical details"));
 assert.ok(projectHtml.includes("projectPicker"));
+assert.ok(projectHtml.includes('setParam("key", select.value)'));
 assert.ok(projectHtml.includes('data-action="rename"'));
 assert.ok(projectHtml.includes('data-action="pin"') || projectHtml.includes('data-action="unpin"'));
 ok("project.html gives a hub-native English project view for every project");
@@ -388,6 +390,7 @@ assert.ok(timelineHtml.includes("tlQ"));
 assert.ok(timelineHtml.includes("tlHideSubtasks"));
 assert.ok(timelineHtml.includes("tlCompact"));
 assert.ok(timelineHtml.includes("tlChips"));
+assert.ok(timelineHtml.includes('id="tlClear" disabled'));
 assert.ok(timelineHtml.includes('id="timeline-events"'));
 assert.ok(timelineHtml.includes("Fix alpha feature"));
 assert.ok(timelineHtml.includes("Alpha handoff"));
@@ -412,7 +415,7 @@ assert.ok(searchHtml.includes('"projectName":"Alpha Project"'));
 assert.ok(!searchHtml.includes('"kind":"Sessão"'));
 assert.ok(searchHtml.includes("searchKind"));
 assert.ok(searchHtml.includes("searchProject"));
-assert.ok(searchHtml.includes("searchOnlyProject"));
+assert.ok(!searchHtml.includes("searchOnlyProject"));
 assert.ok(searchHtml.includes("searchChips"));
 assert.ok(searchHtml.includes("recentSearches"));
 assert.ok(searchHtml.includes("data-suggest"));
@@ -432,6 +435,7 @@ assert.ok(relationsHtml.includes("relProject"));
 assert.ok(relationsHtml.includes("relType"));
 assert.ok(relationsHtml.includes("relQ"));
 assert.ok(relationsHtml.includes("relChips"));
+assert.ok(relationsHtml.includes('id="relClear" disabled'));
 assert.ok(relationsHtml.includes("data-peek="));
 assert.ok(relationsHtml.includes("mouseenter"));
 assert.ok(!relationsHtml.includes("Mapa de relações entre projetos"));
@@ -447,6 +451,8 @@ assert.ok(decisionsHtml.includes("decProject"));
 assert.ok(decisionsHtml.includes("decPeriod"));
 assert.ok(decisionsHtml.includes("decQ"));
 assert.ok(decisionsHtml.includes("decChips"));
+assert.ok(decisionsHtml.includes('id="decEmpty"'));
+assert.ok(decisionsHtml.includes('id="decClear" disabled'));
 assert.ok(decisionsHtml.includes("Alpha Project"));
 assert.ok(decisionsHtml.includes('data-peek-kind="decision"'));
 assert.ok(decisionsHtml.includes("2 days ago"));
@@ -481,6 +487,7 @@ assert.ok(claimsHtml.includes("Expired"));
 assert.ok(claimsHtml.includes("Finished"));
 assert.ok(claimsHtml.includes("claimsState"));
 assert.ok(claimsHtml.includes("claimsChips"));
+assert.ok(claimsHtml.includes('id="claimsClear" disabled'));
 assert.ok(claimsHtml.includes("Copy session ID"));
 assert.ok(!claimsHtml.includes("Mesmo worktree"));
 ok("Active Edits lists edits and conflicts in plain English");
@@ -496,6 +503,7 @@ assert.ok(healthHtml.includes("Needs a page update"));
 assert.ok(healthHtml.includes("Backup copies"));
 assert.ok(healthHtml.includes("healthStatus"));
 assert.ok(healthHtml.includes("healthChips"));
+assert.ok(healthHtml.includes('id="healthClear" disabled'));
 assert.ok(healthHtml.includes("OpenCode database: not used"));
 assert.ok(!healthHtml.includes("views ausentes"));
 ok("Health groups issues, supports per-project update and collapsible technical details");
@@ -511,6 +519,7 @@ assert.ok(archiveHtml.includes('data-label="Project"'));
 assert.ok(archiveHtml.includes("Alpha Project"));
 assert.ok(archiveHtml.includes("Gamma"));
 assert.ok(archiveHtml.includes("archiveChips"));
+assert.ok(archiveHtml.includes('id="archiveClear" disabled'));
 assert.ok(!archiveHtml.includes("Copy command"));
 assert.ok(!archiveHtml.includes("Política de retenção"));
 ok("Archive shows plain-English retention info, mobile cards and Undo-ready actions");
@@ -574,7 +583,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.1.3");
+assert.equal(status.hubVersion, "0.1.4");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
