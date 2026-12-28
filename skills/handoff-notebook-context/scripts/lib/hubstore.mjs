@@ -7,6 +7,7 @@
 // @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) | Antes: Agent com UUID inteiro na interface | Depois: Agent <8 hex> e limite de 38 caracteres
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) | Antes: texto longo da decisao em negrito como titulo | Depois: titulo da nota em destaque e decisao como resumo
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) | Antes: hub limitado ao ledger exportado | Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro
+// @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Config e cache local de contribuidores GitHub no ledger do hub (v0.1.2) | Antes: ledger sem dados de contribuidores | Depois: config contributors, ledger contributors com avatares data URI e fingerprint no inputs hash
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -41,8 +42,9 @@ import {
   resolveOpenCodeDbPath,
   unavailableOpenCodeEnrichment,
 } from "./opencode-db.mjs";
+import { buildContributorsForHub, defaultContributorsConfig, normalizeContributorsConfig } from "./contributors.mjs";
 
-export const HUB_DATA_VERSION = 5;
+export const HUB_DATA_VERSION = 6;
 export const HUB_PAGE_FILES = [
   "index.html",
   "project.html",
@@ -110,7 +112,15 @@ const GENERIC_WORKSPACES = new Set([
 ]);
 
 export function defaultHubConfig() {
-  return { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {}, pinned: [], topicStates: {} };
+  return {
+    archived: [],
+    pausedAfterDays: 14,
+    archiveSuggestDays: 30,
+    displayNames: {},
+    pinned: [],
+    topicStates: {},
+    contributors: defaultContributorsConfig(),
+  };
 }
 
 export function normalizeHubConfig(raw) {
@@ -145,6 +155,7 @@ export function normalizeHubConfig(raw) {
     displayNames,
     pinned,
     topicStates,
+    contributors: normalizeContributorsConfig(raw.contributors),
   };
 }
 
@@ -855,6 +866,8 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     opencodeData = readOpenCodeEnrichment({ dbPath: opencodeDbPath, projects: rootEntries, now });
   }
   nextCache.opencode = { key: opencodeCacheKey, data: opencodeData };
+  const contributors = buildContributorsForHub(store, config.contributors);
+  nextCache.contributors = contributors.fingerprint;
 
   const projects = scanned.map((data) => ({
     key: data.key,
@@ -1130,6 +1143,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
       day,
       projects: keys.map((key) => [key, nextCache.projects[key].fingerprint]),
       opencode: opencodeCacheKey,
+      contributors: contributors.fingerprint,
     })
   );
 
@@ -1157,6 +1171,7 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
     health,
     archive,
     opencode: opencodeData,
+    contributors: contributors.data,
   };
 
   return { globalLedger, cache: nextCache, rescanned, reused, inputsHash };

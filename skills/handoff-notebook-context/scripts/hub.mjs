@@ -5,6 +5,7 @@
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs so update/archive/status | Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates
 // @data 28-12-2026 15:24 | Tipo: correcao | Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) | Antes: uso citava 10 paginas | Depois: 11 paginas e override do banco OpenCode documentado
 // @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) | Antes: motivos de update em portugues | Depois: mensagens de status/update em ingles
+// @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) | Antes: sem comando de contribuidores | Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -47,6 +48,7 @@ import {
 } from "./lib/hubstore.mjs";
 import { renderHubPages } from "./lib/hubview.mjs";
 import { startHubServer } from "./lib/hubserver.mjs";
+import { contributorsCachePath, contributorsStatus, normalizeContributorsConfig, syncContributors } from "./lib/contributors.mjs";
 import { resolveProject, storeRoot } from "./projkey.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -59,6 +61,8 @@ const FLAGS = {
   "--skip-store-views": "bool",
   "--port": "value",
   "--no-open": "bool",
+  "--repo": "value",
+  "--refresh": "bool",
   "--help": "bool",
 };
 
@@ -73,14 +77,18 @@ function usage() {
     "  node hub.mjs unarchive <key> [--store <dir>] [--output <dir>] [--json] [--now <ms>]",
     "  node hub.mjs status  [--store <dir>] [--json] [--now <ms>]",
     "  node hub.mjs serve   [--store <dir>] [--output <dir>] [--port <n>] [--no-open] [--json]",
+    "  node hub.mjs contributors [sync] [--store <dir>] [--output <dir>] [--repo <owner/name>] [--refresh] [--json]",
+    "  node hub.mjs contributors status [--store <dir>] [--json]",
     "",
     "Commands:",
-    "  build (default)   Build global-ledger.json and the 11 hub pages incrementally",
-    "  update            Refresh project views only for changed stores, then build the hub",
-    "  archive <key>     Mark a project as archived in hub-config.json and rebuild the hub",
-    "  unarchive <key>   Remove a project from archived and rebuild the hub",
-    "  status            Print a summary of projects, status and hub outputs",
-    "  serve             Start a local-only server with one-click actions and open the hub",
+    "  build (default)      Build global-ledger.json and the 11 hub pages incrementally",
+    "  update               Refresh project views only for changed stores, then build the hub",
+    "  archive <key>        Mark a project as archived in hub-config.json and rebuild the hub",
+    "  unarchive <key>      Remove a project from archived and rebuild the hub",
+    "  status               Print a summary of projects, status and hub outputs",
+    "  serve                Start a local-only server with one-click actions and open the hub",
+    "  contributors [sync]  Sync GitHub contributors into local cache/avatars, then rebuild the hub",
+    "  contributors status  Show the cached contributors summary",
     "",
     "Options:",
     "  --store <dir>        Handoff store (default: $HANDOFF_HOME or ~/.local/share/opencode/handoffs)",
@@ -91,10 +99,13 @@ function usage() {
     "  --port <n>           serve: local port (default: 4173; 0 picks a free port)",
     "  --no-open            serve: do not open the browser automatically",
     "  --skip-store-views   update: only rebuild the hub, do not run store view scripts",
+    "  --repo <owner/name>  contributors: GitHub repository override (saved in hub-config.json)",
+    "  --refresh            contributors: ignore ETag/TTL and fetch again",
     "",
     "Environment:",
     "  HANDOFF_HOME         Override the handoff store",
     "  HANDOFF_OPENCODE_DB  Override the read-only OpenCode database path (off disables enrichment)",
+    "  GITHUB_TOKEN / GH_TOKEN  Optional GitHub token for higher contributors API limits",
   ].join("\n");
 }
 
@@ -298,6 +309,33 @@ function runStoreRefresh(store, dir, key, now, force) {
   }
 }
 
+async function syncContributorsCommand({ store, output, repo = "", refresh = false, now = Date.now() } = {}) {
+  const config = loadHubConfig(store);
+  const targetRepo = String(repo || config.contributors.repo || "").trim();
+  if (!targetRepo) fail("contributors repo is not configured (use --repo owner/name)", 2);
+  if (repo && targetRepo !== config.contributors.repo) {
+    config.contributors = normalizeContributorsConfig({ ...config.contributors, repo: targetRepo });
+    saveHubConfig(store, config);
+  }
+  const result = await syncContributors({ store, config: { ...config.contributors, repo: targetRepo }, repo: targetRepo, refresh, now });
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return {
+    ok: true,
+    command: "contributors",
+    action: result.unchanged ? "unchanged" : "synced",
+    repo: result.cache.repo,
+    repoUrl: result.cache.repoUrl,
+    cachePath: contributorsCachePath(store),
+    totalContributors: result.cache.totalContributors,
+    founder: result.cache.founder ? { login: result.cache.founder.login, name: result.cache.founder.name || result.cache.founder.login, contributions: result.cache.founder.contributions || 0 } : null,
+    fetchedAt: result.cache.fetchedAt,
+    changed: build.changed,
+    skipped: build.skipped,
+    written: build.written,
+    inputsHash: build.inputsHash,
+  };
+}
+
 export function updateHub({ store, output, force = false, now = Date.now(), skipStoreViews = false, onlyKey = "" } = {}) {
   const viewsDir = output || path.join(store, "views");
   const stores = [];
@@ -406,6 +444,15 @@ export function statusHub({ store, now = Date.now() } = {}) {
     stale: Boolean(cache && (rescanned.length > 0 || reused.length !== (globalLedger.projects || []).length)),
     totals: globalLedger.totals,
     config: globalLedger.config,
+    contributors: globalLedger.contributors
+      ? {
+          synced: Boolean(globalLedger.contributors.synced),
+          repo: globalLedger.contributors.repo,
+          totalContributors: globalLedger.contributors.totalContributors || 0,
+          founder: globalLedger.contributors.founder ? { login: globalLedger.contributors.founder.login, name: globalLedger.contributors.founder.name } : null,
+          fetchedAt: globalLedger.contributors.fetchedAt || null,
+        }
+      : null,
     projects: globalLedger.projects.map((p) => ({
       key: p.key,
       status: p.status,
@@ -453,6 +500,27 @@ function printResult(result) {
   }
   if (result.command === "archive" || result.command === "unarchive") {
     process.stdout.write(`${result.command}: ${result.key} -> archived=${result.archived}\n`);
+  }
+  if (result.command === "contributors") {
+    if (result.action === "status") {
+      if (!result.synced) {
+        process.stdout.write(`contributors: not synced yet for ${result.repo || "(no repo configured)"}; run node hub.mjs contributors\n`);
+      } else {
+        process.stdout.write(
+          `contributors: ${result.repo} - ${result.totalContributors} contributor(s), founder ${result.founder ? result.founder.login : "unknown"}, synced ${result.fetchedAt || "unknown"}\n`
+        );
+      }
+      return;
+    }
+    process.stdout.write(
+      `contributors: ${result.repo} - ${result.action} (${result.totalContributors} contributor(s), founder ${result.founder ? result.founder.login : "unknown"})\n`
+    );
+    process.stdout.write(
+      result.changed
+        ? `hub: ${result.written.length} file(s) written - contributors cache updated\n`
+        : `hub: no changes - ${HUB_PAGE_FILES.length} pages kept\n`
+    );
+    return;
   }
   const label = result.command === "update" ? "hub" : result.command === "archive" || result.command === "unarchive" ? "hub" : "hub";
   if (result.changed) {
@@ -502,6 +570,22 @@ async function main() {
     });
   } else if (command === "status") {
     result = statusHub({ store, now });
+  } else if (command === "contributors") {
+    const sub = String(args[0] || "sync").trim();
+    if (sub === "status") {
+      const config = loadHubConfig(store);
+      result = { ...contributorsStatus(store, config.contributors), command: "contributors", action: "status" };
+    } else if (sub === "sync" || sub === "refresh") {
+      result = await syncContributorsCommand({
+        store,
+        output,
+        repo: options.repo || "",
+        refresh: Boolean(options.refresh) || sub === "refresh",
+        now,
+      });
+    } else {
+      fail(`unknown contributors command: ${sub}\n\n${usage()}`, 2);
+    }
   } else if (command === "serve") {
     let port = 4173;
     if (options.port !== undefined && options.port !== "") {

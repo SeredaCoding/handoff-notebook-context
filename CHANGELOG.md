@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-28
+
+### Added
+
+- **GitHub contributors sync backend** (`scripts/lib/contributors.mjs`):
+  - Optional `contributors` block in `hub-config.json`: `repo` (default `SeredaCoding/handoff-notebook-context`), `founder`, `limit`, `avatarSize`, `ttlHours`, `autoSync` (default `false`).
+  - New CLI commands: `node hub.mjs contributors [sync] [--repo owner/name] [--refresh] [--json]` and
+    `node hub.mjs contributors status [--json]`.
+  - Sync reads the public GitHub API (with optional `GITHUB_TOKEN`/`GH_TOKEN` for higher rate limits),
+    supports ETag/304 cache reuse, resolves the founder from config/owner/first commit, ranks
+    contributors by contribution count, and downloads avatars into a local `contributors-avatars/`
+    directory with size/type validation and initials-ready fallback metadata.
+  - Writes an atomic local cache `$HANDOFF_HOME/hub-contributors.json` (never committed) and embeds
+    cached avatars as `data:` URIs in `global-ledger.json` for offline, self-contained pages.
+  - `build`/`update`/`status`/`serve` never call the network; they only read the local cache.
+    Network/API failures keep the previous cache intact and return a clear CLI error.
+- Hub config defaults and `global-ledger.json` (data version 6) now include the contributors cache
+  summary; hub tests expanded to 29 checks with a local mock GitHub API/avatar server, ETag reuse,
+  path-safe avatars, founder/ranking assertions and offline fallback.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed
@@ -343,6 +363,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.2
 [0.1.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.1
 [0.1.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.0
 [0.0.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.0.9

@@ -5,16 +5,18 @@
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Atualizar versao esperada para v1.3.1 | Antes: asserts em 1.3.0 | Depois: asserts em 1.3.1
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Cobrir timeline clara e enriquecimento OpenCode DB (v1.4.0) | Antes: asserts em 1.3.1 e labels W22 | Depois: asserts em 1.4.0, meses/semanas legiveis e fixture SQLite read-only com fallback
 // @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Atualizar asserts para versao 0.1.1 e cobrir motivos do CLI em ingles | Antes: asserts em 1.4.0 | Depois: asserts em 0.1.1 e checagem de mensagens sem portugues
+// @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Cobrir sync de contribuidores GitHub, cache, avatares e CLI (v0.1.2) | Antes: 28 checagens sem contribuidores | Depois: 29 checagens com servidor mock GitHub e fallback offline
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
@@ -49,6 +51,40 @@ function runHub(args, opts = {}) {
     throw new Error(`hub ${args.join(" ")} failed (${res.status})\nstdout: ${res.stdout}\nstderr: ${res.stderr}`);
   }
   return JSON.parse(res.stdout);
+}
+
+function runHubAsync(args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [HUB, ...args], {
+      env: { ...process.env, ...(opts.env || {}) },
+      windowsHide: true,
+    });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`hub ${args.join(" ")} timed out\nstdout: ${stdout}\nstderr: ${stderr}`));
+    }, 180000);
+    child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
+    child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+    child.on("error", (error) => { clearTimeout(timer); reject(error); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code !== 0 && !opts.allowFail) {
+        reject(new Error(`hub ${args.join(" ")} failed (${code})\nstdout: ${stdout}\nstderr: ${stderr}`));
+        return;
+      }
+      if (opts.allowFail) {
+        resolve({ code, stdout, stderr });
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch (error) {
+        reject(new Error(`hub ${args.join(" ")} returned invalid JSON: ${error.message}\n${stdout}\n${stderr}`));
+      }
+    });
+  });
 }
 
 function read(file) {
@@ -248,8 +284,8 @@ for (const page of PAGES) {
 ok("all 11 hub pages are plain-English, self-contained and free of absolute temp paths");
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
-assert.equal(ledger.version, 5);
-assert.equal(ledger.appVersion, "0.1.1");
+assert.equal(ledger.version, 6);
+assert.equal(ledger.appVersion, "0.1.2");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -534,7 +570,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.1.1");
+assert.equal(status.hubVersion, "0.1.2");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -743,7 +779,22 @@ assert.ok(!fs.existsSync(path.join(ghostStore, "ghost-1234", "views", "index.htm
 const storeDirs = fs.readdirSync(ghostStore).filter((n) => n !== "views" && n !== "global-ledger.json" && n !== "hub-config.json");
 assert.deepEqual(storeDirs, ["ghost-1234"]);
 const ghostConfig = JSON.parse(read(path.join(ghostStore, "hub-config.json")));
-assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30, displayNames: {}, pinned: [], topicStates: {} });
+assert.deepEqual(ghostConfig, {
+  archived: [],
+  pausedAfterDays: 14,
+  archiveSuggestDays: 30,
+  displayNames: {},
+  pinned: [],
+  topicStates: {},
+  contributors: {
+    repo: "SeredaCoding/handoff-notebook-context",
+    founder: "",
+    limit: 12,
+    avatarSize: 96,
+    ttlHours: 24,
+    autoSync: false,
+  },
+});
 ok("update skips unavailable project roots gracefully and honors --output");
 
 // --- OpenCode SQLite enrichment (fixture, read-only) ---
@@ -890,6 +941,121 @@ ok("update skips unavailable project roots gracefully and honors --output");
     }
     ok("OpenCode SQLite enrichment is read-only, cached, path-safe and feeds Project, History, Period Summary and Health");
   }
+}
+
+// --- GitHub contributors sync (mock API, local avatars, offline fallback) ---
+{
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+  const calls = { repo: 0, contributors: 0, users: 0, avatars: 0 };
+  const mock = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    const sendJson = (status, payload, headers = {}) => {
+      res.writeHead(status, { "Content-Type": "application/json", ...headers });
+      res.end(payload == null ? "" : JSON.stringify(payload));
+    };
+    if (url.pathname === "/repos/acme/demo") {
+      calls.repo++;
+      sendJson(200, { full_name: "acme/demo", html_url: "https://github.com/acme/demo", description: "Demo hub repo", owner: { login: "founder" } });
+      return;
+    }
+    if (url.pathname === "/repos/acme/demo/contributors") {
+      calls.contributors++;
+      if (req.headers["if-none-match"] === 'W/"mock-etag"') {
+        sendJson(304, null, { ETag: 'W/"mock-etag"' });
+        return;
+      }
+      sendJson(
+        200,
+        [
+          { login: "alice", html_url: "https://github.com/alice", avatar_url: `http://127.0.0.1:${mock.address().port}/avatars/alice.png`, contributions: 6, type: "User" },
+          { login: "founder", html_url: "https://github.com/founder", avatar_url: `http://127.0.0.1:${mock.address().port}/avatars/founder.png`, contributions: 10, type: "User" },
+          { login: "bob", html_url: "https://github.com/bob", avatar_url: `http://127.0.0.1:${mock.address().port}/avatars/bob.png`, contributions: 2, type: "User" },
+        ],
+        { ETag: 'W/"mock-etag"' }
+      );
+      return;
+    }
+    if (url.pathname.startsWith("/users/")) {
+      calls.users++;
+      const login = url.pathname.split("/").pop();
+      sendJson(200, {
+        login,
+        name: login === "founder" ? "Founder Name" : login === "alice" ? "Alice Dev" : "Bob",
+        html_url: `https://github.com/${login}`,
+        avatar_url: `http://127.0.0.1:${mock.address().port}/avatars/${login}.png`,
+      });
+      return;
+    }
+    if (url.pathname.startsWith("/avatars/")) {
+      calls.avatars++;
+      res.writeHead(200, { "Content-Type": "image/png", "Content-Length": png.length });
+      res.end(png);
+      return;
+    }
+    sendJson(404, { message: "Not found" });
+  });
+  await new Promise((resolve) => mock.listen(0, "127.0.0.1", resolve));
+  const mockBase = `http://127.0.0.1:${mock.address().port}`;
+  const cBase = fs.mkdtempSync(path.join(os.tmpdir(), "hub-contributors-test-"));
+  const cStore = path.join(cBase, "handoffs");
+  fs.mkdirSync(path.join(cStore, "views"), { recursive: true });
+  const cProj = makeProject(cBase, cStore, "contrib", { created: NOW - 1 * DAY, sessionStatus: "done", files: ["src/app.js"] });
+  fs.writeFileSync(
+    path.join(cStore, "hub-config.json"),
+    JSON.stringify({ contributors: { repo: "acme/demo", founder: "founder", limit: 2 } }, null, 2)
+  );
+  try {
+    const sync1 = await runHubAsync(["contributors", "--store", cStore, "--now", String(NOW), "--json"], { env: { HANDOFF_GITHUB_API: mockBase } });
+    assert.equal(sync1.ok, true);
+    assert.equal(sync1.action, "synced");
+    assert.equal(sync1.repo, "acme/demo");
+    assert.equal(sync1.totalContributors, 3);
+    assert.equal(sync1.founder.login, "founder");
+    assert.equal(sync1.changed, true);
+    const cache = JSON.parse(read(path.join(cStore, "hub-contributors.json")));
+    assert.equal(cache.repo, "acme/demo");
+    assert.equal(cache.contributors.length, 3);
+    assert.equal(cache.contributors[0].login, "founder");
+    assert.equal(cache.contributors[0].name, "Founder Name");
+    assert.equal(cache.contributors[0].contributions, 10);
+    assert.equal(cache.contributors[0].isFounder, true);
+    assert.equal(cache.contributors[1].login, "alice");
+    assert.ok(cache.contributors[0].avatarFile);
+    assert.ok(fs.existsSync(path.join(cStore, "contributors-avatars", cache.contributors[0].avatarFile)));
+    const avatarFiles = fs.readdirSync(path.join(cStore, "contributors-avatars"));
+    assert.equal(avatarFiles.length, 2, "only founder and top limit contributors download avatars");
+    assert.ok(!avatarFiles.some((file) => file.startsWith("bob-")));
+    const cLedger = JSON.parse(read(path.join(cStore, "global-ledger.json")));
+    assert.equal(cLedger.contributors.synced, true);
+    assert.equal(cLedger.contributors.repo, "acme/demo");
+    assert.equal(cLedger.contributors.founder.name, "Founder Name");
+    assert.ok(cLedger.contributors.founder.avatar.startsWith("data:image/png;base64,"));
+    assert.equal(cLedger.contributors.contributors.length, 3);
+    assert.ok(cLedger.contributors.contributors[0].avatar.startsWith("data:image/png;base64,"));
+    assert.equal(cLedger.contributors.contributors[2].avatar, "");
+    assert.ok(!JSON.stringify(cLedger.contributors).includes(cBase), "contributors ledger has no temp paths");
+    const st = await runHubAsync(["contributors", "status", "--store", cStore, "--json"]);
+    assert.equal(st.synced, true);
+    assert.equal(st.totalContributors, 3);
+    assert.equal(st.founder.login, "founder");
+    const avatarsBefore = calls.avatars;
+    const sync2 = await runHubAsync(["contributors", "--store", cStore, "--now", String(NOW + 1000), "--json"], { env: { HANDOFF_GITHUB_API: mockBase } });
+    assert.equal(sync2.action, "unchanged");
+    assert.equal(calls.avatars, avatarsBefore, "etag 304 reuses cached avatars");
+    const offlineBuild = await runHubAsync(["build", "--store", cStore, "--now", String(NOW), "--json"], { env: { HANDOFF_GITHUB_API: "http://127.0.0.1:1" } });
+    assert.equal(offlineBuild.totals.projects, 1);
+    assert.equal(JSON.parse(read(path.join(cStore, "global-ledger.json"))).contributors.synced, true);
+    const failed = await runHubAsync(["contributors", "--store", cStore, "--refresh", "--now", String(NOW + 2000), "--json"], {
+      env: { HANDOFF_GITHUB_API: "http://127.0.0.1:1" },
+      allowFail: true,
+    });
+    assert.notEqual(failed.code, 0);
+    assert.equal(JSON.parse(read(path.join(cStore, "hub-contributors.json"))).repo, "acme/demo");
+  } finally {
+    await new Promise((resolve) => mock.close(resolve));
+    fs.rmSync(cBase, { recursive: true, force: true });
+  }
+  ok("contributors sync uses mock GitHub API, caches avatars locally, reuses ETag and keeps cache offline");
 }
 
 fs.rmSync(fx.base, { recursive: true, force: true });

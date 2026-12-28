@@ -84,6 +84,7 @@ node "<skill_dir>/scripts/hub.mjs" serve
 node "<skill_dir>/scripts/hub.mjs" status
 node "<skill_dir>/scripts/hub.mjs" archive <project-key>
 node "<skill_dir>/scripts/hub.mjs" unarchive <project-key>
+node "<skill_dir>/scripts/hub.mjs" contributors [sync|status] [--repo owner/name] [--refresh]
 ```
 
 `<skill_dir>` is the directory containing this `SKILL.md`.
@@ -314,7 +315,10 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   static `file://` pages still work with clear fallback messages. Supports `--store`, `--output`,
   `--force`, `--json`, `--now`, `--skip-store-views` and deep links (`?project=`, `?status=`,
   `?tag=`, `?q=`, `?period=`, `?month=`, `?week=`, `?granularity=week`, `?kind=`, `?state=`,
-  `?mode=`, `?type=`). When Node exposes `node:sqlite` and the local OpenCode DB exists
+  `?mode=`, `?type=`). `hub.mjs contributors [sync]` is the only command that contacts GitHub
+  (public API, optional `GITHUB_TOKEN`/`GH_TOKEN`): it caches `$HANDOFF_HOME/hub-contributors.json`
+  plus local avatars in `contributors-avatars/` and rebuilds the hub; `contributors status` reads
+  the cache. Normal builds read only the cache and work offline. When Node exposes `node:sqlite` and the local OpenCode DB exists
   (`~/.local/share/opencode/opencode.db`), the hub also opens it **read-only** (never `account`,
   `auth.json` or credentials; never raw conversation content) to aggregate tracked sessions,
   durations, cost/tokens, tool call/error counts, sanitized edited files, message events, agents/

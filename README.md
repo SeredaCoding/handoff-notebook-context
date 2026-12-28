@@ -258,6 +258,25 @@ root mapping in `views/.hub-cache.json`. If `node:sqlite` or the database is una
 keeps working from saved notes and shows a plain fallback note in Health. Use
 `HANDOFF_OPENCODE_DB=<path>` to point elsewhere or `HANDOFF_OPENCODE_DB=off` to disable it.
 
+### GitHub contributors sync
+
+The hub can cache GitHub contributors for the hub project (default
+`SeredaCoding/handoff-notebook-context`) without touching the network during normal builds:
+
+```sh
+node hub.mjs contributors                # sync API + avatars, then rebuild the hub
+node hub.mjs contributors --refresh      # ignore ETag and fetch again
+node hub.mjs contributors --repo owner/name --json
+node hub.mjs contributors status
+```
+
+Configure it in `hub-config.json` under `contributors` (`repo`, `founder`, `limit`,
+`avatarSize`, `ttlHours`, `autoSync`). The sync uses the public GitHub API (optional
+`GITHUB_TOKEN`/`GH_TOKEN` for higher rate limits), stores `hub-contributors.json` and
+`contributors-avatars/` in `$HANDOFF_HOME`, and embeds cached avatars as `data:` URIs in the
+pages. `build`, `update`, `status` and `serve` never call the network and simply show nothing /
+a sync hint when no cache exists. If an API/network request fails, the previous cache is kept.
+
 One-click actions (`Update project pages`, `Archive`, `Reactivate`) work when the hub is opened
 with the local-only server:
 
@@ -537,6 +556,8 @@ human-readable summary.
 | `HANDOFF_BRANCHGUARD_SCRIPT` | plugin | first existing candidate | Explicit path to `branchguard.mjs` |
 | `OPENCODE_BIN` | `retro`, `polish`, `title-sessions` | auto-detected | Explicit path to the `opencode` executable when it is not on `PATH` |
 | `HANDOFF_OPENCODE_DB` | `hub.mjs` | `~/.local/share/opencode/opencode.db` | Override the read-only OpenCode SQLite path for enrichment; `off` disables it |
+| `GITHUB_TOKEN` / `GH_TOKEN` | `hub.mjs contributors` | _(none)_ | Optional GitHub token for higher public API rate limits during contributor sync |
+| `HANDOFF_GITHUB_API` | `hub.mjs contributors` | `https://api.github.com` | Override GitHub API base (tests/enterprise GitHub) |
 
 The plugin resolves `branchguard.mjs` in this order: `HANDOFF_BRANCHGUARD_SCRIPT`, the plugin's own
 `scripts/` directory, then the global skill directories under `~/.agents/skills`, `~/.config/opencode/skills`,
