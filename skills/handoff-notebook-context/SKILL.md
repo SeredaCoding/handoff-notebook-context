@@ -285,7 +285,7 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   session ids); same filters as timeline plus `--limit`, `--format terminal|md|json`.
 - `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 11 self-contained,
   **plain-English** pages designed for non-technical readers: `index.html` (editorial Home:
-  “What should I pick up next?”, attention triage columns, handled recently, changed in last 7
+  “What should I pick up next?” with actionable topic and Copy resume prompt, attention triage columns, handled recently, changed in last 7
   days, grouped project cards with pin/rename/Quick Peek/sparkline), `project.html` (hub-native
   English project page `?key=<project-key>` including native **Files and graph** (co-change SVG,
   hot files, Quick Peek, explicit empty state) and collapsed **How the work happened** after

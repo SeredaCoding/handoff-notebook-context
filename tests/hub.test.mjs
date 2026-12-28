@@ -16,6 +16,7 @@
 // @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Cobrir consolidacao da versao 0.2.0 | Antes: asserts em 0.1.9 | Depois: asserts em 0.2.0, Search com prompt inicial, Archive paginado e CSS do filter-more
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Cobrir card-actions e alinhamento de botoes na versao 0.2.1 | Antes: asserts em 0.2.0 | Depois: asserts em 0.2.1, card-actions em Home/Project/Health e archive-actions
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Cobrir grafo nativo de arquivos por projeto na versao 0.2.2 | Antes: asserts em 0.2.1 | Depois: asserts em 0.2.2, project-file-graphs, Files and graph e fallback vazio
+// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Cobrir Copy resume prompt e prioridade da Home na versao 0.2.3 | Antes: asserts em 0.2.2 | Depois: asserts em 0.2.3, botoes de prompt em Home/Project
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -295,7 +296,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.2.2");
+assert.equal(ledger.appVersion, "0.2.3");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -339,6 +340,8 @@ assert.ok(indexHtml.includes("Archived"));
 assert.ok(indexHtml.includes("Last work"));
 assert.ok(indexHtml.includes("Ship alpha"));
 assert.ok(indexHtml.includes("Copy summary"));
+assert.ok(indexHtml.includes("Copy resume prompt"));
+assert.ok(indexHtml.includes("Continue work on"));
 assert.ok(indexHtml.includes("Print overview"));
 assert.ok(indexHtml.includes("Update project pages"));
 assert.ok(indexHtml.includes('data-action="update"'));
@@ -381,6 +384,8 @@ assert.ok(projectHtml.includes('data-file-graph="'));
 assert.ok(projectHtml.includes('"src/shared.js"'));
 assert.ok(projectHtml.includes("Hot files"));
 assert.ok(projectHtml.includes('class="action-row card-actions"'));
+assert.ok(projectHtml.includes("Copy resume prompt"));
+assert.ok(projectHtml.includes("Continue work on"));
 assert.ok(projectHtml.includes('<summary class="btn">More</summary>'));
 assert.ok(projectHtml.includes("projectPicker"));
 assert.ok(projectHtml.includes('setParam("key", select.value)'));
@@ -619,7 +624,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.2.2");
+assert.equal(status.hubVersion, "0.2.3");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---

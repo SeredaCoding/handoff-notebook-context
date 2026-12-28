@@ -13,6 +13,7 @@
 // @data 28-12-2026 17:46 | Tipo: correcao | Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) | Antes: display:flex do body vencia o details fechado | Depois: regra :not([open]) oculta o corpo
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) | Antes: alturas e rodapes variados entre cards | Depois: card-actions padronizado e summary.btn alinhado em action-row
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) | Antes: sem area de grafo de arquivos no hub | Depois: file-graph-shell responsivo com dim de hover e rotulos
+// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) | Antes: apenas Copy summary curto | Depois: prompt pronto para continuar no agente
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -1121,6 +1122,34 @@ export function themeChips(themes, limit = 8) {
   return `<div class="chips">${list
     .map((t) => `<a class="chip" href="index.html?tag=${encodeURIComponent(t)}" title="Show projects with this topic">${esc(t)}</a>`)
     .join("")}</div>`;
+}
+
+export function buildResumePrompt(gl, key, { topic = null, now = (gl && gl.now) || Date.now() } = {}) {
+  const project = (gl && Array.isArray(gl.projects) ? gl.projects.find((item) => item.key === key) : null) || { key };
+  const name = nameFor(gl, key);
+  const threads = ((gl && gl.threads) || [])
+    .filter((item) => item.project === key && !item.topicState?.done && !(item.topicState?.snoozedUntil > now))
+    .slice()
+    .sort((a, b) => (Number(b.lastAt) || 0) - (Number(a.lastAt) || 0) || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  const pending = ((gl && gl.pending) || []).filter((item) => item.project === key).slice(0, 6);
+  const last = project.lastHandoff || null;
+  const lines = [`Continue work on "${name}" (${key}).`];
+  if (project.status) lines.push(`Status: ${humanStatus(project, now)}.`);
+  const focus = topic || threads[0] || null;
+  if (focus) {
+    lines.push(`Focus topic: ${focus.text}${focus.category ? ` (${categoryLabel(focus.category)}` : ""}${focus.sourceTitle ? `${focus.category ? ", " : " ("}from "${focus.sourceTitle}"` : ""}${focus.category || focus.sourceTitle ? ")." : "."}`);
+  }
+  if (last) lines.push(`Last work: ${last.title}${last.date ? ` (${formatLocal(last.date)})` : ""}.`);
+  if (threads.length) {
+    lines.push("Open topics:");
+    for (const thread of threads.slice(0, 4)) lines.push(`- ${thread.text}`);
+  }
+  if (pending.length) {
+    lines.push("Open items:");
+    for (const item of pending) lines.push(`- ${item.text}`);
+  }
+  lines.push("Verify current git status, relevant notes, and branch claims before editing.");
+  return lines.join("\n");
 }
 
 export function hubPage({ page, title, subtitle, body, script = "", extraCss = "", now = Date.now(), gl = null }) {

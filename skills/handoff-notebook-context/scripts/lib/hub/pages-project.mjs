@@ -7,12 +7,14 @@
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) | Antes: How the work happened ocupava o topo antes de topics/items | Depois: detalhes recolhidos no fim, ocultos no Simple view
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) | Antes: More era btn sm em linha com btn normal | Depois: todos btn na mesma altura via card-actions
 // @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) | Antes: projetos sem grafo proprio no hub | Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito
+// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) | Antes: menu More so tinha Copy summary curto | Depois: acao direta copia prompt completo com topicos e pendencias
 
 // Hub-native plain-English project page (project.html?key=...).
 
 import { scrubAbsolutePaths } from "../common.mjs";
 import {
   badge,
+  buildResumePrompt,
   categoryLabel,
   compactNumber,
   esc,
@@ -312,6 +314,7 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
     <div class="action-row card-actions">
       <a class="btn primary" href="timeline.html?project=${encodeURIComponent(key)}">Open History</a>
       <a class="btn" href="index.html#projects">Back to projects</a>
+      <button type="button" class="btn copy-btn" data-copy="${esc(buildResumePrompt(gl, key, { now }))}">Copy resume prompt</button>
       <details class="card-menu"><summary class="btn">More</summary><div class="menu-list">
         <button type="button" data-action="rename" data-key="${esc(key)}" data-name="${esc(name)}">Rename</button>
         <button type="button" data-action="${p.pinned ? "unpin" : "pin"}" data-key="${esc(key)}">${p.pinned ? "Unpin" : "Pin"}</button>

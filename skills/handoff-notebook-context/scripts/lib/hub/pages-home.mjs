@@ -4,10 +4,11 @@
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Faixa compacta de contribuidores na Home (v0.1.3) | Antes: Home sem founder/contribuidores | Depois: faixa com founder, mini avatares e link para o Help
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Compactar acoes de manutencao da Home em uma unica linha (v0.1.7) | Antes: tres cards grandes de manutencao | Depois: barra unica de botoes, menos altura e ruido visual
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Aplicar card-actions nos cards e barra de manutencao da Home (v0.2.1) | Antes: actions sem contrato de alinhamento | Depois: classes card-actions em project card e maintenance row
+// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Home prioriza topico acionavel no hero e adiciona Copy resume prompt (v0.2.3) | Antes: hero mostrava so a ultima nota | Depois: topico de atencao primeiro com fallback para nota e botao de prompt
 
 // Plain-English Home: one clear next step, attention triage, projects and latest notes.
 
-import { DAY_MS, badge, categoryLabel, esc, helpTip, hubPage, humanStatus, kindBadge, kindLabel, localDateKey, nameFor, nowStamp, peekData, projectPageHref, serverNote, sparkline, statusBadge, taskStatusBadge, themeChips, timeTag } from "./base.mjs";
+import { buildResumePrompt, DAY_MS, badge, categoryLabel, esc, helpTip, hubPage, humanStatus, kindBadge, kindLabel, localDateKey, nameFor, nowStamp, peekData, projectPageHref, serverNote, sparkline, statusBadge, taskStatusBadge, themeChips, timeTag } from "./base.mjs";
 import { renderContributorsStrip } from "./contributors-view.mjs";
 
 function recentHandoffs(gl, limit = 10) {
@@ -86,18 +87,20 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
   const pendingTop = (gl.pending || []).slice(0, 6);
   const handoffs = recentHandoffs(gl, 10);
   const resumeHandoff = handoffs[0] || null;
-  const resumeThread = attention.find((t) => t.category !== "sem-retomada") || attention[0] || null;
+  const resumeThread = attention.find((t) => t.category === "retomar") || attention.find((t) => t.category !== "sem-retomada") || attention[0] || null;
   const latestProject = projects.find((p) => p.lastHandoff) || null;
-  const resumeTitle = resumeHandoff ? resumeHandoff.title : resumeThread ? resumeThread.text : latestProject && latestProject.lastHandoff ? latestProject.lastHandoff.title : "No work has been recorded yet.";
-  const resumeProjectKey = resumeHandoff ? resumeHandoff.project : resumeThread ? resumeThread.project : latestProject ? latestProject.key : "";
-  const resumeHref = resumeHandoff ? resumeHandoff.href : resumeThread ? projectPageHref(resumeThread.project, "topics") : latestProject && latestProject.lastHandoff ? latestProject.lastHandoff.href : "";
-  const resumeMeta = resumeHandoff
-    ? `${resumeHandoff.projectName} · ${kindLabel(resumeHandoff.kind)} · ${timeTag(resumeHandoff.date, now)}`
-    : resumeThread
+  const useThread = Boolean(resumeThread);
+  const resumeTitle = useThread ? resumeThread.text : resumeHandoff ? resumeHandoff.title : latestProject && latestProject.lastHandoff ? latestProject.lastHandoff.title : "No work has been recorded yet.";
+  const resumeProjectKey = useThread ? resumeThread.project : resumeHandoff ? resumeHandoff.project : latestProject ? latestProject.key : "";
+  const resumeHref = useThread ? projectPageHref(resumeThread.project, "topics") : resumeHandoff ? resumeHandoff.href : latestProject && latestProject.lastHandoff ? latestProject.lastHandoff.href : "";
+  const resumeMeta = useThread
     ? `${nameFor(gl, resumeThread.project)} · ${categoryLabel(resumeThread.category)} · ${timeTag(resumeThread.createdAt, now)}`
+    : resumeHandoff
+    ? `${resumeHandoff.projectName} · ${kindLabel(resumeHandoff.kind)} · ${timeTag(resumeHandoff.date, now)}`
     : latestProject && latestProject.lastHandoff
     ? `${nameFor(gl, latestProject.key)} · ${timeTag(latestProject.lastHandoff.date, now)}`
     : "";
+  const resumePrompt = resumeProjectKey ? buildResumePrompt(gl, resumeProjectKey, { topic: useThread ? resumeThread : null, now }) : "";
 
   const changedItems = [
     ...recentSessions.slice(0, 4).map((s) => ({ date: s.created, project: s.project, title: s.title, kind: s.parentId ? "Subtask" : "Work session", href: s.noteFile ? `../${s.project}/${s.noteFile}` : projectPageHref(s.project) })),
@@ -147,9 +150,10 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
   <div class="lead-kicker">Pick up where you left off</div>
   <h3 class="lead-title">${resumeHref ? `<a href="${esc(resumeHref)}">${esc(clip(resumeTitle, 140))}</a>` : esc(clip(resumeTitle, 140))}</h3>
   <div class="lead-meta">${resumeMeta}</div>
-  <div class="action-row">
+  <div class="action-row card-actions">
     ${resumeHref ? `<a class="btn primary" href="${esc(resumeHref)}">Open this</a>` : ""}
     ${resumeProjectKey ? `<a class="btn" href="${projectPageHref(resumeProjectKey)}">Open project page</a>` : ""}
+    ${resumePrompt ? `<button type="button" class="btn" data-copy="${esc(resumePrompt)}">Copy resume prompt</button>` : ""}
     <span class="small muted">${recentSessions.length} work sessions · ${recentNotes.length} handoff notes in the last 7 days</span>
   </div>
 </section>`;
@@ -237,7 +241,7 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
       meta: last ? `Last work: ${last.title}` : "",
       bodyHtml: `<div class="peek-section"><h4>At a glance</h4><p class="small">${p.counts.pending} open item(s) · ${p.counts.attentionThreads} open topic(s) · ${p.counts.openClaims} active edit(s).</p></div>${last ? `<div class="peek-section"><h4>Last work</h4><p class="small">${timeTag(last.date, now)} · <a href="${esc(last.href)}">${esc(last.title)}</a></p></div>` : ""}<div class="peek-section"><h4>Open</h4><div class="action-row"><a class="btn primary" href="${projectPageHref(p.key)}">Open project page</a></div></div>`,
     });
-    const summary = `${label}\nStatus: ${humanStatus(p, now)}\nOpen items: ${p.counts.pending}\nOpen topics: ${p.counts.attentionThreads}\nLast work: ${last ? last.title : "none"}`;
+    const summary = buildResumePrompt(gl, p.key, { now });
     return `<article class="card project-card" data-key="${esc(p.key)}" data-status="${esc(p.status)}" data-tags="${esc(tags.join("|"))}" data-search="${esc(searchText)}" data-open-href="${projectPageHref(p.key)}">
       <div class="card-head">
         <h3><a href="${projectPageHref(p.key)}">${esc(label)}</a></h3>
@@ -249,7 +253,7 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
             <button type="button" data-action="${p.pinned ? "unpin" : "pin"}" data-key="${esc(p.key)}">${p.pinned ? "Unpin" : "Pin"}</button>
             <button type="button" data-action="rename" data-key="${esc(p.key)}" data-name="${esc(label)}">Rename</button>
             <a href="timeline.html?project=${encodeURIComponent(p.key)}">History</a>
-            <button type="button" class="copy-btn" data-copy="${esc(summary)}">Copy summary</button>
+            <button type="button" class="copy-btn" data-copy="${esc(summary)}">Copy resume prompt</button>
             ${p.rootsAvailable === false ? `<span class="small muted" style="padding:6px 9px">Folder not found on this computer</span>` : ""}
           </div>
         </details>

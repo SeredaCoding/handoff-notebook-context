@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-28
+
+### Added
+
+- **Actionable next step and resume prompt**:
+  - Home hero now prioritizes a `Ready to pick up`/actionable attention topic over the latest
+    handoff note (with the latest note as fallback) so the top card actually points to work to
+    continue.
+  - New **Copy resume prompt** action on Home hero, Home project-card menu and Project hero copies
+    a structured prompt with project key/name, status, focus topic, last work, open topics, open
+    items and a verification reminder — ready to paste into an agent session.
+  - Existing daily Copy summary and Print overview remain available.
+
 ## [0.2.2] - 2026-12-28
 
 ### Added
@@ -496,6 +509,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.3
 [0.2.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.2
 [0.2.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.1
 [0.2.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.0
