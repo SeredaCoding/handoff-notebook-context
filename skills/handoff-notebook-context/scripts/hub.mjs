@@ -1,0 +1,484 @@
+#!/usr/bin/env node
+// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store
+
+// Cross-project global handoff hub CLI: incremental build, store view refresh,
+// archive/unarchive projects and status summary.
+//
+// Usage:
+//   node hub.mjs [build] [--store <dir>] [--output <dir>] [--force] [--json] [--now <ms>]
+//   node hub.mjs update  [--store <dir>] [--output <dir>] [--force] [--json] [--now <ms>] [--skip-store-views]
+//   node hub.mjs archive <key>   [--store <dir>] [--output <dir>] [--json] [--now <ms>]
+//   node hub.mjs unarchive <key> [--store <dir>] [--output <dir>] [--json] [--now <ms>]
+//   node hub.mjs status  [--store <dir>] [--json] [--now <ms>]
+//
+// Outputs (defaults):
+//   <store>/global-ledger.json  aggregated global data
+//   <store>/hub-config.json     { archived, pausedAfterDays, archiveSuggestDays }
+//   <store>/views/*.html        9 self-contained hub pages + .hub-build.json/.hub-cache.json
+
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import {
+  ensureDir,
+  fail,
+  parseArgs,
+  readJson,
+  VERSION,
+  writeFileAtomic,
+  writeJsonAtomic,
+} from "./lib/common.mjs";
+import {
+  buildGlobalLedger,
+  HUB_PAGE_FILES,
+  listProjectDirs,
+  loadHubConfig,
+  saveHubConfig,
+  STORE_VIEW_COMMANDS,
+  STORE_VIEW_FILES,
+} from "./lib/hubstore.mjs";
+import { renderHubPages } from "./lib/hubview.mjs";
+import { resolveProject, storeRoot } from "./projkey.mjs";
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const FLAGS = {
+  "--store": "value",
+  "--output": "value",
+  "--force": "bool",
+  "--json": "bool",
+  "--now": "value",
+  "--skip-store-views": "bool",
+  "--help": "bool",
+};
+
+function usage() {
+  return [
+    "hub - global handoff hub across project notebooks",
+    "",
+    "Usage:",
+    "  node hub.mjs [build] [--store <dir>] [--output <dir>] [--force] [--json] [--now <ms>]",
+    "  node hub.mjs update  [--store <dir>] [--output <dir>] [--force] [--json] [--now <ms>] [--skip-store-views]",
+    "  node hub.mjs archive <key>   [--store <dir>] [--output <dir>] [--json] [--now <ms>]",
+    "  node hub.mjs unarchive <key> [--store <dir>] [--output <dir>] [--json] [--now <ms>]",
+    "  node hub.mjs status  [--store <dir>] [--json] [--now <ms>]",
+    "",
+    "Commands:",
+    "  build (default)   Build global-ledger.json and the 9 hub pages incrementally",
+    "  update            Refresh project views only for changed stores, then build the hub",
+    "  archive <key>     Mark a project as archived in hub-config.json and rebuild the hub",
+    "  unarchive <key>   Remove a project from archived and rebuild the hub",
+    "  status            Print a summary of projects, status and hub outputs",
+    "",
+    "Options:",
+    "  --store <dir>        Handoff store (default: $HANDOFF_HOME or ~/.local/share/opencode/handoffs)",
+    "  --output <dir>       Hub views directory (default: <store>/views)",
+    "  --force              Ignore caches (rescan all stores / regenerate all pages and store views)",
+    "  --json               Print machine-readable JSON",
+    "  --now <ms|iso>       Override current time (tests)",
+    "  --skip-store-views   update: only rebuild the hub, do not run store view scripts",
+    "",
+    "Environment:",
+    "  HANDOFF_HOME         Override the handoff store",
+  ].join("\n");
+}
+
+function safeReadJson(file, fallback = null) {
+  try {
+    return readJson(file, fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+function parseNow(value) {
+  if (value === undefined || value === null || value === "") return Date.now();
+  const raw = String(value).trim();
+  const num = Number(raw);
+  if (Number.isFinite(num) && /^\d+$/.test(raw)) return num;
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) fail(`invalid --now value: ${raw}`, 2);
+  return ms;
+}
+
+function resolveStore(args) {
+  return path.resolve(args.store || storeRoot());
+}
+
+function resolveOutput(store, args) {
+  return path.resolve(args.output || path.join(store, "views"));
+}
+
+function cachePath(output) {
+  return path.join(output, ".hub-cache.json");
+}
+
+function buildStampPath(output) {
+  return path.join(output, ".hub-build.json");
+}
+
+function allOutputsExist(store, output) {
+  if (!fs.existsSync(path.join(store, "global-ledger.json"))) return false;
+  return HUB_PAGE_FILES.every((file) => fs.existsSync(path.join(output, file)));
+}
+
+export function buildHub({ store, output, force = false, now = Date.now() } = {}) {
+  const viewsDir = output || path.join(store, "views");
+  const ledgerPath = path.join(store, "global-ledger.json");
+  ensureDir(viewsDir);
+  const cache = safeReadJson(cachePath(viewsDir), null);
+  const { globalLedger, cache: nextCache, rescanned, reused, inputsHash } = buildGlobalLedger({
+    store,
+    now,
+    force,
+    cache,
+    version: VERSION,
+  });
+  const stamp = safeReadJson(buildStampPath(viewsDir), null);
+  const outputsExist = allOutputsExist(store, viewsDir);
+  const needsRender = Boolean(force || !stamp || stamp.inputsHash !== inputsHash || !outputsExist);
+  const configFile = path.join(store, "hub-config.json");
+  if (!fs.existsSync(configFile)) {
+    ensureDir(store);
+    writeJsonAtomic(configFile, globalLedger.config);
+  }
+  let written = [];
+  if (needsRender) {
+    const pages = renderHubPages(globalLedger, { now });
+    ensureDir(viewsDir);
+    for (const file of HUB_PAGE_FILES) {
+      writeFileAtomic(path.join(viewsDir, file), pages[file]);
+    }
+    written = [...HUB_PAGE_FILES, "global-ledger.json"];
+    writeJsonAtomic(ledgerPath, globalLedger);
+    writeJsonAtomic(cachePath(viewsDir), nextCache);
+    writeJsonAtomic(buildStampPath(viewsDir), {
+      version: VERSION,
+      dataVersion: globalLedger.version,
+      inputsHash,
+      generatedAt: new Date(now).toISOString(),
+      pages: HUB_PAGE_FILES,
+      totals: globalLedger.totals,
+    });
+  } else if (!fs.existsSync(cachePath(viewsDir))) {
+    ensureDir(viewsDir);
+    writeJsonAtomic(cachePath(viewsDir), nextCache);
+  }
+  return {
+    ok: true,
+    command: "build",
+    store,
+    viewsDir,
+    ledgerPath,
+    changed: needsRender,
+    skipped: !needsRender,
+    written,
+    rescanned,
+    reused,
+    inputsHash,
+    generatedAt: globalLedger.generatedAt,
+    now: globalLedger.now,
+    day: globalLedger.day,
+    totals: globalLedger.totals,
+    config: globalLedger.config,
+  };
+}
+
+function resolveRootForStore(dir, key) {
+  const meta = safeReadJson(path.join(dir, "project.txt"), null);
+  const roots = meta && Array.isArray(meta.roots) ? meta.roots.map(String) : [];
+  let anyExisting = false;
+  for (const root of roots) {
+    try {
+      if (!fs.existsSync(root)) continue;
+      anyExisting = true;
+      const project = resolveProject(root);
+      const hash = createHash("sha1").update(project.identity).digest("hex").slice(0, 8);
+      if (`${project.repoName}-${hash}` === key) return { root, reason: null };
+    } catch {}
+  }
+  if (!roots.length) return { root: null, reason: "project.txt sem roots" };
+  return {
+    root: null,
+    reason: anyExisting
+      ? "nenhum root resolve para a chave deste store"
+      : "pasta do projeto não acessível nesta máquina",
+  };
+}
+
+function readViewsStamp(dir) {
+  return safeReadJson(path.join(dir, "views", ".views-build.json"), null);
+}
+
+function storeNeedsRefresh(dir, force) {
+  const ledgerFile = path.join(dir, "ledger.json");
+  let ledgerStat;
+  try {
+    ledgerStat = fs.statSync(ledgerFile);
+  } catch {
+    return { refresh: false, reason: "ledger.json ausente", ledger: null };
+  }
+  if (force) return { refresh: true, ledger: ledgerStat };
+  const viewsDir = path.join(dir, "views");
+  const missing = STORE_VIEW_FILES.filter((file) => !fs.existsSync(path.join(viewsDir, file)));
+  if (missing.length) return { refresh: true, ledger: ledgerStat, missing };
+  let stale = false;
+  for (const file of STORE_VIEW_FILES) {
+    try {
+      if (fs.statSync(path.join(viewsDir, file)).mtimeMs + 1500 < ledgerStat.mtimeMs) stale = true;
+    } catch {
+      stale = true;
+    }
+  }
+  if (stale) return { refresh: true, ledger: ledgerStat, reason: "views mais antigas que ledger.json" };
+  const stamp = readViewsStamp(dir);
+  if (!stamp || stamp.version !== VERSION || stamp.ledgerMtime !== ledgerStat.mtimeMs || stamp.ledgerSize !== ledgerStat.size) {
+    return { refresh: true, ledger: ledgerStat, reason: "stamp ausente ou desatualizado" };
+  }
+  return { refresh: false, ledger: ledgerStat };
+}
+
+function runStoreRefresh(store, dir, key, now, force) {
+  const check = storeNeedsRefresh(dir, force);
+  if (!check.refresh) {
+    return { key, action: "unchanged", reason: check.reason || "views atualizadas" };
+  }
+  if (!check.ledger) {
+    return { key, action: "skipped", reason: check.reason || "ledger.json ausente" };
+  }
+  const resolved = resolveRootForStore(dir, key);
+  if (!resolved.root) {
+    return { key, action: "unavailable", reason: resolved.reason };
+  }
+  try {
+    for (const [script, cmdArgs] of STORE_VIEW_COMMANDS) {
+      execFileSync(process.execPath, [path.join(SCRIPT_DIR, script), ...cmdArgs, "--root", resolved.root], {
+        cwd: resolved.root,
+        env: { ...process.env, HANDOFF_HOME: store },
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 180000,
+        windowsHide: true,
+      });
+    }
+    const missing = STORE_VIEW_FILES.filter((file) => !fs.existsSync(path.join(dir, "views", file)));
+    if (missing.length) {
+      return { key, action: "failed", reason: `views não geradas: ${missing.join(", ")}` };
+    }
+    const ledgerStat = fs.statSync(path.join(dir, "ledger.json"));
+    writeJsonAtomic(path.join(dir, "views", ".views-build.json"), {
+      version: VERSION,
+      ledgerMtime: ledgerStat.mtimeMs,
+      ledgerSize: ledgerStat.size,
+      updatedAt: new Date(now).toISOString(),
+    });
+    return { key, action: "updated" };
+  } catch (error) {
+    const detail = error && error.stderr ? String(error.stderr).trim().split(/\r?\n/).slice(-1)[0] : "";
+    return {
+      key,
+      action: "failed",
+      reason: [error && error.message ? error.message : String(error), detail].filter(Boolean).join(": "),
+    };
+  }
+}
+
+export function updateHub({ store, output, force = false, now = Date.now(), skipStoreViews = false } = {}) {
+  const viewsDir = output || path.join(store, "views");
+  const stores = [];
+  for (const key of listProjectDirs(store)) {
+    const dir = path.join(store, key);
+    if (skipStoreViews) {
+      stores.push({ key, action: "skipped", reason: "--skip-store-views" });
+    } else {
+      stores.push(runStoreRefresh(store, dir, key, now, force));
+    }
+  }
+  const build = buildHub({ store, output: viewsDir, force, now });
+  return {
+    ...build,
+    command: "update",
+    stores,
+    storeViews: {
+      updated: stores.filter((s) => s.action === "updated").length,
+      unchanged: stores.filter((s) => s.action === "unchanged").length,
+      unavailable: stores.filter((s) => s.action === "unavailable").length,
+      skipped: stores.filter((s) => s.action === "skipped").length,
+      failed: stores.filter((s) => s.action === "failed").length,
+    },
+  };
+}
+
+function archiveProject({ store, output, key, archived, now = Date.now() } = {}) {
+  if (!key) fail("archive/unarchive requires a project key", 2);
+  const keys = listProjectDirs(store);
+  if (!keys.includes(key)) fail(`unknown project: ${key}`, 2);
+  const config = loadHubConfig(store);
+  const wasArchived = config.archived.includes(key);
+  if (archived) {
+    if (!wasArchived) config.archived = [...new Set([...config.archived, key])].sort();
+  } else {
+    config.archived = config.archived.filter((k) => k !== key);
+  }
+  saveHubConfig(store, config);
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return {
+    ...build,
+    command: archived ? "archive" : "unarchive",
+    key,
+    archived: Boolean(archived),
+    changed: archived ? !wasArchived || build.changed : wasArchived || build.changed,
+    config,
+  };
+}
+
+export function statusHub({ store, now = Date.now() } = {}) {
+  const viewsDir = path.join(store, "views");
+  const cache = safeReadJson(cachePath(viewsDir), null);
+  const { globalLedger, rescanned, reused } = buildGlobalLedger({ store, now, force: false, cache, version: VERSION });
+  const stamp = safeReadJson(buildStampPath(viewsDir), null);
+  const pages = HUB_PAGE_FILES.filter((file) => fs.existsSync(path.join(viewsDir, file)));
+  const ledgerExists = fs.existsSync(path.join(store, "global-ledger.json"));
+  return {
+    ok: true,
+    command: "status",
+    store,
+    viewsDir,
+    generatedAt: stamp ? stamp.generatedAt : null,
+    hubVersion: VERSION,
+    ledgerExists,
+    pages,
+    missingPages: HUB_PAGE_FILES.filter((file) => !pages.includes(file)),
+    stale: Boolean(cache && (rescanned.length > 0 || reused.length !== (globalLedger.projects || []).length)),
+    totals: globalLedger.totals,
+    config: globalLedger.config,
+    projects: globalLedger.projects.map((p) => ({
+      key: p.key,
+      status: p.status,
+      sessions: p.counts.sessions,
+      notes: p.counts.notes,
+      pending: p.counts.pending,
+      openClaims: p.counts.openClaims,
+      lastActivityAt: p.lastActivityAt,
+      lastActivity: p.lastActivityAt ? new Date(p.lastActivityAt).toISOString() : null,
+      lastHandoff: p.lastHandoff ? { title: p.lastHandoff.title, date: p.lastHandoff.date, kind: p.lastHandoff.kind } : null,
+    })),
+  };
+}
+
+function printResult(result) {
+  if (result.command === "status") {
+    process.stdout.write(`hub status (${result.store})\n`);
+    for (const p of result.projects) {
+      process.stdout.write(`  ${p.status.padEnd(8)} ${p.key}  sessions=${p.sessions} notes=${p.notes} pending=${p.pending} claims=${p.openClaims}\n`);
+    }
+    process.stdout.write(
+      `totals: ${result.totals.projects} projeto(s), ${result.totals.active} ativo(s), ${result.totals.paused} parado(s), ${result.totals.archived} arquivado(s); ${result.totals.sessions} sessão(ões); ${result.totals.manualNotes + result.totals.retroNotes} nota(s); ${result.totals.pending} pendência(s)\n`
+    );
+    process.stdout.write(
+      result.missingPages.length
+        ? `hub pages: faltam ${result.missingPages.join(", ")} — rode node hub.mjs build\n`
+        : `hub pages: ${result.pages.length}/${HUB_PAGE_FILES.length} presentes em ${result.viewsDir}\n`
+    );
+    return;
+  }
+  if (result.command === "update") {
+    for (const s of result.stores) {
+      if (s.action !== "unchanged") {
+        process.stdout.write(`store ${s.key}: ${s.action}${s.reason ? ` — ${s.reason}` : ""}\n`);
+      }
+    }
+    const sv = result.storeViews;
+    process.stdout.write(
+      `store views: ${sv.updated} atualizado(s), ${sv.unchanged} sem mudança, ${sv.unavailable} indisponível(is), ${sv.skipped} pulado(s), ${sv.failed} falha(s)\n`
+    );
+    const failed = result.stores.filter((s) => s.action === "failed");
+    if (failed.length) {
+      for (const f of failed) process.stderr.write(`falha em ${f.key}: ${f.reason}\n`);
+    }
+  }
+  if (result.command === "archive" || result.command === "unarchive") {
+    process.stdout.write(`${result.command}: ${result.key} -> archived=${result.archived}\n`);
+  }
+  const label = result.command === "update" ? "hub" : result.command === "archive" || result.command === "unarchive" ? "hub" : "hub";
+  if (result.changed) {
+    process.stdout.write(
+      `${label}: ${result.written.length} arquivo(s) escrito(s) em ${result.viewsDir} — ${result.rescanned.length} store(s) reescaneado(s), ${result.reused.length} do cache\n`
+    );
+  } else {
+    process.stdout.write(
+      `${label}: sem mudanças — ${result.reused.length} store(s) do cache, ${HUB_PAGE_FILES.length} páginas preservadas em ${result.viewsDir}\n`
+    );
+  }
+}
+
+function main() {
+  const { command, options, args } = (() => {
+    const parsed = parseArgs(process.argv.slice(2), FLAGS);
+    const positionals = parsed._;
+    const command = positionals.shift() || "build";
+    return { command, options: parsed, args: positionals };
+  })();
+  if (options.unknown && options.unknown.length) fail(`unknown argument: ${options.unknown[0]}`, 2);
+  if (options.help) {
+    process.stdout.write(usage() + "\n");
+    return;
+  }
+  const now = parseNow(options.now);
+  const store = resolveStore(options);
+  const output = resolveOutput(store, options);
+  let result;
+  if (command === "build") {
+    result = buildHub({ store, output, force: Boolean(options.force), now });
+  } else if (command === "update") {
+    result = updateHub({
+      store,
+      output,
+      force: Boolean(options.force),
+      now,
+      skipStoreViews: Boolean(options.skipStoreViews),
+    });
+  } else if (command === "archive" || command === "unarchive") {
+    result = archiveProject({
+      store,
+      output,
+      key: args[0],
+      archived: command === "archive",
+      now,
+    });
+  } else if (command === "status") {
+    result = statusHub({ store, now });
+  } else {
+    fail(`unknown command: ${command}\n\n${usage()}`, 2);
+  }
+  if (options.json) {
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+  } else {
+    printResult(result);
+  }
+  if (command === "update" && result.stores.some((s) => s.action === "failed")) {
+    process.exitCode = 1;
+  }
+}
+
+const isMain = (() => {
+  try {
+    return process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+})();
+
+if (isMain) {
+  try {
+    main();
+  } catch (error) {
+    const code = error && Number.isInteger(error.code) ? error.code : 1;
+    process.stderr.write(`hub: ${error && error.message ? error.message : error}\n`);
+    process.exit(code);
+  }
+}
+
+export { archiveProject, usage };

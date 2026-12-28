@@ -227,11 +227,43 @@ const NAV_ITEMS = [
   ["digest.html", "Digest"],
 ];
 
-export function htmlPage({ title, subtitle = "", project = "", active = "", body = "", script = "", extraCss = "" }) {
-  const nav = NAV_ITEMS.map(
-    ([href, label]) =>
-      `<a href="${href}"${href === active ? ' class="active" aria-current="page"' : ""}>${escapeHtml(label)}</a>`
-  ).join("");
+// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Motivo: Suportar navegacao e rodape do hub global | Antes: htmlPage fixo em NAV_ITEMS e rodape padrao | Depois: navItems/navLabel/footerLeft/footerRight e HUB_NAV_ITEMS retrocompativeis
+export const HUB_NAV_ITEMS = [
+  ["index.html", "Hub"],
+  ["timeline.html", "Timeline"],
+  ["search.html", "Busca"],
+  ["relations.html", "Relações"],
+  ["decisions.html", "Decisões"],
+  ["digest.html", "Retrospectiva"],
+  ["claims.html", "Claims"],
+  ["health.html", "Saúde"],
+  ["archive.html", "Arquivo"],
+];
+
+const DEFAULT_FOOTER_LEFT =
+  'Caderno local gerado a partir de <span class="mono">ledger.json</span> — nenhum dado foi enviado.';
+const DEFAULT_FOOTER_RIGHT = "Tema claro · HTML autocontido";
+
+export function htmlPage({
+  title,
+  subtitle = "",
+  project = "",
+  active = "",
+  body = "",
+  script = "",
+  extraCss = "",
+  navItems = NAV_ITEMS,
+  navLabel = "Navegação do caderno",
+  footerLeft = "",
+  footerRight = "",
+}) {
+  const nav = navItems
+    .map(
+      ([href, label]) =>
+        `<a href="${href}"${href === active ? ' class="active" aria-current="page"' : ""}>${escapeHtml(label)}</a>`
+    )
+    .join("");
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -251,14 +283,14 @@ export function htmlPage({ title, subtitle = "", project = "", active = "", body
       </div>
       ${project ? `<span class="project-chip" title="Projeto do caderno">${escapeHtml(project)}</span>` : ""}
     </div>
-    <nav class="mainnav" aria-label="Navegação do caderno">${nav}</nav>
+    <nav class="mainnav" aria-label="${escapeHtml(navLabel)}">${nav}</nav>
   </div>
 </header>
 <main><div class="shell">${body}</div></main>
 <footer class="foot">
   <div class="shell footer-inner">
-    <span>Caderno local gerado a partir de <span class="mono">ledger.json</span> — nenhum dado foi enviado.</span>
-    <span>Tema claro · HTML autocontido</span>
+    <span>${footerLeft || DEFAULT_FOOTER_LEFT}</span>
+    <span>${footerRight || DEFAULT_FOOTER_RIGHT}</span>
   </div>
 </footer>
 <script>${script}</script>

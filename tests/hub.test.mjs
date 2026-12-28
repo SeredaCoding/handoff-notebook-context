@@ -1,0 +1,477 @@
+// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Motivo: Cobertura automatizada do hub global (v1.1.0) | Antes: sem testes do hub | Depois: 24 checagens de build, paginas, incremental, update, archive e HTML
+
+// Global hub tests: data aggregation, 9 pages, incremental build/update, archive and conflicts.
+// Uses temporary stores only; never touches the real handoff store.
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SCRIPTS = path.resolve(HERE, "../skills/handoff-notebook-context/scripts");
+const HUB = path.join(SCRIPTS, "hub.mjs");
+const DAY = 86400000;
+const NOW = Date.parse("2026-12-28T15:00:00.000Z");
+const PAGES = ["index.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"];
+
+let passed = 0;
+function ok(name) {
+  passed++;
+  console.log(`ok - ${name}`);
+}
+
+function runHub(args, opts = {}) {
+  const res = spawnSync(process.execPath, [HUB, ...args], {
+    encoding: "utf8",
+    env: { ...process.env, ...(opts.env || {}) },
+    timeout: 180000,
+  });
+  if (opts.allowFail) return { code: res.status, stdout: res.stdout, stderr: res.stderr };
+  if (res.status !== 0) {
+    throw new Error(`hub ${args.join(" ")} failed (${res.status})\nstdout: ${res.stdout}\nstderr: ${res.stderr}`);
+  }
+  return JSON.parse(res.stdout);
+}
+
+function read(file) {
+  return fs.readFileSync(file, "utf8");
+}
+
+function makeProject(base, store, name, opts) {
+  const root = path.join(base, "roots", name);
+  fs.mkdirSync(root, { recursive: true });
+  const project = resolveProject(root);
+  const hash = createHash("sha1").update(project.identity).digest("hex").slice(0, 8);
+  const key = `${project.repoName}-${hash}`;
+  const dir = path.join(store, key);
+  fs.mkdirSync(path.join(dir, "retro"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "claims"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "project.txt"), JSON.stringify({ key, identity: project.identity, roots: [root] }, null, 2));
+  const sid = `ses_${name}`;
+  const noteFile = `2026-11-01-1000-${name}.md`;
+  fs.writeFileSync(path.join(dir, "retro", noteFile), `# Retro ${name}\n`);
+  const sessions = {
+    [sid]: {
+      id: sid,
+      parentId: null,
+      title: `Fix ${name} feature`,
+      created: opts.created,
+      updated: opts.created,
+      archived: false,
+      outcome: opts.sessionStatus === "done" ? "done" : "unknown",
+      status: opts.sessionStatus,
+      agent: "coder",
+      goal: `Goal for ${name}`,
+      summary: `Summary for ${name} with shared file src/shared.js${name === "alpha" ? " at C:\\Users\\Test\\secret\\file.js" : ""}`,
+      decisions: opts.decisions || [],
+      pending: opts.pending || [],
+      filesTouched: (opts.files || []).map((p) => ({ path: p })),
+      areas: opts.themes || ["code"],
+      skills: ["handoff-notebook-context"],
+      noteFile,
+    },
+  };
+  if (opts.child) {
+    const cid = `ses_${name}_child`;
+    sessions[cid] = {
+      ...sessions[sid],
+      id: cid,
+      parentId: sid,
+      title: `Subtask for ${name}`,
+      status: "blocked",
+      created: opts.created + 1000,
+      updated: opts.created + 1000,
+      noteFile: null,
+      decisions: [],
+      pending: [`Subtask pending for ${name}`],
+    };
+  }
+  fs.writeFileSync(path.join(dir, "ledger.json"), JSON.stringify({ version: 1, project: { key, identity: project.identity }, generatedAt: opts.created, updatedAt: opts.created, sessions }, null, 2));
+  if (opts.manual) {
+    fs.writeFileSync(
+      path.join(dir, opts.manual.file),
+      [
+        `# Handoff — ${opts.manual.title}`,
+        "",
+        `- Date: ${opts.manual.date || "2026-12-27 10:00 (GMT-3)"}`,
+        `- Project: ${key} | ${name}`,
+        "- Status: done",
+        `- Source session: ${sid}`,
+        "",
+        "## Goal",
+        opts.manual.goal || `Ship ${name}`,
+        "",
+        "## Summary",
+        `Manual summary for ${name}`,
+        "",
+        "## Decisions",
+        `- Manual decision for ${name}`,
+        "",
+        "## Pending",
+        `- Manual pending for ${name}`,
+        "",
+        "## Touched Artifacts",
+        "- Files: `docs/guide.md`, `src/shared.js`",
+        "",
+      ].join("\n")
+    );
+  }
+  for (const claim of opts.claims || []) {
+    fs.writeFileSync(path.join(dir, "claims", `${claim.session_id}-abc.json`), JSON.stringify(claim, null, 2));
+  }
+  return { root, key, dir };
+}
+
+function createFixture() {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "hub-test-"));
+  const store = path.join(base, "handoffs");
+  fs.mkdirSync(path.join(store, "views"), { recursive: true });
+  const shared = path.join(base, "shared-worktree");
+  fs.mkdirSync(shared, { recursive: true });
+  const recent = NOW - 2 * DAY;
+  const old = NOW - 60 * DAY;
+  const alpha = makeProject(base, store, "alpha", {
+    created: recent,
+    sessionStatus: "in progress",
+    decisions: ["Use Phinx for schema"],
+    pending: ["Add tests"],
+    files: ["src/shared.js", "src/alpha.js"],
+    manual: { file: "2026-12-27-1000-alpha-handoff.md", title: "Alpha handoff", goal: "Ship alpha" },
+    claims: [
+      { session_id: "ses_alpha_claim", task: "Alpha task", branch: "feat/alpha", worktree: shared, status: "active", created_at: "2026-12-27T10:00:00.000Z", updated_at: "2026-12-27T10:00:00.000Z", expires_at: "2026-12-30T10:00:00.000Z" },
+    ],
+  });
+  const beta = makeProject(base, store, "beta", {
+    created: old,
+    sessionStatus: "blocked",
+    decisions: ["Use legacy MySQL 8.0"],
+    pending: ["Migrate later"],
+    files: ["src/shared.js", "src/beta.js"],
+    claims: [
+      { session_id: "ses_beta_claim", task: "Beta task", branch: "feat/beta", worktree: shared, status: "active", created_at: "2026-11-01T10:00:00.000Z", updated_at: "2026-11-01T10:00:00.000Z", expires_at: "2026-12-30T10:00:00.000Z" },
+    ],
+  });
+  const gamma = makeProject(base, store, "gamma", {
+    created: NOW - 100 * DAY,
+    sessionStatus: "done",
+    files: ["docs/guide.md"],
+    claims: [
+      { session_id: "ses_gamma_claim", task: "Gamma done", branch: "main", worktree: shared, status: "done", created_at: "2026-09-01T10:00:00.000Z", updated_at: "2026-09-02T10:00:00.000Z", expires_at: "2026-09-03T10:00:00.000Z" },
+    ],
+  });
+  const delta = makeProject(base, store, "delta", {
+    created: NOW - 1 * DAY,
+    sessionStatus: "done",
+    decisions: ["Use shared util"],
+    pending: [],
+    files: ["src/shared.js"],
+    child: true,
+    claims: [
+      { session_id: "ses_delta_claim", task: "Delta expired", branch: "feat/delta", worktree: shared, status: "active", created_at: "2026-11-20T10:00:00.000Z", updated_at: "2026-11-20T10:00:00.000Z", expires_at: "2026-12-01T10:00:00.000Z" },
+    ],
+  });
+  fs.writeFileSync(path.join(store, "hub-config.json"), JSON.stringify({ archived: [gamma.key], pausedAfterDays: 14, archiveSuggestDays: 30 }, null, 2));
+  return { base, store, shared, alpha, beta, gamma, delta };
+}
+
+// --- Main fixture ---
+const fx = createFixture();
+const { store } = fx;
+
+const first = runHub(["build", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(first.changed, true);
+assert.equal(first.skipped, false);
+assert.deepEqual(PAGES.concat("global-ledger.json").sort(), [...first.written].sort());
+assert.deepEqual(first.rescanned.slice().sort(), [fx.alpha.key, fx.beta.key, fx.gamma.key, fx.delta.key].sort());
+assert.equal(first.reused.length, 0);
+assert.equal(first.totals.projects, 4);
+assert.equal(first.totals.active, 2);
+assert.equal(first.totals.paused, 1);
+assert.equal(first.totals.archived, 1);
+assert.equal(first.totals.sessions, 5);
+assert.equal(first.totals.roots, 4);
+assert.equal(first.totals.subagents, 1);
+assert.equal(first.totals.manualNotes, 1);
+assert.equal(first.totals.decisions, 4);
+assert.equal(first.totals.claimsOpen, 2);
+assert.equal(first.totals.claimsExpired, 1);
+assert.equal(first.totals.claimsDone, 1);
+assert.equal(first.totals.conflicts, 1);
+ok("build writes all 9 pages + global-ledger.json and classifies projects");
+
+for (const page of PAGES) {
+  const file = path.join(store, "views", page);
+  assert.ok(fs.existsSync(file), `missing ${page}`);
+  assert.ok(fs.statSync(file).size > 2000, `${page} too small`);
+  const html = read(file);
+  assert.ok(html.startsWith("<!doctype html>"), `${page} doctype`);
+  assert.ok(html.includes('lang="pt-BR"'), `${page} lang`);
+  assert.ok(!/<script[^>]+src=/i.test(html), `${page} has external script`);
+  assert.ok(!/<link[^>]+href=["']https?:/i.test(html), `${page} has external link`);
+  assert.ok(!html.includes(fx.base), `${page} leaks absolute temp path`);
+  assert.ok(html.includes("hub.mjs"), `${page} footer mentions hub`);
+  for (const href of ["index.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"]) {
+    assert.ok(html.includes(`href="${href}"`), `${page} nav ${href}`);
+  }
+}
+ok("all hub pages are self-contained, navigable and free of absolute temp paths");
+
+const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
+assert.equal(ledger.version, 1);
+assert.equal(ledger.appVersion, "1.1.0");
+assert.equal(ledger.config.archived.length, 1);
+assert.equal(ledger.projects.find((p) => p.key === fx.alpha.key).status, "active");
+assert.equal(ledger.projects.find((p) => p.key === fx.beta.key).status, "paused");
+assert.equal(ledger.projects.find((p) => p.key === fx.gamma.key).status, "archived");
+assert.ok(ledger.threads.length >= 1);
+assert.equal(ledger.claims.filter((c) => c.state === "open").length, 2);
+assert.equal(ledger.claims.filter((c) => c.state === "expired").length, 1);
+assert.equal(ledger.claims.filter((c) => c.state === "done").length, 1);
+assert.equal(ledger.conflictGroups.length, 1);
+assert.equal(ledger.conflictGroups[0].type, "same_worktree");
+assert.ok(ledger.relations.edges.length >= 1);
+const sharedFile = ledger.relations.sharedItems.find((i) => i.type === "file" && i.name === "src/shared.js");
+assert.ok(sharedFile, "shared file relation");
+assert.deepEqual(sharedFile.projects.slice().sort(), [fx.alpha.key, fx.beta.key, fx.delta.key].sort());
+assert.ok(ledger.health.stores.every((s) => s.viewsMissing === "all"));
+assert.equal(ledger.archive.totals.candidates > 0, true);
+ok("global-ledger aggregates projects, threads, claims/conflicts, relations, health and archive data");
+
+const indexHtml = read(path.join(store, "views", "index.html"));
+assert.ok(indexHtml.includes("Visão do dia"));
+assert.ok(indexHtml.includes("Precisa da sua atenção"));
+assert.ok(indexHtml.includes(fx.alpha.key));
+assert.ok(indexHtml.includes("Ativo"));
+assert.ok(indexHtml.includes("Parado"));
+assert.ok(indexHtml.includes("Arquivado"));
+assert.ok(indexHtml.includes("Ship alpha"));
+assert.ok(indexHtml.includes("statusFilter"));
+assert.ok(indexHtml.includes("projectFilter"));
+assert.ok(indexHtml.includes('id="tagFilter"'));
+assert.ok(indexHtml.includes("Copiar briefing"));
+ok("index page shows daily view, statuses, attention, filters and copy-briefing");
+
+const timelineHtml = read(path.join(store, "views", "timeline.html"));
+assert.ok(timelineHtml.includes("<svg"));
+assert.ok(timelineHtml.includes("Atividade semanal por projeto"));
+assert.ok(timelineHtml.includes("tlProject"));
+assert.ok(timelineHtml.includes("tlWeek"));
+assert.ok(timelineHtml.includes("tlPeriod"));
+assert.ok(timelineHtml.includes("Fix alpha feature"));
+assert.ok(timelineHtml.includes("Alpha handoff"));
+assert.ok(timelineHtml.includes("Subagente"));
+assert.ok(!timelineHtml.includes("C:\\Users\\Test"), "timeline scrubs local absolute paths");
+assert.ok(timelineHtml.includes("…/file.js"));
+ok("timeline page renders weekly stacked chart and filterable events");
+
+const searchHtml = read(path.join(store, "views", "search.html"));
+assert.ok(searchHtml.includes('id="search-index"'));
+assert.ok(searchHtml.includes("Fix alpha feature"));
+assert.ok(searchHtml.includes("Manual decision for alpha"));
+assert.ok(searchHtml.includes("Use Phinx for schema"));
+assert.ok(searchHtml.includes("searchKind"));
+assert.ok(searchHtml.includes("searchProject"));
+ok("search page embeds the global index with kind/project filters");
+
+const relationsHtml = read(path.join(store, "views", "relations.html"));
+assert.ok(relationsHtml.includes("Mapa de relações entre projetos"));
+assert.ok(relationsHtml.includes("<svg"));
+assert.ok(relationsHtml.includes("src/shared.js"));
+assert.ok(relationsHtml.includes("relProject"));
+assert.ok(relationsHtml.includes("Relações por par de projetos"));
+ok("relations page renders deterministic SVG map and shared item tables");
+
+const decisionsHtml = read(path.join(store, "views", "decisions.html"));
+assert.ok(decisionsHtml.includes("Use Phinx for schema"));
+assert.ok(decisionsHtml.includes("Manual decision for alpha"));
+assert.ok(decisionsHtml.includes("Use legacy MySQL 8.0"));
+assert.ok(decisionsHtml.includes("decProject"));
+assert.ok(decisionsHtml.includes("decPeriod"));
+assert.ok(decisionsHtml.includes("decQ"));
+ok("decisions page aggregates ledger + manual decisions with filters");
+
+const digestHtml = read(path.join(store, "views", "digest.html"));
+assert.ok(digestHtml.includes("data-period-view="));
+assert.ok(digestHtml.includes("periodSelect"));
+assert.ok(digestHtml.includes("Patamar por projeto"));
+assert.ok(digestHtml.includes("Entregas concluídas"));
+assert.ok(digestHtml.includes("Retrabalho"));
+assert.ok(digestHtml.includes("?period="));
+ok("digest page pre-renders week/month periods with per-project standing");
+
+const claimsHtml = read(path.join(store, "views", "claims.html"));
+assert.ok(claimsHtml.includes("Conflitos ativos"));
+assert.ok(claimsHtml.includes(fx.alpha.key));
+assert.ok(claimsHtml.includes(fx.beta.key));
+assert.ok(claimsHtml.includes("Mesmo worktree"));
+assert.ok(claimsHtml.includes("Expirado"));
+assert.ok(claimsHtml.includes("Concluído"));
+assert.ok(claimsHtml.includes("claimsState"));
+ok("claims page lists open/expired/done claims and conflicts");
+
+const healthHtml = read(path.join(store, "views", "health.html"));
+assert.ok(healthHtml.includes("Saúde por store"));
+assert.ok(healthHtml.includes("views ausentes"));
+assert.ok(healthHtml.includes("healthStatus"));
+assert.ok(healthHtml.includes("Backups vizinhos"));
+ok("health page reports missing views and per-store issues");
+
+const archiveHtml = read(path.join(store, "views", "archive.html"));
+assert.ok(archiveHtml.includes("Política de retenção"));
+assert.ok(archiveHtml.includes("Faixas de idade"));
+assert.ok(archiveHtml.includes("node hub.mjs archive"));
+assert.ok(archiveHtml.includes("Arquivados"));
+assert.ok(archiveHtml.includes(fx.gamma.key));
+ok("archive page shows retention bands, archived projects and commands");
+
+// --- Incremental build ---
+const indexFile = path.join(store, "views", "index.html");
+const mtimeBefore = fs.statSync(indexFile).mtimeMs;
+const second = runHub(["build", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(second.changed, false);
+assert.equal(second.skipped, true);
+assert.deepEqual(second.written, []);
+assert.equal(second.rescanned.length, 0);
+assert.equal(second.reused.length, 4);
+assert.equal(second.inputsHash, first.inputsHash);
+assert.equal(fs.statSync(indexFile).mtimeMs, mtimeBefore);
+ok("second build without changes reuses cache and skips rendering");
+
+// Change a single store: only it is rescanned.
+const alphaLedgerFile = path.join(fx.alpha.dir, "ledger.json");
+const alphaLedger = JSON.parse(read(alphaLedgerFile));
+alphaLedger.sessions[`ses_alpha`].decisions.push("Second decisions update");
+alphaLedger.sessions[`ses_alpha`].summary = "Updated alpha summary with brand new content";
+fs.writeFileSync(alphaLedgerFile, JSON.stringify(alphaLedger, null, 2));
+const third = runHub(["build", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(third.changed, true);
+assert.deepEqual(third.rescanned, [fx.alpha.key]);
+assert.equal(third.reused.length, 3);
+assert.ok(read(path.join(store, "views", "decisions.html")).includes("Second decisions update"));
+ok("changing one store rescans only that store");
+
+// Force rescans all.
+const forced = runHub(["build", "--store", store, "--now", String(NOW), "--force", "--json"]);
+assert.equal(forced.rescanned.length, 4);
+assert.equal(forced.changed, true);
+ok("--force rescans every store and re-renders");
+
+// --- Status ---
+const status = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(status.ok, true);
+assert.equal(status.pages.length, 9);
+assert.deepEqual(status.missingPages, []);
+assert.equal(status.ledgerExists, true);
+assert.equal(status.projects.length, 4);
+assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
+assert.equal(status.hubVersion, "1.1.0");
+ok("status reports projects, classifications and hub pages");
+
+// --- Update store views (all initially missing) ---
+const update1 = runHub(["update", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(update1.command, "update");
+assert.equal(update1.storeViews.failed, 0);
+assert.equal(update1.storeViews.updated, 4);
+for (const key of [fx.alpha.key, fx.beta.key, fx.gamma.key, fx.delta.key]) {
+  for (const file of ["index.html", "timeline.html", "graph.html", "heatmap.html", "threads.html", "digest.html"]) {
+    assert.ok(fs.existsSync(path.join(store, key, "views", file)), `missing store view ${key}/${file}`);
+  }
+  assert.ok(fs.existsSync(path.join(store, key, "views", ".views-build.json")));
+}
+assert.equal(update1.changed, true);
+ok("update renders project views with all 6 files and writes per-store stamps");
+
+const update2 = runHub(["update", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(update2.storeViews.updated, 0);
+assert.equal(update2.storeViews.unchanged, 4);
+assert.equal(update2.storeViews.failed, 0);
+assert.equal(update2.changed, false);
+assert.equal(update2.skipped, true);
+ok("second update skips unchanged stores and does not rewrite the hub");
+
+// Touch only alpha ledger -> only alpha store views and hub data refresh.
+const alphaLedger2 = JSON.parse(read(alphaLedgerFile));
+alphaLedger2.sessions[`ses_alpha`].decisions.push("Third decision after update");
+fs.writeFileSync(alphaLedgerFile, JSON.stringify(alphaLedger2, null, 2));
+const update3 = runHub(["update", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(update3.storeViews.updated, 1);
+assert.equal(update3.storeViews.unchanged, 3);
+assert.deepEqual(update3.stores.filter((s) => s.action === "updated").map((s) => s.key), [fx.alpha.key]);
+assert.deepEqual(update3.rescanned, [fx.alpha.key]);
+assert.equal(update3.storeViews.failed, 0);
+assert.ok(read(path.join(store, "views", "decisions.html")).includes("Third decision after update"));
+ok("update refreshes only the changed store views and rescans only that store in the hub");
+
+const skip = runHub(["update", "--store", store, "--now", String(NOW), "--skip-store-views", "--json"]);
+assert.equal(skip.storeViews.skipped, 4);
+assert.equal(skip.storeViews.updated, 0);
+assert.equal(skip.storeViews.failed, 0);
+ok("update --skip-store-views skips store view scripts and still rebuilds the hub");
+
+// Health after store views exist should no longer report missing views.
+const health2 = runHub(["build", "--store", store, "--now", String(NOW), "--force", "--json"]);
+assert.equal(health2.changed, true);
+assert.ok(!read(path.join(store, "views", "health.html")).includes("views ausentes"));
+ok("health page clears missing-views warning after update");
+
+// --- Archive / unarchive ---
+const archived = runHub(["archive", fx.delta.key, "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(archived.command, "archive");
+assert.equal(archived.key, fx.delta.key);
+assert.equal(archived.archived, true);
+let config = JSON.parse(read(path.join(store, "hub-config.json")));
+assert.ok(config.archived.includes(fx.delta.key));
+assert.ok(config.archived.includes(fx.gamma.key));
+let statusArchived = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(statusArchived.projects.find((p) => p.key === fx.delta.key).status, "archived");
+assert.ok(read(path.join(store, "views", "index.html")).includes(`data-key="${fx.delta.key}" data-status="archived"`));
+const unarchived = runHub(["unarchive", fx.delta.key, "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(unarchived.archived, false);
+config = JSON.parse(read(path.join(store, "hub-config.json")));
+assert.ok(!config.archived.includes(fx.delta.key));
+assert.ok(config.archived.includes(fx.gamma.key));
+const statusActive = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
+assert.equal(statusActive.projects.find((p) => p.key === fx.delta.key).status, "active");
+ok("archive/unarchive update hub-config.json, status and rendered project cards");
+
+// Unknown key fails with code 2.
+const bad = runHub(["archive", "does-not-exist", "--store", store, "--json"], { allowFail: true });
+assert.equal(bad.code, 2);
+assert.match(bad.stderr, /unknown project/);
+ok("archive rejects unknown project keys");
+
+// --- Unavailable roots + custom output ---
+const ghostStore = path.join(fx.base, "ghost-store");
+fs.mkdirSync(path.join(ghostStore, "ghost-1234", "retro"), { recursive: true });
+fs.writeFileSync(
+  path.join(ghostStore, "ghost-1234", "project.txt"),
+  JSON.stringify({ key: "ghost-1234", identity: "path:z:/unavailable/ghost", roots: ["Z:/unavailable/ghost"] })
+);
+fs.writeFileSync(
+  path.join(ghostStore, "ghost-1234", "ledger.json"),
+  JSON.stringify({ version: 1, project: { key: "ghost-1234" }, sessions: {} })
+);
+const customOut = path.join(fx.base, "custom-hub-views");
+const ghostUpdate = runHub(["update", "--store", ghostStore, "--output", customOut, "--now", String(NOW), "--json"]);
+assert.equal(ghostUpdate.stores.length, 1);
+assert.equal(ghostUpdate.stores[0].action, "unavailable");
+assert.equal(ghostUpdate.storeViews.failed, 0);
+assert.equal(ghostUpdate.storeViews.unavailable, 1);
+assert.equal(ghostUpdate.changed, true);
+for (const page of PAGES) assert.ok(fs.existsSync(path.join(customOut, page)));
+assert.ok(fs.existsSync(path.join(ghostStore, "global-ledger.json")));
+assert.ok(!fs.existsSync(path.join(ghostStore, "ghost-1234", "views", "index.html")));
+const storeDirs = fs.readdirSync(ghostStore).filter((n) => n !== "views" && n !== "global-ledger.json" && n !== "hub-config.json");
+assert.deepEqual(storeDirs, ["ghost-1234"]);
+const ghostConfig = JSON.parse(read(path.join(ghostStore, "hub-config.json")));
+assert.deepEqual(ghostConfig, { archived: [], pausedAfterDays: 14, archiveSuggestDays: 30 });
+ok("update skips unavailable project roots gracefully and honors --output");
+
+fs.rmSync(fx.base, { recursive: true, force: true });
+console.log(`\n${passed} checks passed`);

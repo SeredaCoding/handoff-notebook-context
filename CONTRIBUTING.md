@@ -17,11 +17,12 @@ Thanks for taking the time to improve `handoff-notebook-context`.
 Run the syntax checks and tests before opening a pull request:
 
 ```sh
-for f in skills/handoff-notebook-context/scripts/*.mjs skills/handoff-notebook-context/scripts/lib/*.mjs; do node --check "$f"; done
+for f in skills/handoff-notebook-context/scripts/*.mjs skills/handoff-notebook-context/scripts/lib/*.mjs skills/handoff-notebook-context/scripts/lib/hub/*.mjs; do node --check "$f"; done
 node --check extras/opencode/plugins/handoff-branchguard/index.js
 node tests/branchguard.test.mjs
 node tests/plugin.test.mjs
 node tests/retro.test.mjs
+node tests/hub.test.mjs
 ```
 
 The tests use temporary directories only and do not touch your real handoff store or git

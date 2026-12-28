@@ -4,6 +4,37 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- **Global hub across projects** (`scripts/hub.mjs`, `lib/hubstore.mjs`, `lib/hubview.mjs`) that
+  aggregates every project notebook under `$HANDOFF_HOME` into 9 self-contained pages in
+  `$HANDOFF_HOME/views/` (light theme, no CDN, relative links to project views):
+  - `index.html` — portfolio with project cards, daily view (last 7 days, resume suggestion, recent
+    pending), global attention threads with copy-briefing, latest handoffs and project filters.
+  - `timeline.html` — weekly stacked chart by project and chronological global events.
+  - `search.html` — embedded global index across sessions, manual handoffs, decisions and threads.
+  - `relations.html` — deterministic SVG map and tables of shared files, themes, skills and
+    workspaces between projects.
+  - `decisions.html` — decisions aggregated from retrospectives and manual handoffs.
+  - `digest.html` — global retrospective with pre-rendered week/month periods.
+  - `claims.html` — open/expired/done branch claims, expiry and worktree/branch conflicts.
+  - `health.html` — per-store health checks (views, ledger, notes, summaries, claims, size, backups).
+  - `archive.html` — active/paused/archived projects, age bands, sizes and retention suggestions.
+- `global-ledger.json` aggregated data and `hub-config.json` (`archived`, `pausedAfterDays`,
+  `archiveSuggestDays`) in the handoff store root.
+- Incremental generation: per-project fingerprints in `views/.hub-cache.json`, an inputs hash stamp
+  in `views/.hub-build.json` that skips re-rendering when nothing changed, and `hub.mjs update`
+  that re-runs store view scripts only for changed or missing views (stamp `.views-build.json`).
+- Commands `build` (default), `update`, `archive <key>`, `unarchive <key>` and `status`, with
+  `--store`, `--output`, `--force`, `--json`, `--now` and `--skip-store-views`.
+- Consistent deep links across hub pages: `?project=`, `?status=`, `?tag=`, `?q=`, `?kind=`,
+  `?period=`, `?week=`, `?state=`.
+- `htmlPage` accepts optional `navItems`, `navLabel`, `footerLeft` and `footerRight`; exported
+  `HUB_NAV_ITEMS` for the hub navigation (existing notebook views unchanged).
+- `/hub` OpenCode command in `extras/opencode/commands/hub.md` and `tests/hub.test.mjs`.
+
 ## [1.0.4] - 2026-12-28
 
 ### Fixed

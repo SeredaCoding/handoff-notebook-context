@@ -5,7 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const VERSION = "1.0.4";
+// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Motivo: Liberar hub global v1.1.0 | Antes: VERSION 1.0.4 | Depois: VERSION 1.1.0
+export const VERSION = "1.1.0";
 
 export function toCamel(flag) {
   return flag
@@ -95,6 +97,22 @@ export function oneLine(text, max = 120) {
     .trim();
   if (s.length <= max) return s;
   return s.slice(0, Math.max(0, max - 1)).trimEnd() + "…";
+}
+
+// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
+// @data 28-12-2026 11:10 | Motivo: Evitar caminhos absolutos no HTML do hub | Antes: textos e indice mantinham caminhos locais | Depois: scrubAbsolutePaths encurta caminhos para …/arquivo
+export function scrubAbsolutePaths(value) {
+  let text = String(value == null ? "" : value);
+  if (!text) return text;
+  const shorten = (match) => {
+    const parts = String(match).split(/[\\/]+/).filter(Boolean);
+    const base = parts.length ? parts[parts.length - 1] : "";
+    return base ? `…/${base}` : "…";
+  };
+  text = text.replace(/(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s`'"<>|)\]]*/g, shorten);
+  text = text.replace(/(?:\\\\|\/\/)wsl\.localhost[\\/][^\s`'"<>|)\]]*/gi, shorten);
+  text = text.replace(/(?<![A-Za-z0-9])\/(?:home|Users|root|var|mnt|dados|opt|usr|srv|etc|tmp)\/[^\s`'"<>|)\]]*/g, shorten);
+  return text;
 }
 
 export function escapeHtml(value) {
