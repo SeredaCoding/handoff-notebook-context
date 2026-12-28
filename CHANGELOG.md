@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-28
+
+### Fixed
+
+- **Consolidation after the UX roadmap**:
+  - History **More filters** is truly collapsed by default (`.filter-more:not([open])` hides the body;
+    previously the flex rule overrode the closed details state). Secondary filters still open
+    automatically when URL filters or persisted compact mode are active.
+  - Search now opens with a clean prompt instead of a wall of 50 results; results appear only after
+    typing or choosing a filter, then keep 50 + Show more, keyboard navigation and highlighting.
+  - Archive table paginates 10 rows at a time with **Show more projects** (filters still search all
+    rows), reducing mobile height from ~10k px to a compact first page.
+  - Final regression pass covers all 11 pages, buttons/palette/project URL sync, Simple/Advanced
+    content gating, mobile overflow and release sequentiality (`v0.2.0` after `v0.1.9` rollover).
+
 ## [0.1.9] - 2026-12-28
 
 ### Changed
@@ -453,6 +468,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.0
 [0.1.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.9
 [0.1.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.8
 [0.1.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.7

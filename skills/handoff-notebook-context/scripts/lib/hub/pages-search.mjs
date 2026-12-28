@@ -1,6 +1,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Search com destaque, teclado, recentes e foco em projeto (v1.3.0) | Antes: busca simples sem destaque nem teclado | Depois: mark, setas/Enter, buscas recentes, sugestoes e filtro so deste projeto
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Remover checkbox Only this project e desabilitar Clear sem filtro (v0.1.4) | Antes: checkbox ligava projeto sozinho e Clear no-op | Depois: filtro de projeto unico e Clear com estado disabled
+// @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Search comeca limpo com prompt em vez de 50 resultados (v0.2.0) | Antes: pagina abria com parede de 50 cards e 4000px | Depois: prompt inicial; resultados so com busca ou filtro
 
 // Plain-English global Search with highlight, keyboard navigation and recent searches.
 
@@ -25,7 +26,9 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
   const index = buildSearchIndex(gl);
   const kinds = ["Work session", "Handoff note", "Decision", "Open topic"];
   const projectOptions = (gl.projects || []).map((p) => ({ key: p.key, name: p.name || nameFor(gl, p.key) })).sort((a, b) => a.name.localeCompare(b.name));
-  const initial = index.slice(0, 20).map((item) => searchItemServer(item, now)).join("");
+  const initialPrompt = index.length
+    ? '<div class="empty-state"><p>Start typing to search work sessions, handoff notes, decisions, and open topics.</p><p class="small muted">Try a project name, file, or topic — or choose a filter.</p></div>'
+    : '<p class="empty-state">Nothing to search yet. Save a handoff note or work session first.</p>';
   const body = `
 <form class="toolbar hub-toolbar" id="searchToolbar" action="search.html" method="get">
   <div class="field grow"><label for="searchQ">Search all projects</label><input type="search" id="searchQ" name="q" placeholder="Try: invoice, login error, phinx..." autocomplete="off"></div>
@@ -38,7 +41,7 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
 <div class="recent-searches" id="recentSearches" aria-label="Recent searches"></div>
 <div class="filter-chips" id="searchChips" aria-label="Active filters"></div>
 <p class="small muted">Search covers work sessions, handoff notes, decisions, and open topics from every project. Use ↑ ↓ to move through results and Enter to open one.</p>
-<div id="searchResults">${initial || '<p class="empty-state">Nothing to search yet. Save a handoff note or work session first.</p>'}</div>
+<div id="searchResults">${initialPrompt}</div>
 <div class="load-more"><button type="button" class="btn" id="searchMore" hidden>Show more</button></div>
 <script id="search-index" type="application/json">${safeJson(index)}</script>`;
 
@@ -128,6 +131,18 @@ function renderSearchPage(gl, { now = gl.now || Date.now() } = {}) {
     const project = projectSel.value;
     if (updateUrl) { setParam("q", q); setParam("kind", kind); setParam("project", project); }
     if (clearBtn) clearBtn.disabled = !(q || kind || project);
+    if (!q && !kind && !project) {
+      matches = [];
+      shown = PAGE;
+      activeIndex = -1;
+      results.innerHTML = items.length
+        ? '<div class="empty-state"><p>Start typing to search work sessions, handoff notes, decisions, and open topics.</p><p class="small muted">Try a project name, file, or topic — or choose a filter.</p></div>'
+        : '<p class="empty-state">Nothing to search yet. Save a handoff note or work session first.</p>';
+      count.textContent = items.length + " item(s) available";
+      more.hidden = true;
+      renderFilterChips(chips, []);
+      return;
+    }
     const terms = norm(q).split(/\\s+/).filter(Boolean);
     matches = items.filter((item) => {
       if (kind && item.kind !== kind) return false;

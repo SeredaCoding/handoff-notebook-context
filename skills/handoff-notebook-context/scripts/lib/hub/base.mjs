@@ -10,6 +10,7 @@
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Correcoes de atrito do audit de UX (v0.1.4) | Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro | Depois: btn disabled, paleta busca href e falha de copia avisada
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) | Antes: Simple so escondia links do menu | Depois: details.tech-details oculto no modo simple
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) | Antes: sem estilo para filter-more/focus-visible | Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido
+// @data 28-12-2026 17:46 | Tipo: correcao | Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) | Antes: display:flex do body vencia o details fechado | Depois: regra :not([open]) oculta o corpo
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -41,6 +42,7 @@ html[data-hub-mode="simple"] .card, html[data-hub-mode="simple"] .section-card {
 .filter-more { flex: 1 1 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 7px 10px; }
 .filter-more > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
 .filter-more-body { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: 8px; }
+.filter-more:not([open]) > .filter-more-body { display: none; }
 .filter-more-body .field { margin: 0; }
 :where(a, button, select, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

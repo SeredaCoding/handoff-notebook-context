@@ -10,6 +10,7 @@
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Health mostra atividade agregada do OpenCode DB (v1.4.0) | Antes: Health apenas validava notebooks | Depois: secao OpenCode activity com tools, erros, tokens, custo e checklists, com fallback visivel
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled em claims/health/archive (v0.1.4) | Antes: botoes ativos sem filtro | Depois: disabled ate existir filtro
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Compactar Health (projetos ok/backups recolhidos) e Archive (sem coluna Size) (v0.1.8) | Antes: 31 cards saudaveis e tabela com 7 colunas | Depois: detalhes recolhidos e tabela mais enxuta
+// @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Archive paginado com 10 linhas + Show more (v0.2.0) | Antes: 31 linhas/10k px no mobile | Depois: 10 linhas iniciais e carregamento incremental
 
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
@@ -407,8 +408,9 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
   const config = gl.config || {};
   const entries = archive.projects || [];
   const totals = archive.totals || {};
+  const ARCHIVE_PAGE = 10;
   const bodyRows = entries
-    .map((p) => {
+    .map((p, idx) => {
       const projectName = p.name || nameFor(gl, p.key);
       const searchText = [p.key, projectName, p.status, p.suggestion, p.archiveExists ? "archive" : ""].join(" ").toLowerCase();
       const buckets = p.buckets || { recent: 0, mid: 0, old: 0 };
@@ -416,7 +418,7 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
       const cmd = p.status === "archived" ? `node hub.mjs unarchive ${p.key}` : `node hub.mjs archive ${p.key}`;
       const action = p.status === "archived" ? "reactivate" : "archive";
       const actionLabel = p.status === "archived" ? "Reactivate" : "Archive";
-      return `<tr class="archive-row" data-status="${esc(p.status)}" data-search="${esc(searchText)}">
+      return `<tr class="archive-row" data-status="${esc(p.status)}" data-search="${esc(searchText)}"${idx >= ARCHIVE_PAGE ? " hidden" : ""}>
         <td data-label="Project"><a href="${projectPageHref(p.key)}">${esc(projectName)}</a>${p.suggestion ? `<div class="table-sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.suggestion)}</div>` : ""}</td>
         <td data-label="Status">${statusBadge(p.status, project, now)}${p.archiveExists ? ` <span class="table-sub">ARCHIVE.md</span>` : ""}</td>
         <td data-label="Notes" class="num">${p.manualNotes + p.retroNotes}<div class="table-sub">${p.manualNotes} handoff · ${p.retroNotes} session</div></td>
@@ -474,6 +476,7 @@ function renderArchivePage(gl, { now = gl.now || Date.now() } = {}) {
     ${bodyRows || '<tr><td colspan="6" class="empty-state">No projects found yet.</td></tr>'}
   </tbody>
 </table></div>
+<div class="load-more"><button type="button" class="btn" id="archiveMore"${entries.length > ARCHIVE_PAGE ? "" : " hidden"}>Show more projects</button></div>
 ${serverNote()}
 <p class="small muted">${nowStamp(now)} · Note ages: recent (≤ ${archive.suggestDays} days) · medium (≤ 90 days) · old (&gt; 90 days).</p>`;
 
@@ -485,29 +488,35 @@ ${serverNote()}
   const count = document.getElementById("archiveCount");
   const clearBtn = document.getElementById("archiveClear");
   const chips = document.getElementById("archiveChips");
-  function apply(updateUrl) {
+  const more = document.getElementById("archiveMore");
+  const PAGE = ${ARCHIVE_PAGE};
+  let shown = PAGE;
+  function apply(updateUrl, keepPage) {
     const status = statusSel.value;
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("status", status); setParam("q", q); }
     if (clearBtn) clearBtn.disabled = !(status || q);
-    let visible = 0;
+    if (!keepPage) shown = PAGE;
+    let matched = 0;
     for (const row of rows) {
       const ok = (!status || row.dataset.status === status) && (!q || (row.dataset.search || "").includes(q));
-      row.hidden = !ok;
-      if (ok) visible++;
+      if (ok) matched++;
+      row.hidden = !(ok && matched <= shown);
     }
-    count.textContent = visible + " of " + rows.length + " project(s)";
+    if (more) more.hidden = matched <= shown;
+    count.textContent = matched + " of " + rows.length + " project(s)" + (matched > shown ? " (showing " + shown + ")" : "");
     renderFilterChips(chips, [
-      { label: "Show", value: status, text: statusSel.options[statusSel.selectedIndex].text, clear: () => { statusSel.value = ""; apply(true); } },
-      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+      { label: "Show", value: status, text: statusSel.options[statusSel.selectedIndex].text, clear: () => { statusSel.value = ""; apply(true, false); } },
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true, false); } },
     ]);
   }
   statusSel.value = qs("status");
   qInput.value = qs("q");
-  statusSel.addEventListener("change", () => apply(true));
-  qInput.addEventListener("input", debounce(() => apply(true), 150));
-  document.getElementById("archiveClear").addEventListener("click", () => { statusSel.value = ""; qInput.value = ""; apply(true); });
-  apply(false);
+  statusSel.addEventListener("change", () => apply(true, false));
+  qInput.addEventListener("input", debounce(() => apply(true, false), 150));
+  if (more) more.addEventListener("click", () => { shown += PAGE; apply(false, true); });
+  document.getElementById("archiveClear").addEventListener("click", () => { statusSel.value = ""; qInput.value = ""; apply(true, false); });
+  apply(false, false);
 })();`;
 
   return hubPage({

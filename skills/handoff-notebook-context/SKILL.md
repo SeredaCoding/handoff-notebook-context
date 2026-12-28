@@ -290,15 +290,15 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   English project page `?key=<project-key>` including collapsed **How the work happened** after
   the main work sections with read-only OpenCode metrics/checklists when available), `timeline.html` (compact client-rendered History
   with month-by-default chart, Months/Weeks toggle, consecutive periods, full date-range labels,
-  primary project/search and collapsible More filters), `search.html` (highlight, ↑/↓/Enter, recent
-  searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
+  primary project/search and collapsible More filters), `search.html` (clean start prompt, then
+  highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
   and type filter, paginated tables and noise-filtered shared items), `decisions.html` (with Quick Peek, compact client-paginated list and
   empty state), `digest.html` (Period Summary with
   highlights, previous-period comparison, readable period labels, OpenCode session/tool/token/
   checklist summary, mini bars, Copy summary, collapsible details, `?period=`),
   `claims.html` (Active Edits), `health.html` (grouped issues, per-project update, OpenCode
   activity summary or fallback, collapsed healthy projects, backups and technical details),
-  `archive.html` (archived/paused first, contextual confirm + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy, and
+  `archive.html` (archived/paused first, paginated table, contextual confirm + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy, and
   **About this project and contributors** with cached GitHub founder/top contributors and avatars;
   Home has a compact Created by strip). It also writes
   `$HANDOFF_HOME/global-ledger.json` and `hub-config.json` (`archived`, `pausedAfterDays`,
