@@ -16,7 +16,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Liberar UI de contribuidores no Help e Home (v0.1.3) | Antes: VERSION 0.1.2 | Depois: VERSION 0.1.3
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Liberar correcoes de atrito do audit de UX (v0.1.4) | Antes: VERSION 0.1.3 | Depois: VERSION 0.1.4
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Liberar Decisions paginada e leve (v0.1.5) | Antes: VERSION 0.1.4 | Depois: VERSION 0.1.5
-export const VERSION = "0.1.5";
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Liberar Connections enxuta e paginada (v0.1.6) | Antes: VERSION 0.1.5 | Depois: VERSION 0.1.6
+export const VERSION = "0.1.6";
 
 export function toCamel(flag) {
   return flag

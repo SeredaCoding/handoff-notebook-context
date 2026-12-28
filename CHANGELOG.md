@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-12-28
+
+### Changed
+
+- **Connections page is lighter and quieter**:
+  - Connection and shared-item tables render 8 rows at a time with **Show more connections** /
+    **Show more shared items** pagination while filters still search all rows.
+  - Placeholder/noise items such as `none recorded.` and `unknown` are filtered out of edges and
+    shared items, and the map hint now says the tables are paginated.
+  - Desktop/mobile page height drops substantially (real store went from 80+38 rows to 8+8 per
+    page), keeping the map and strongest connections as the main focus.
+
 ## [0.1.5] - 2026-12-28
 
 ### Changed
@@ -403,6 +415,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.6
 [0.1.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.5
 [0.1.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.4
 [0.1.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.3

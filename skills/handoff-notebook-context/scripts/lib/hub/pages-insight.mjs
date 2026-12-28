@@ -8,6 +8,7 @@
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Period Summary com custo, tokens, tools e checklists reais do OpenCode (v1.4.0) | Antes: resumo so com ledger e notas | Depois: destaque e detalhes agregados por periodo a partir do opencode.db
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled e empty state em Decisions (v0.1.4) | Antes: botoes no-op e busca sem mensagem de zero resultados | Depois: estado disabled e aviso de nenhum resultado
 // @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Decisions com JSON compacto, paginacao e render no cliente (v0.1.5) | Antes: 1234 cards e 155k px no DOM | Depois: preview de 30 + Show more, busca/filtros no cliente e estado vazio
+// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Connections enxuta com tabelas paginadas e ruido filtrado (v0.1.6) | Antes: 80+38 linhas e 26k px no mobile | Depois: 8 linhas + Show more em cada tabela e itens none recorded removidos
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -58,6 +59,22 @@ import {
 function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const rel = gl.relations || { edges: [], nodes: [], isolated: [], degree: {}, sharedItems: [] };
   const projects = gl.projects || [];
+  const PAGE = 8;
+  const meaningful = (value) => {
+    const name = String(value == null ? "" : value).trim();
+    return Boolean(name) && !/^none recorded\.?$/i.test(name) && !/^unknown$/i.test(name);
+  };
+  const cleanList = (list) => (Array.isArray(list) ? list.filter(meaningful) : []);
+  const edges = (rel.edges || [])
+    .map((e) => ({
+      ...e,
+      files: cleanList(e.files),
+      themes: cleanList(e.themes),
+      skills: cleanList(e.skills),
+      workspaces: cleanList(e.workspaces),
+    }))
+    .filter((e) => e.files.length || e.themes.length || e.skills.length || e.workspaces.length);
+  const sharedItems = (rel.sharedItems || []).filter((item) => item && meaningful(item.name));
   const allNodes = rel.nodes || [];
   const nodes = allNodes.slice(0, 12);
   const W = 1160, H = 440, cx = W / 2, cy = H / 2;
@@ -68,7 +85,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     const angle = nodes.length === 1 ? 0 : (2 * Math.PI * i) / nodes.length - Math.PI / 2;
     pos.set(key, { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) });
   });
-  const visualEdges = (rel.edges || []).filter((e) => pos.has(e.a) && pos.has(e.b)).slice(0, 28);
+  const visualEdges = edges.filter((e) => pos.has(e.a) && pos.has(e.b)).slice(0, 28);
   const maxScore = Math.max(1, ...visualEdges.map((e) => e.score));
   const edgeSvg = visualEdges
     .map((e) => {
@@ -96,8 +113,8 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       const shortLabel = label.length > 22 ? `${label.slice(0, 20)}…` : label;
       const anchor = p.x >= cx ? "start" : "end";
       const lx = p.x + (p.x >= cx ? r + 5 : -r - 5);
-      const neighborEdges = (rel.edges || []).filter((e) => e.a === key || e.b === key).slice(0, 6);
-      const sharedHere = (rel.sharedItems || []).filter((item) => item.projects.includes(key)).slice(0, 8);
+      const neighborEdges = edges.filter((e) => e.a === key || e.b === key).slice(0, 6);
+      const sharedHere = sharedItems.filter((item) => item.projects.includes(key)).slice(0, 8);
       const connectionRows = neighborEdges
         .map((e) => {
           const other = e.a === key ? e.b : e.a;
@@ -125,8 +142,8 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     ? `<div class="graph-shell"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How projects are connected"><g>${edgeSvg}${nodeSvg}</g></svg></div>`
     : '<p class="empty-state">No connections yet. Projects are linked when they share files, topics, or folders.</p>';
 
-  const edgeRows = (rel.edges || [])
-    .map((e) => {
+  const edgeRows = edges
+    .map((e, idx) => {
       const shared = [
         ...(e.files || []).slice(0, 6).map((f) => badge(f, "type-file")),
         ...(e.themes || []).slice(0, 5).map((t) => badge(t, "type-topic")),
@@ -134,7 +151,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
         ...(e.workspaces || []).slice(0, 3).map((w) => badge(w, "type-workspace")),
       ].join(" ");
       const hasTypes = [e.files.length ? "file" : "", e.themes.length ? "theme" : "", e.skills.length ? "skill" : "", e.workspaces.length ? "workspace" : ""].filter(Boolean).join(",");
-      return `<tr class="edge-row" data-a="${esc(e.a)}" data-b="${esc(e.b)}" data-has="${esc(hasTypes)}">
+      return `<tr class="edge-row" data-a="${esc(e.a)}" data-b="${esc(e.b)}" data-has="${esc(hasTypes)}"${idx >= PAGE ? " hidden" : ""}>
         <td><a href="${projectPageHref(e.a)}">${esc(nameFor(gl, e.a))}</a> and <a href="${projectPageHref(e.b)}">${esc(nameFor(gl, e.b))}</a></td>
         <td class="num">${e.score}</td>
         <td><div class="chips">${shared || '<span class="muted small">—</span>'}</div></td>
@@ -142,9 +159,9 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     })
     .join("");
 
-  const itemRows = (rel.sharedItems || [])
+  const itemRows = sharedItems
     .map(
-      (item) => `<tr class="shared-row" data-type="${esc(item.type)}" data-projects="${esc(item.projects.join(" "))}" data-name="${esc(item.name.toLowerCase())}">
+      (item, idx) => `<tr class="shared-row" data-type="${esc(item.type)}" data-projects="${esc(item.projects.join(" "))}" data-name="${esc(item.name.toLowerCase())}"${idx >= PAGE ? " hidden" : ""}>
         <td>${badge(typeLabel(item.type), typeClass(item.type))}</td>
         <td class="mono">${esc(item.name)}</td>
         <td><div class="chips">${item.projects.map((k) => `<a class="chip" href="index.html?project=${encodeURIComponent(k)}">${esc(nameFor(gl, k))}</a>`).join("")}</div></td>
@@ -153,18 +170,18 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     )
     .join("");
 
-  const projectKeys = [...new Set([...projects.map((p) => p.key), ...(rel.sharedItems || []).flatMap((i) => i.projects)])].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
+  const projectKeys = [...new Set([...projects.map((p) => p.key), ...sharedItems.flatMap((i) => i.projects)])].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
 
   const body = `
 <div class="grid cards">
   <div class="card metric"><div class="n">${projects.length}</div><div class="l">projects</div></div>
   <div class="card metric"><div class="n">${nodes.length}</div><div class="l">projects on the map</div><div class="small muted">${(rel.isolated || []).length} not connected</div></div>
-  <div class="card metric"><div class="n">${(rel.edges || []).length}</div><div class="l">connections</div></div>
-  <div class="card metric"><div class="n">${(rel.sharedItems || []).length}</div><div class="l">shared items</div></div>
+  <div class="card metric"><div class="n">${edges.length}</div><div class="l">connections</div></div>
+  <div class="card metric"><div class="n">${sharedItems.length}</div><div class="l">shared items</div></div>
 </div>
 <div class="chart-panel">
   <h2>How projects are connected ${helpTip("Two projects are connected when they mention the same file, topic, skill, or folder.")}</h2>
-  <p class="hint">Projects are linked because they share files, topics, or folders. The map shows the 12 most connected projects and the strongest links; use the table below for all connections. Click a node for a quick look.</p>
+  <p class="hint">Projects are linked because they share files, topics, or folders. The map shows the 12 most connected projects and the strongest links; the tables below are limited to a few rows at a time. Click a node for a quick look.</p>
   <div class="legend-row">
     <span><i style="background:${STATUS_COLORS.active}"></i>Active</span>
     <span><i style="background:${STATUS_COLORS.paused}"></i>No recent activity</span>
@@ -193,7 +210,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
     <input type="search" id="relQ" placeholder="File, topic, skill, or folder">
   </div>
   <button type="button" class="btn" id="relClear" disabled>Clear filters</button>
-  <span class="result-count" id="relCount">${(rel.edges || []).length} connection(s)</span>
+  <span class="result-count" id="relCount">${edges.length} connection(s)</span>
 </form>
 <div class="filter-chips" id="relChips" aria-label="Active filters"></div>
 
@@ -202,12 +219,14 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   <thead><tr><th>Projects</th><th class="num">Connection strength</th><th>What they share</th></tr></thead>
   <tbody id="edgeTable">${edgeRows || '<tr><td colspan="3" class="empty-state">No shared items between projects yet.</td></tr>'}</tbody>
 </table></div>
+<div class="load-more"><button type="button" class="btn" id="edgeMore"${edges.length > PAGE ? "" : " hidden"}>Show more connections</button></div>
 
-<h2>Shared items</h2>
+<h2>Shared items <span class="small muted" id="sharedCount">${sharedItems.length} item(s)</span></h2>
 <div class="table-wrap"><table>
   <thead><tr><th>Type</th><th>Item</th><th>Projects</th><th class="num">Count</th></tr></thead>
   <tbody id="sharedTable">${itemRows || '<tr><td colspan="4" class="empty-state">No shared items found.</td></tr>'}</tbody>
 </table></div>
+<div class="load-more"><button type="button" class="btn" id="sharedMore"${sharedItems.length > PAGE ? "" : " hidden"}>Show more shared items</button></div>
 
 <h2>Projects with no connections</h2>
 <p>${
@@ -226,34 +245,47 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   const count = document.getElementById("relCount");
   const clearBtn = document.getElementById("relClear");
   const chips = document.getElementById("relChips");
+  const edgeMore = document.getElementById("edgeMore");
+  const sharedMore = document.getElementById("sharedMore");
+  const sharedCount = document.getElementById("sharedCount");
+  const PAGE = ${PAGE};
+  let shownEdges = PAGE;
+  let shownShared = PAGE;
   const allNodes = Array.from(document.querySelectorAll(".graph-shell .node"));
   const allEdges = Array.from(document.querySelectorAll(".graph-shell .edge"));
-  function apply(updateUrl) {
+  function apply(updateUrl, keepPage) {
     const project = sel.value;
     const type = typeSel.value;
     const q = qInput.value.trim().toLowerCase();
     if (updateUrl) { setParam("project", project); setParam("type", type); setParam("q", q); }
     if (clearBtn) clearBtn.disabled = !(project || type || q);
-    let visibleEdges = 0;
+    if (!keepPage) { shownEdges = PAGE; shownShared = PAGE; }
+    let matchedEdges = 0;
     for (const row of edgeRows) {
       const okProject = !project || row.dataset.a === project || row.dataset.b === project;
       const okType = !type || (row.dataset.has || "").split(",").includes(type);
       const ok = okProject && okType;
-      row.hidden = !ok;
+      if (ok) matchedEdges++;
+      row.hidden = !(ok && matchedEdges <= shownEdges);
       row.classList.toggle("edge-row-dim", !ok);
-      if (ok) visibleEdges++;
     }
+    let matchedShared = 0;
     for (const row of sharedRows) {
       const okProject = !project || (row.dataset.projects || "").split(" ").includes(project);
       const okType = !type || row.dataset.type === type;
       const okQ = !q || (row.dataset.name || "").includes(q);
-      row.hidden = !(okProject && okType && okQ);
+      const ok = okProject && okType && okQ;
+      if (ok) matchedShared++;
+      row.hidden = !(ok && matchedShared <= shownShared);
     }
-    count.textContent = visibleEdges + " connection(s)";
+    if (edgeMore) edgeMore.hidden = matchedEdges <= shownEdges;
+    if (sharedMore) sharedMore.hidden = matchedShared <= shownShared;
+    if (sharedCount) sharedCount.textContent = matchedShared + " item(s)";
+    count.textContent = matchedEdges + " connection(s)" + (matchedEdges > shownEdges ? " (showing " + shownEdges + ")" : "");
     renderFilterChips(chips, [
-      { label: "Project", value: project, text: sel.options[sel.selectedIndex].text, clear: () => { sel.value = ""; apply(true); } },
-      { label: "Type", value: type, text: typeSel.options[typeSel.selectedIndex].text, clear: () => { typeSel.value = ""; apply(true); } },
-      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
+      { label: "Project", value: project, text: sel.options[sel.selectedIndex].text, clear: () => { sel.value = ""; apply(true, false); } },
+      { label: "Type", value: type, text: typeSel.options[typeSel.selectedIndex].text, clear: () => { typeSel.value = ""; apply(true, false); } },
+      { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true, false); } },
     ]);
     for (const el of allNodes) {
       const okNode = !project || el.dataset.key === project;
@@ -267,10 +299,12 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   sel.value = qs("project");
   typeSel.value = qs("type");
   qInput.value = qs("q");
-  sel.addEventListener("change", () => apply(true));
-  typeSel.addEventListener("change", () => apply(true));
-  qInput.addEventListener("input", debounce(() => apply(true), 150));
-  document.getElementById("relClear").addEventListener("click", () => { sel.value = ""; typeSel.value = ""; qInput.value = ""; apply(true); });
+  sel.addEventListener("change", () => apply(true, false));
+  typeSel.addEventListener("change", () => apply(true, false));
+  qInput.addEventListener("input", debounce(() => apply(true, false), 150));
+  document.getElementById("relClear").addEventListener("click", () => { sel.value = ""; typeSel.value = ""; qInput.value = ""; apply(true, false); });
+  if (edgeMore) edgeMore.addEventListener("click", () => { shownEdges += PAGE; apply(false, true); });
+  if (sharedMore) sharedMore.addEventListener("click", () => { shownShared += PAGE; apply(false, true); });
   for (const node of allNodes) {
     node.addEventListener("mouseenter", () => {
       const key = node.dataset.key;
@@ -281,9 +315,9 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       for (const n of allNodes) n.classList.toggle("node-dim", !neighbors.has(n.dataset.key));
       for (const edge of allEdges) edge.classList.toggle("edge-dim", edge.dataset.a !== key && edge.dataset.b !== key);
     });
-    node.addEventListener("mouseleave", () => apply(false));
+    node.addEventListener("mouseleave", () => apply(false, true));
   }
-  apply(false);
+  apply(false, false);
 })();`;
 
   return hubPage({
