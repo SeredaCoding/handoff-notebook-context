@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-28
+
+### Changed
+
+- **Decisions page no longer renders every decision in the DOM**:
+  - Server renders a preview of 30 cards and embeds compact JSON (`decisions-data`) with all
+    decisions; the client renders 30 at a time with **Show more**, search (accent-insensitive),
+    project/period filters, filter chips, URL state and empty state.
+  - Absolute paths are scrubbed before JSON embedding; cards keep Quick Peek support.
+  - Real store DOM drops from ~1,234 decision cards / ~155k px to one page of cards, making the
+    page usable on mobile and lighter to parse.
+
 ## [0.1.4] - 2026-12-28
 
 ### Fixed
@@ -391,6 +403,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.5
 [0.1.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.4
 [0.1.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.3
 [0.1.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.2

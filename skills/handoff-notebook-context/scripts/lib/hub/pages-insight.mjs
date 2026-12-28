@@ -7,10 +7,11 @@
 
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Period Summary com custo, tokens, tools e checklists reais do OpenCode (v1.4.0) | Antes: resumo so com ledger e notas | Depois: destaque e detalhes agregados por periodo a partir do opencode.db
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled e empty state em Decisions (v0.1.4) | Antes: botoes no-op e busca sem mensagem de zero resultados | Depois: estado disabled e aviso de nenhum resultado
+// @data 28-12-2026 17:17 | Tipo: melhoria | Motivo: Decisions com JSON compacto, paginacao e render no cliente (v0.1.5) | Antes: 1234 cards e 155k px no DOM | Depois: preview de 30 + Show more, busca/filtros no cliente e estado vazio
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
-import { localIsoWeek, localMonthKey } from "../common.mjs";
+import { localIsoWeek, localMonthKey, scrubAbsolutePaths } from "../common.mjs";
 import { rangeForPeriod } from "../insights.mjs";
 
 const PERIOD_MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -45,6 +46,7 @@ import {
   peekData,
   projectLink,
   projectPageHref,
+  safeJson,
   STATUS_COLORS,
   statusBadge,
   taskStatusBadge,
@@ -295,25 +297,35 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
   });
 }
 
+function decisionCardServer(gl, d, now) {
+  const projectName = d.projectName || nameFor(gl, d.project);
+  return `<article class="thread-card decision-item peek-trigger" data-project="${esc(d.project)}" data-date="${esc(d.date)}" data-peek-kind="decision">
+  <div class="meta-row">
+    <span class="small muted">${timeTag(d.date, now)}</span>
+    <a class="badge" href="${projectPageHref(d.project)}">${esc(projectName)}</a>
+    ${badge(d.source === "manual" ? "Handoff note" : "Session summary", d.source === "manual" ? "kind-manual" : "kind-retro")}
+    <span class="small muted">${esc(d.title)}</span>
+  </div>
+  <div class="thread-text">${esc(d.text)}</div>
+  <a class="small" href="${esc(d.link)}">Open original note</a>
+</article>`;
+}
+
 function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   const decisions = gl.decisions || [];
   const projects = gl.projects || [];
   const projectKeys = [...new Set([...projects.map((p) => p.key), ...decisions.map((d) => d.project)])].sort((a, b) => nameFor(gl, a).localeCompare(nameFor(gl, b)));
-  const cards = decisions
-    .map((d) => {
-      const searchText = [d.project, d.projectName || nameFor(gl, d.project), d.text, d.title, d.source].join(" ").toLowerCase();
-      return `<article class="thread-card decision-item peek-trigger" data-project="${esc(d.project)}" data-date="${d.date}" data-search="${esc(searchText)}" data-peek-kind="decision">
-        <div class="meta-row">
-          <span class="small muted">${timeTag(d.date, now)}</span>
-          <a class="badge" href="${projectPageHref(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a>
-          ${badge(d.source === "manual" ? "Handoff note" : "Session summary", d.source === "manual" ? "kind-manual" : "kind-retro")}
-          <span class="small muted">${esc(d.title)}</span>
-        </div>
-        <div class="thread-text">${esc(d.text)}</div>
-        <a class="small" href="${esc(d.link)}">Open original note</a>
-      </article>`;
-    })
-    .join("\n");
+  const PAGE = 30;
+  const preview = decisions.slice(0, PAGE).map((d) => decisionCardServer(gl, d, now)).join("\n");
+  const compact = decisions.map((d) => ({
+    project: scrubAbsolutePaths(d.project || ""),
+    projectName: scrubAbsolutePaths(d.projectName || nameFor(gl, d.project)),
+    date: Number(d.date) || 0,
+    title: scrubAbsolutePaths(d.title || ""),
+    text: scrubAbsolutePaths(d.text || ""),
+    link: scrubAbsolutePaths(d.link || ""),
+    source: d.source || "",
+  }));
 
   const body = `
 <form class="toolbar hub-toolbar" id="decToolbar" action="decisions.html" method="get">
@@ -341,39 +353,73 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
 <div class="filter-chips" id="decChips" aria-label="Active filters"></div>
 <p class="small muted">Decisions from session summaries and handoff notes. ${nowStamp(now)}</p>
 <div id="decList" data-now="${now}">
-  ${cards || '<p class="empty-state">No decisions recorded yet. Decisions appear here after you summarize work.</p>'}
+  ${preview || '<p class="empty-state">No decisions recorded yet. Decisions appear here after you summarize work.</p>'}
 </div>
-<p class="empty-state" id="decEmpty" hidden>No decisions matched these filters. Try clearing a filter or widening the time range.</p>`;
+<p class="empty-state" id="decEmpty" hidden>No decisions matched these filters. Try clearing a filter or widening the time range.</p>
+<div class="load-more"><button type="button" class="btn" id="decMore" hidden>Show more</button></div>
+<script id="decisions-data" type="application/json">${safeJson({ page: PAGE, items: compact })}</script>`;
 
   const script = `
 (function () {
   const list = document.getElementById("decList");
-  const items = Array.from(list.querySelectorAll(".decision-item"));
+  const payload = JSON.parse((document.getElementById("decisions-data") || {}).textContent || '{"page":30,"items":[]}');
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  const PAGE = Number(payload.page) || 30;
   const qInput = document.getElementById("decQ");
   const projectSel = document.getElementById("decProject");
   const periodSel = document.getElementById("decPeriod");
   const count = document.getElementById("decCount");
   const clearBtn = document.getElementById("decClear");
   const empty = document.getElementById("decEmpty");
+  const more = document.getElementById("decMore");
   const chips = document.getElementById("decChips");
   const NOW = Number(list.dataset.now) || Date.now();
-  function apply(updateUrl) {
-    const q = qInput.value.trim().toLowerCase();
+  let shown = PAGE;
+  let matches = items;
+  function cardHtml(d) {
+    const when = '<span class="when small muted"><time datetime="' + escHtml(new Date(Number(d.date)).toISOString()) + '" title="' + escHtml(fmtDate(d.date)) + '">' + escHtml(timeAgo(d.date)) + '</time></span>';
+    const badgeCls = d.source === "manual" ? "kind-manual" : "kind-retro";
+    const badgeText = d.source === "manual" ? "Handoff note" : "Session summary";
+    return '<article class="thread-card decision-item peek-trigger" data-project="' + escHtml(d.project) + '" data-date="' + escHtml(String(d.date)) + '" data-peek-kind="decision">' +
+      '<div class="meta-row">' + when +
+      '<a class="badge" href="project.html?key=' + encodeURIComponent(d.project) + '">' + escHtml(d.projectName || d.project) + '</a>' +
+      '<span class="badge ' + badgeCls + '">' + escHtml(badgeText) + '</span>' +
+      '<span class="small muted">' + escHtml(d.title) + '</span></div>' +
+      '<div class="thread-text">' + escHtml(d.text) + '</div>' +
+      '<a class="small" href="' + escHtml(d.link) + '">Open original note</a>' +
+      '</article>';
+  }
+  function apply(updateUrl, keepPage) {
+    const q = qInput.value.trim();
     const project = projectSel.value;
     const period = periodSel.value;
     if (updateUrl) { setParam("q", q); setParam("project", project); setParam("period", period); }
     if (clearBtn) clearBtn.disabled = !(q || project || period);
+    const qn = norm(q);
     const cutoff = period ? NOW - Number(period) * 86400000 : null;
-    let visible = 0;
-    for (const item of items) {
-      const ok = (!project || item.dataset.project === project) &&
-        (cutoff == null || Number(item.dataset.date) >= cutoff) &&
-        (!q || (item.dataset.search || "").includes(q));
-      item.hidden = !ok;
-      if (ok) visible++;
+    matches = items.filter((d) => {
+      if (project && d.project !== project) return false;
+      if (cutoff != null && Number(d.date) < cutoff) return false;
+      if (qn) {
+        const hay = norm([d.project, d.projectName, d.title, d.text, d.source].join(" "));
+        if (!hay.includes(qn)) return false;
+      }
+      return true;
+    });
+    if (!keepPage) shown = PAGE;
+    const slice = matches.slice(0, shown);
+    if (!items.length) {
+      list.innerHTML = '<p class="empty-state">No decisions recorded yet. Decisions appear here after you summarize work.</p>';
+      if (empty) empty.hidden = true;
+    } else if (!slice.length) {
+      list.innerHTML = "";
+      if (empty) empty.hidden = false;
+    } else {
+      list.innerHTML = slice.map(cardHtml).join("");
+      if (empty) empty.hidden = true;
     }
-    if (empty) empty.hidden = visible > 0 || !items.length;
-    count.textContent = visible + " of " + items.length + " decision(s)";
+    count.textContent = matches.length + " of " + items.length + " decision(s)" + (matches.length > shown ? " (showing " + shown + ")" : "");
+    if (more) more.hidden = matches.length <= shown;
     renderFilterChips(chips, [
       { label: "Search", value: q, text: q, clear: () => { qInput.value = ""; apply(true); } },
       { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; apply(true); } },
@@ -383,11 +429,12 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
   qInput.value = qs("q");
   projectSel.value = qs("project");
   periodSel.value = qs("period");
-  qInput.addEventListener("input", debounce(() => apply(true), 150));
-  projectSel.addEventListener("change", () => apply(true));
-  periodSel.addEventListener("change", () => apply(true));
-  document.getElementById("decClear").addEventListener("click", () => { qInput.value = ""; projectSel.value = ""; periodSel.value = ""; apply(true); });
-  apply(false);
+  qInput.addEventListener("input", debounce(() => apply(true, false), 150));
+  projectSel.addEventListener("change", () => apply(true, false));
+  periodSel.addEventListener("change", () => apply(true, false));
+  if (more) more.addEventListener("click", () => { shown += PAGE; apply(false, true); });
+  document.getElementById("decClear").addEventListener("click", () => { qInput.value = ""; projectSel.value = ""; periodSel.value = ""; apply(true, false); });
+  apply(false, false);
 })();`;
 
   return hubPage({
