@@ -15,6 +15,7 @@
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir filtros recolhidos e foco visivel na versao 0.1.9 | Antes: asserts em 0.1.8 | Depois: asserts em 0.1.9, tlMoreFilters e CSS focus-visible/reduced-motion
 // @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Cobrir consolidacao da versao 0.2.0 | Antes: asserts em 0.1.9 | Depois: asserts em 0.2.0, Search com prompt inicial, Archive paginado e CSS do filter-more
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Cobrir card-actions e alinhamento de botoes na versao 0.2.1 | Antes: asserts em 0.2.0 | Depois: asserts em 0.2.1, card-actions em Home/Project/Health e archive-actions
+// @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Cobrir grafo nativo de arquivos por projeto na versao 0.2.2 | Antes: asserts em 0.2.1 | Depois: asserts em 0.2.2, project-file-graphs, Files and graph e fallback vazio
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -294,7 +295,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.2.1");
+assert.equal(ledger.appVersion, "0.2.2");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -374,6 +375,11 @@ assert.ok(projectHtml.includes("Open History"));
 assert.ok(projectHtml.includes("Open topics"));
 assert.ok(projectHtml.includes("Recent work"));
 assert.ok(projectHtml.includes("Technical details"));
+assert.ok(projectHtml.includes("Files and graph"));
+assert.ok(projectHtml.includes('id="project-file-graphs"'));
+assert.ok(projectHtml.includes('data-file-graph="'));
+assert.ok(projectHtml.includes('"src/shared.js"'));
+assert.ok(projectHtml.includes("Hot files"));
 assert.ok(projectHtml.includes('class="action-row card-actions"'));
 assert.ok(projectHtml.includes('<summary class="btn">More</summary>'));
 assert.ok(projectHtml.includes("projectPicker"));
@@ -613,7 +619,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.2.1");
+assert.equal(status.hubVersion, "0.2.2");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -819,6 +825,7 @@ assert.equal(ghostUpdate.storeViews.failed, 0);
 assert.equal(ghostUpdate.storeViews.unavailable, 1);
 assert.equal(ghostUpdate.changed, true);
 for (const page of PAGES) assert.ok(fs.existsSync(path.join(customOut, page)));
+assert.ok(read(path.join(customOut, "project.html")).includes("No file paths recorded for this project yet."));
 assert.ok(fs.existsSync(path.join(ghostStore, "global-ledger.json")));
 assert.ok(!fs.existsSync(path.join(ghostStore, "ghost-1234", "views", "index.html")));
 const storeDirs = fs.readdirSync(ghostStore).filter((n) => n !== "views" && n !== "global-ledger.json" && n !== "hub-config.json");

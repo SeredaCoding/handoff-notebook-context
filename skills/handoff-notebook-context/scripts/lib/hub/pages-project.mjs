@@ -6,9 +6,11 @@
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Sincronizar URL do seletor de projeto (v0.1.4) | Antes: trocar o select nao atualizava ?key= | Depois: change atualiza show + setParam
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) | Antes: How the work happened ocupava o topo antes de topics/items | Depois: detalhes recolhidos no fim, ocultos no Simple view
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) | Antes: More era btn sm em linha com btn normal | Depois: todos btn na mesma altura via card-actions
+// @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) | Antes: projetos sem grafo proprio no hub | Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito
 
 // Hub-native plain-English project page (project.html?key=...).
 
+import { scrubAbsolutePaths } from "../common.mjs";
 import {
   badge,
   categoryLabel,
@@ -25,6 +27,7 @@ import {
   openCodeForProject,
   peekData,
   projectPageHref,
+  safeJson,
   statusBadge,
   taskStatusBadge,
   themeChips,
@@ -33,6 +36,136 @@ import {
 
 function safeCopyButton(gl, text, label = "Copy summary") {
   return `<button type="button" class="btn sm copy-btn" data-copy="${esc(text)}">${esc(label)}</button>`;
+}
+
+const FILE_PALETTE = ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
+
+function fileLabel(raw) {
+  let value = String(raw || "").trim().replace(/\\/g, "/");
+  if (!value) return "";
+  value = scrubAbsolutePaths(value).replace(/^\.\//, "");
+  return value;
+}
+
+function fileBaseName(filePath) {
+  const parts = String(filePath || "").split("/").filter(Boolean);
+  const base = parts.length ? parts[parts.length - 1] : String(filePath || "");
+  return base.length > 22 ? `${base.slice(0, 21)}…` : base;
+}
+
+function fileThemeColor(theme) {
+  const key = String(theme || "file");
+  let sum = 0;
+  for (let i = 0; i < key.length; i++) sum = (sum + key.charCodeAt(i) * (i + 1)) % 9973;
+  return FILE_PALETTE[sum % FILE_PALETTE.length];
+}
+
+function buildFileGraph(gl, key, { maxNodes = 24, maxEdges = 48 } = {}) {
+  const sessions = (gl.sessions || []).filter((s) => s.project === key);
+  const manuals = (gl.manualNotes || []).filter((n) => n.project === key);
+  const sources = [
+    ...sessions.map((s) => ({ date: s.created, files: s.files || [], themes: s.themes || [] })),
+    ...manuals.map((n) => ({ date: n.date, files: n.files || [], themes: [] })),
+  ];
+  const files = new Map();
+  const pairs = new Map();
+  let sessionsWithFiles = 0;
+  for (const source of sources) {
+    const unique = new Set();
+    for (const raw of source.files) {
+      const path = fileLabel(raw);
+      if (path) unique.add(path);
+    }
+    const list = [...unique];
+    if (list.length) sessionsWithFiles++;
+    for (const path of list) {
+      if (!files.has(path)) {
+        files.set(path, { path, label: fileBaseName(path), touches: 0, sessions: 0, lastAt: 0, themeCounts: new Map() });
+      }
+      const node = files.get(path);
+      node.touches++;
+      node.sessions++;
+      node.lastAt = Math.max(node.lastAt, Number(source.date) || 0);
+      for (const theme of source.themes) {
+        if (!theme) continue;
+        node.themeCounts.set(theme, (node.themeCounts.get(theme) || 0) + 1);
+      }
+    }
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const [a, b] = [list[i], list[j]].sort();
+        const id = `${a}\u0000${b}`;
+        if (!pairs.has(id)) pairs.set(id, { a, b, weight: 0, lastAt: 0 });
+        const edge = pairs.get(id);
+        edge.weight++;
+        edge.lastAt = Math.max(edge.lastAt, Number(source.date) || 0);
+      }
+    }
+  }
+  const allNodes = [...files.values()]
+    .map((node) => {
+      let theme = "";
+      let best = 0;
+      for (const [name, count] of node.themeCounts) {
+        if (count > best) {
+          best = count;
+          theme = name;
+        }
+      }
+      const themes = [...node.themeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
+      return {
+        id: node.path,
+        path: node.path,
+        label: node.label,
+        touches: node.touches,
+        sessions: node.sessions,
+        lastAt: node.lastAt,
+        theme,
+        themes,
+        color: fileThemeColor(theme),
+      };
+    })
+    .sort((a, b) => b.touches - a.touches || b.lastAt - a.lastAt || a.path.localeCompare(b.path));
+  const nodes = allNodes.slice(0, maxNodes);
+  const selected = new Set(nodes.map((node) => node.path));
+  const edges = [...pairs.values()]
+    .filter((edge) => selected.has(edge.a) && selected.has(edge.b))
+    .sort((a, b) => b.weight - a.weight || b.lastAt - a.lastAt || a.a.localeCompare(b.a))
+    .slice(0, maxEdges);
+  return {
+    nodes,
+    edges,
+    totalFiles: allNodes.length,
+    totalTouches: allNodes.reduce((sum, node) => sum + node.touches, 0),
+    sessionsWithFiles,
+    hot: nodes.slice(0, 6).map((node) => ({ path: node.path, label: node.label, touches: node.touches })),
+  };
+}
+
+function renderFileGraphSection(key, graph) {
+  if (!graph || !graph.nodes.length) {
+    return `<section class="section-card file-graph-card" data-file-graph="${esc(key)}" style="margin-top:12px">
+  <div class="hub-section-head" style="margin-top:0"><h2>Files and graph</h2></div>
+  <p class="small muted" style="margin-top:0">No file paths recorded for this project yet. File graphs are built from files touched in work sessions and handoff notes.</p>
+  <p class="small muted">Save a handoff note with a <span class="mono">Files:</span> line or rerun the retro import to populate this graph.</p>
+</section>`;
+  }
+  const hot = graph.hot
+    .map((node) => `<span class="chip mono" title="${esc(`${node.path} · ${node.touches} touch(es)`)}">${esc(node.label)} · ${node.touches}</span>`)
+    .join("");
+  return `<section class="section-card file-graph-card" data-file-graph="${esc(key)}" style="margin-top:12px">
+  <div class="hub-section-head" style="margin-top:0"><h2>Files and graph</h2><span class="small muted">${graph.totalFiles} file(s) · ${graph.edges.length} co-change link(s)</span></div>
+  <p class="small muted" style="margin-top:0">Files touched in this project's sessions and notes. Lines connect files worked on together; hover to highlight and click a node for context.</p>
+  <div class="two-col file-graph-layout">
+    <div class="file-graph-shell" data-graph-holder="${esc(key)}"><p class="small muted">Loading file graph…</p></div>
+    <aside>
+      <div class="small muted" style="margin-bottom:4px">Hot files</div>
+      <div class="chips">${hot}</div>
+      <div class="small muted" style="margin-top:8px">${graph.sessionsWithFiles} source(s) with files · ${graph.totalTouches} file touch(es)</div>
+      <div class="action-row" style="margin-top:8px"><a class="btn sm" href="timeline.html?project=${encodeURIComponent(key)}">Open History</a></div>
+    </aside>
+  </div>
+</section>`;
 }
 
 function renderOpenCodeSection(oc) {
@@ -93,7 +226,7 @@ function renderOpenCodeSection(oc) {
 </details>`;
 }
 
-function buildProjectSection(gl, p, now) {
+function buildProjectSection(gl, p, now, fileGraph = null) {
   const key = p.key;
   const name = p.name || nameFor(gl, key);
   const sessions = (gl.sessions || []).filter((s) => s.project === key).sort((a, b) => b.created - a.created);
@@ -146,6 +279,7 @@ function buildProjectSection(gl, p, now) {
         .join("")}</ul>`
     : "";
   const openCodeSection = renderOpenCodeSection(openCodeForProject(gl, key));
+  const fileGraphSection = renderFileGraphSection(key, fileGraph || buildFileGraph(gl, key));
 
   const recentHtml = recent.length
     ? recent
@@ -222,6 +356,7 @@ function buildProjectSection(gl, p, now) {
       </div></details>
     </aside>
   </div>
+  ${fileGraphSection}
   ${openCodeSection}
 </section>`;
 }
@@ -230,7 +365,8 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
   const allProjects = gl.projects || [];
   const projects = allProjects.slice().sort((a, b) => (a.name || nameFor(gl, a.key)).localeCompare(b.name || nameFor(gl, b.key)));
   const defaultKey = (allProjects.slice().sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastActivityAt - a.lastActivityAt)[0] || {}).key || "";
-  const sections = projects.map((p) => buildProjectSection(gl, { ...p, defaultView: p.key === defaultKey }, now)).join("\n");
+  const graphs = Object.fromEntries(projects.map((p) => [p.key, buildFileGraph(gl, p.key)]));
+  const sections = projects.map((p) => buildProjectSection(gl, { ...p, defaultView: p.key === defaultKey }, now, graphs[p.key])).join("\n");
   const options = projects.map((p) => `<option value="${esc(p.key)}"${p.key === defaultKey ? " selected" : ""}>${esc(p.name || nameFor(gl, p.key))}</option>`).join("");
   const body = `
 <form class="toolbar hub-toolbar" id="projectPickerToolbar" action="project.html" method="get">
@@ -244,7 +380,8 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
 </form>
 <div id="projectViews" data-default-project="${esc(defaultKey)}">
   ${sections || '<p class="empty-state">No projects found yet.</p>'}
-</div>`;
+</div>
+<script id="project-file-graphs" type="application/json">${safeJson(graphs)}</script>`;
 
   const script = `
 (function () {
@@ -253,10 +390,87 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
   const select = document.getElementById("projectPicker");
   const keys = sections.map((s) => s.dataset.projectView);
   const FALLBACK = wrap ? wrap.dataset.defaultProject : "";
+  let graphData = {};
+  try { graphData = JSON.parse((document.getElementById("project-file-graphs") || {}).textContent || "{}"); } catch (e) { graphData = {}; }
+  const renderedGraphs = new Set();
+  function renderFileGraph(key) {
+    if (renderedGraphs.has(key)) return;
+    const holder = Array.from(document.querySelectorAll("[data-graph-holder]")).find((el) => el.dataset.graphHolder === key);
+    const data = graphData[key];
+    if (!holder || !data || !Array.isArray(data.nodes) || !data.nodes.length) return;
+    renderedGraphs.add(key);
+    const nodes = data.nodes;
+    const edges = data.edges || [];
+    const W = 760, H = 340, cx = W / 2, cy = H / 2;
+    const pos = {};
+    const n = nodes.length;
+    const rx = n <= 1 ? 0 : Math.min(300, 150 + n * 6);
+    const ry = n <= 1 ? 0 : Math.min(130, 70 + n * 3);
+    nodes.forEach((node, i) => {
+      if (n <= 1) { pos[node.id] = { x: cx, y: cy }; return; }
+      const angle = (2 * Math.PI * i) / n - Math.PI / 2;
+      pos[node.id] = { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+    });
+    const maxTouches = Math.max(1, ...nodes.map((x) => Number(x.touches) || 0));
+    const maxWeight = Math.max(1, ...edges.map((x) => Number(x.weight) || 0));
+    const edgeSvg = edges.map((edge) => {
+      const a = pos[edge.a], b = pos[edge.b];
+      if (!a || !b) return "";
+      const width = (1 + (Number(edge.weight) / maxWeight) * 3).toFixed(1);
+      const opacity = (0.22 + 0.5 * (Number(edge.weight) / maxWeight)).toFixed(2);
+      return '<line class="file-edge" data-a="' + escHtml(edge.a) + '" data-b="' + escHtml(edge.b) + '" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="#0f766e" stroke-opacity="' + opacity + '" stroke-width="' + width + '"><title>' + escHtml(edge.a + " + " + edge.b + " · " + edge.weight + " shared session(s)") + '</title></line>';
+    }).join("");
+    const nodeSvg = nodes.map((node) => {
+      const p = pos[node.id];
+      const r = 5 + Math.round(((Number(node.touches) || 1) / maxTouches) * 8);
+      const anchor = p.x >= cx ? "start" : "end";
+      const lx = p.x + (p.x >= cx ? r + 6 : -r - 6);
+      return '<g class="file-node" data-node="' + escHtml(node.id) + '" style="cursor:pointer"><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + escHtml(node.color || "#0f766e") + '" stroke="#fffefb" stroke-width="2"><title>' + escHtml(node.path + " · " + node.touches + " touch(es)") + '</title></circle><text class="file-label" x="' + lx.toFixed(1) + '" y="' + (p.y + 3.5).toFixed(1) + '" text-anchor="' + anchor + '">' + escHtml(node.label) + '</text></g>';
+    }).join("");
+    holder.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="File graph for this project"><g>' + edgeSvg + nodeSvg + '</g></svg>';
+    const svg = holder.querySelector("svg");
+    const nodeEls = Array.from(svg.querySelectorAll(".file-node"));
+    const edgeEls = Array.from(svg.querySelectorAll(".file-edge"));
+    for (const el of nodeEls) {
+      const id = el.dataset.node;
+      el.addEventListener("mouseenter", () => {
+        const neighbors = new Set([id]);
+        for (const edge of edgeEls) {
+          if (edge.dataset.a === id || edge.dataset.b === id) { neighbors.add(edge.dataset.a); neighbors.add(edge.dataset.b); }
+        }
+        for (const nodeEl of nodeEls) nodeEl.classList.toggle("node-dim", !neighbors.has(nodeEl.dataset.node));
+        for (const edge of edgeEls) edge.classList.toggle("edge-dim", edge.dataset.a !== id && edge.dataset.b !== id);
+      });
+      el.addEventListener("mouseleave", () => {
+        for (const nodeEl of nodeEls) nodeEl.classList.remove("node-dim");
+        for (const edge of edgeEls) edge.classList.remove("edge-dim");
+      });
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const node = nodes.find((item) => item.id === id);
+        if (!node || typeof openPeek !== "function") return;
+        const related = [];
+        for (const edge of edgeEls) {
+          if (edge.dataset.a === id || edge.dataset.b === id) {
+            const other = edge.dataset.a === id ? edge.dataset.b : edge.dataset.a;
+            if (!related.includes(other)) related.push(other);
+          }
+        }
+        const themes = Array.isArray(node.themes) && node.themes.length ? " · " + node.themes.join(", ") : "";
+        openPeek({
+          title: node.path,
+          subtitle: node.touches + " touch(es) · last " + timeAgo(node.lastAt) + themes,
+          meta: node.sessions + " source(s)",
+          bodyHtml: '<div class="peek-section"><h4>File</h4><p class="mono small">' + escHtml(node.path) + '</p></div>' + (related.length ? '<div class="peek-section"><h4>Worked on together</h4><ul class="plain-list">' + related.slice(0, 10).map((item) => '<li class="mono small">' + escHtml(item) + '</li>').join("") + '</ul></div>' : '') + '<div class="action-row" style="margin-top:12px"><a class="btn primary" href="timeline.html?project=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(node.label) + '">Search History</a></div>',
+        });
+      });
+    }
+  }
   function show(key) {
     if (!keys.includes(key)) key = keys.includes(FALLBACK) ? FALLBACK : keys[0] || "";
     sections.forEach((s) => { s.hidden = s.dataset.projectView !== key; });
     if (select) select.value = key;
+    renderFileGraph(key);
     const active = sections.find((s) => s.dataset.projectView === key);
     const title = active ? active.querySelector(".lead-title") : null;
     if (title && title.textContent) document.title = title.textContent + " · Handoff Hub";

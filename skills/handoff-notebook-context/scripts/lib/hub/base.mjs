@@ -12,6 +12,7 @@
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) | Antes: sem estilo para filter-more/focus-visible | Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido
 // @data 28-12-2026 17:46 | Tipo: correcao | Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) | Antes: display:flex do body vencia o details fechado | Depois: regra :not([open]) oculta o corpo
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) | Antes: alturas e rodapes variados entre cards | Depois: card-actions padronizado e summary.btn alinhado em action-row
+// @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) | Antes: sem area de grafo de arquivos no hub | Depois: file-graph-shell responsivo com dim de hover e rotulos
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -274,6 +275,15 @@ a.badge { transition: border-color .14s ease, color .14s ease, background .14s e
 @media (max-width: 800px) { .work-facts { grid-template-columns: 1fr; } }
 .checklist-items { margin: 6px 0 0; padding: 0; list-style: none; }
 .checklist-items li { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+.file-graph-layout { margin-top: 8px; }
+.file-graph-shell { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; overflow-x: auto; min-width: 0; }
+.file-graph-shell svg { display: block; width: 100%; height: auto; max-height: 360px; }
+.file-graph-shell .file-edge { stroke: var(--accent); }
+.file-graph-shell .file-node { transition: opacity .12s ease; }
+.file-graph-shell .node-dim { opacity: .18; }
+.file-graph-shell .edge-dim { opacity: .08; }
+.file-graph-shell .file-label { font-size: 10px; fill: var(--ink-soft); pointer-events: none; }
+@media (max-width: 720px) { .file-graph-shell svg { min-width: 640px; } }
 .contributors-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; }
 .contributor-founder { display: flex; gap: 12px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .contributor-founder-body { min-width: 0; }

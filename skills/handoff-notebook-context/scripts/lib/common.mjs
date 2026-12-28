@@ -22,7 +22,8 @@ import crypto from "node:crypto";
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Liberar polimento de filtros/foco/acessibilidade no hub (v0.1.9) | Antes: VERSION 0.1.8 | Depois: VERSION 0.1.9
 // @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Liberar consolidacao de UX (Search limpo, Archive paginado, filtros fechados) (v0.2.0) | Antes: VERSION 0.1.9 | Depois: VERSION 0.2.0
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Liberar sistema de card-actions e alinhamento de botoes (v0.2.1) | Antes: VERSION 0.2.0 | Depois: VERSION 0.2.1
-export const VERSION = "0.2.1";
+// @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Liberar grafo nativo de arquivos por projeto (v0.2.2) | Antes: VERSION 0.2.1 | Depois: VERSION 0.2.2
+export const VERSION = "0.2.2";
 
 export function toCamel(flag) {
   return flag

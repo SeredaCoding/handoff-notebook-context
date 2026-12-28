@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-28
+
+### Added
+
+- **Native per-project file graph** (`Files and graph` on `project.html`):
+  - Builds nodes from files touched in sessions/handoff notes, with touch counts, last-touched
+    timestamps, themes and deterministic colors; edges connect files worked on together.
+  - Compact graph JSON (`project-file-graphs`) is embedded once; SVG renders client-side only for
+    the selected project (top 24 files, 48 strongest edges) with hover neighbor highlighting,
+    click Quick Peek (touch count, themes, related files, History search link) and hot-file chips.
+  - Explicit empty state for projects without recorded files (“No file paths recorded…”), so no
+    project is silently left without a graph.
+  - Absolute paths are scrubbed before embedding; mobile graph scrolls horizontally inside its
+    own shell.
+
 ## [0.2.1] - 2026-12-28
 
 ### Fixed
@@ -481,6 +496,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.2
 [0.2.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.1
 [0.2.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.0
 [0.1.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.9
