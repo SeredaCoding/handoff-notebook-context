@@ -178,17 +178,18 @@ All views read `<handoff_dir>/ledger.json` and write self-contained local files 
 
 | Script | What it gives you | Example |
 |---|---|---|
-| `overview.mjs` | Landing page `views/index.html` linking every view, totals, latest sessions and quick commands | `node overview.mjs` |
-| `timeline.mjs` | Narrative timeline grouped by day, with filters; subagents collapsed under the parent and paginated days | `node timeline.mjs --since 2026-12-01` → `views/timeline.html` |
-| `graph.mjs` | Light-theme interactive constellation of sessions ↔ files/specs/skills; opens with roots + files/specs and toggles for subagents/skills, search, tooltips, zoom and fit | `node graph.mjs --around app/Models/User.php` or `--format mermaid` / `json` |
-| `heatmap.mjs` | Effort by topic/period plus rework files touched by 2+ root sessions; sticky column and cell tooltips | `node heatmap.mjs --by month` |
-| `threads.mjs` | Pending items extracted from handoffs, with inferred later sessions; search/filters and paginated cards | `node threads.mjs` · `node threads.mjs --resume <thread-id>` |
+| `overview.mjs` | Landing page `views/index.html`: “Resumo do momento”, “Precisa da sua atenção”, busca global, gráfico de atividade das últimas 8 semanas, KPIs clicáveis e cartões das views | `node overview.mjs` |
+| `timeline.mjs` | Narrative timeline with SVG charts (activity + themes), intensity bars, human-first cards, search highlight, filter chips, detail drawer and deep-links (`?week=`, `?month=`, `?theme=`, `?agent=`, `?session=`) | `node timeline.mjs --since 2026-12-01` → `views/timeline.html` |
+| `graph.mjs` | Interactive constellation with guided modes (Panorama, Explorar arquivo, Só raízes, Agrupar por agente), area/agent clusters, rich side panel, focus mode and shortcuts `/`, `Enter`, `Esc` | `node graph.mjs --around app/Models/User.php` or `--format mermaid` / `json` |
+| `heatmap.mjs` | “Onde o tempo foi”: window/granularity filters, cross-filter by cell/theme/file with session list, rework files and insight cards | `node heatmap.mjs --by month` |
+| `threads.mjs` | Canonical deduplicated threads grouped by situation (pronto para retomar / parado / sem retomada), human confidence explanation, copy briefing, deep-link `#cth_...` and `--resume` (canonical or legacy id) | `node threads.mjs` · `node threads.mjs --resume <thread-id>` |
 | `brief.mjs` | Dossier before editing a file/module/topic (“git blame of intent”) | `node brief.mjs src/billing/round.ts` |
-| `digest.mjs` | Weekly/monthly retrospective: deliveries, decisions, open threads, rework | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
+| `digest.mjs` | Weekly/monthly retrospective with 30-second summary, clickable charts, in-page period navigation (`?period=...`), “Para retomar agora” and top threads | `node digest.mjs --week` · `node digest.mjs --month 2026-12` |
 | `ask.mjs` | Offline keyword search over notes + ledger, always citing the source note | `node ask.mjs "billing asaas" --file app/Services` |
 
 All HTML views are self-contained, use a fixed light theme (no dark-mode media query and no CDN),
-and share navigation with the `Início` landing page.
+and share navigation with the `Início` landing page. Charts are inline SVG generated locally
+(`scripts/lib/charts.mjs`); no graph/chart library is required. View interactions never upload data.
 
 Continuation links, inferred themes and `possiblyResolvedBy` are explicitly marked as **inferred**:
 they are hints backed by shared files/terms, not facts. Verify current git state before acting.

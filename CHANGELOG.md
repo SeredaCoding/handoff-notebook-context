@@ -4,6 +4,45 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-27
+
+### Added
+
+- **Clarity + charts package across all notebook views** with inline SVG charts
+  (`scripts/lib/charts.mjs`) — no external dependencies or CDN, theme light fixed.
+- **Início (`index.html`)**: “Resumo do momento” (últimos 7 dias relativos à sessão mais recente),
+  KPIs clicáveis, “Precisa da sua atenção” (top fios canônicos), busca global com resultados
+  agrupados, gráfico de atividade das últimas 8 semanas clicável e últimas sessões raiz.
+- **Timeline**: gráficos de atividade por semana (raízes × subagentes) e temas ao longo do tempo
+  (top 5 + Outros) com filtro por clique; faixa de intensidade por sessão (duração, arquivos,
+  pendências); cartões reordenados com Resultado primeiro e detalhes recolhíveis; destaque do termo
+  buscado; chips de filtros removíveis; drawer lateral de detalhes; deep-links
+  `?week=`, `?month=`, `?theme=`, `?agent=`, `?session=`.
+- **Grafo**: modos guiados (Panorama, Explorar arquivo, Só raízes, Agrupar por agente), clusters
+  visuais por área/agente com bolhas e rótulos, layout agrupado determinístico, painel lateral com
+  resumo/decisões/pendências/arquivos e links para timeline/nota, modo foco (“Centralizar”) e
+  atalhos (`/`, `Enter`, `Esc`).
+- **Heatmap**: linguagem clara (“Onde o tempo foi”, “Arquivos revisitados em sessões diferentes”),
+  filtros de janela (tudo/6m/3m/4 semanas) e granularidade (dia/semana/mês), cross-filter por
+  célula/tema/arquivo com lista de sessões, cartões de insight e colunas vazias omitidas.
+- **Fios abertos**: fios canônicos deduplicados (pendências parecidas agrupadas com contagem de
+  sessões), abas por situação (prontos para retomar / parados / sem retomada), confiança explicada
+  em linguagem humana com motivos, ações “Copiar briefing”, links de origem/possível retomada,
+  deep-link por `#cth_...` (ids legados `th_...` aceitos no `--resume`).
+- **Retrospectiva (`digest.html`)**: resumo em 30 segundos, gráficos de sessões por dia e temas,
+  navegação de período na própria página (`?period=...`, semanas e meses), “Para retomar agora” com
+  links para os fios, entregas/decisões/pendências/retrabalho por período.
+- Tests updated with assertions for charts, canonical threads, heatmap cross-filter UI, period
+  catalog and landing-page search/attention/chart.
+
+### Changed
+
+- `threads.mjs` now builds canonical grouped threads for HTML/JSON/Markdown/terminal and supports
+  both canonical and legacy thread ids in `--resume`.
+- `heatmap.mjs` passes the ledger to its view and adopts the new interactive view module.
+- `digest.mjs --format html` now emits a single catalog page with period navigation; explicit
+  `--since/--until` still produces a single-period custom page.
+
 ## [1.0.2] - 2026-12-27
 
 ### Fixed
@@ -91,6 +130,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[1.0.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.3
 [1.0.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.2
 [1.0.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.1
 [1.0.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v1.0.0

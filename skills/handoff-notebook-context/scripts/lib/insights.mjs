@@ -384,3 +384,170 @@ export function summarizePeriod(ledger, { since, until, label }) {
 }
 
 export { formatLocal, localDateKey };
+
+
+const SHORT_MONTHS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+export function periodLabelShort(key, by) {
+  if (by === "week") return "S" + String(key).slice(-2);
+  if (by === "month") {
+    const m = String(key).match(/^(\d{4})-(\d{2})$/);
+    return m ? SHORT_MONTHS[Number(m[2]) - 1] + "/" + m[1].slice(2) : key;
+  }
+  if (by === "day") {
+    const m = String(key).match(/^\d{4}-(\d{2})-(\d{2})$/);
+    return m ? m[2] + "/" + m[1] : key;
+  }
+  return key;
+}
+
+export function activitySeries(records, { by = "week" } = {}) {
+  const map = new Map();
+  for (const r of records) {
+    const key = periodKey(r.created || 0, by);
+    if (!map.has(key)) map.set(key, { key, label: periodLabelShort(key, by), roots: 0, subagents: 0, sessions: 0, themes: {} });
+    const row = map.get(key);
+    if (r.parentId) row.subagents++;
+    else row.roots++;
+    row.sessions++;
+    for (const t of effectiveThemes(r)) row.themes[t] = (row.themes[t] || 0) + 1;
+  }
+  return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+export function timelineCharts(records, { topThemes = 5 } = {}) {
+  const rows = activitySeries(records, { by: "week" });
+  const totals = new Map();
+  for (const row of rows) for (const [t, n] of Object.entries(row.themes)) totals.set(t, (totals.get(t) || 0) + n);
+  const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, topThemes).map(([t]) => t);
+  const themeSeries = top.map((t, i) => ({ key: t, label: t, color: ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d"][i % 5] }));
+  themeSeries.push({ key: "__other", label: "Outros", color: "#94a3b8" });
+  const themeRows = rows.map((row) => {
+    const values = {};
+    for (const t of top) values[t] = row.themes[t] || 0;
+    values.__other = Object.entries(row.themes).reduce((sum, [t, n]) => sum + (top.includes(t) ? 0 : n), 0);
+    return { key: row.key, label: row.label, values, title: row.key + " · " + row.sessions + " sessão(ões)" };
+  });
+  return {
+    activityRows: rows.map((r) => ({ key: r.key, label: r.label, values: { roots: r.roots, subagents: r.subagents }, title: r.key + " · " + r.roots + " raiz, " + r.subagents + " subagente(s)" })),
+    activitySeries: [{ key: "roots", label: "Sessões raiz", color: "#0f766e" }, { key: "subagents", label: "Subagentes", color: "#93c5fd" }],
+    themeRows,
+    themeSeries,
+    themes: top,
+  };
+}
+
+export function confidenceLabel(value) {
+  if (value >= 0.7) return "alta";
+  if (value >= 0.5) return "média";
+  return "baixa";
+}
+
+export function buildCanonicalThreads(ledger) {
+  const raw = buildThreads(ledger);
+  const groups = [];
+  const textNorm = (t) => normalizeText(t);
+  for (const t of raw) {
+    const tText = textNorm(t.text);
+    const tTerms = new Set(t.terms || []);
+    let target = null;
+    for (const g of groups) {
+      if (g.members.length >= 8) continue;
+      let best = false;
+      for (const m of g.members) {
+        const mText = textNorm(m.text);
+        if (tText.length >= 12 && (tText === mText || (tText.length >= 20 && (mText.includes(tText) || tText.includes(mText))))) { best = true; break; }
+        const sharedTerms = [...tTerms].filter((x) => (m.terms || []).includes(x)).length;
+        const union = new Set([...tTerms, ...(m.terms || [])]).size || 1;
+        const jacc = sharedTerms / union;
+        const sharedFiles = (t.files || []).filter((f) => (m.files || []).includes(f)).length;
+        if (sharedTerms >= 3 && jacc >= 0.5) { best = true; break; }
+        if (sharedTerms >= 2 && sharedFiles >= 1) { best = true; break; }
+      }
+      if (best) { target = g; break; }
+    }
+    if (!target) { target = { members: [] }; groups.push(target); }
+    target.members.push(t);
+  }
+  const threads = groups.map((g, gi) => {
+    const members = g.members;
+    const first = members[0];
+    const sourceIds = [...new Set(members.map((m) => m.sessionId))];
+    const relatedMap = new Map();
+    for (const m of members) for (const r of m.related || []) {
+      const prev = relatedMap.get(r.sessionId);
+      if (!prev || r.confidence > prev.confidence) relatedMap.set(r.sessionId, r);
+    }
+    const related = [...relatedMap.values()].sort((a, b) => b.confidence - a.confidence || b.createdAt - a.createdAt).slice(0, 6);
+    const topConfidence = related.length ? related[0].confidence : 0;
+    const files = [...new Set(members.flatMap((m) => m.files || []))].slice(0, 8);
+    const themes = [...new Set(members.flatMap((m) => m.themes || []))].slice(0, 5);
+    const createdAt = Math.min(...members.map((m) => m.createdAt));
+    const lastAt = Math.max(...members.map((m) => m.createdAt));
+    const text = members.map((m) => m.text).sort((a, b) => b.length - a.length)[0];
+    const source = sourceIds.map((id) => ledger.sessions?.[id]).filter(Boolean).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+    const category = !related.length ? "sem-retomada" : topConfidence >= 0.55 ? "retomar" : "parado";
+    const id = "cth_" + String(first.id).replace(/^th_/, "");
+    return {
+      id,
+      text,
+      memberIds: members.map((m) => m.id),
+      sourceIds,
+      sourceCount: sourceIds.length,
+      createdAt,
+      lastAt,
+      ageDays: Math.max(0, Math.floor((Date.now() - createdAt) / 86400000)),
+      agent: first.agent,
+      worktree: first.worktree,
+      themes,
+      files,
+      terms: [...new Set(members.flatMap((m) => m.terms || []))].slice(0, 16),
+      related,
+      topConfidence,
+      confidenceLabel: confidenceLabel(topConfidence),
+      possiblyResolvedBy: related.length && topConfidence >= 0.55 ? related[0] : null,
+      category,
+      sourceTitle: source ? noteTitleFor(source) : first.sessionId,
+      sourceNote: source ? "retro/" + source.noteFile : null,
+      inferenceReason: related.length
+        ? "confiança " + confidenceLabel(topConfidence) + " · " + related[0].evidence.join("; ")
+        : "nenhuma sessão posterior relacionada por arquivos/termos",
+    };
+  });
+  threads.sort((a, b) => a.createdAt - b.createdAt);
+  return threads;
+}
+
+export function attentionThreads(ledger, { limit = 5 } = {}) {
+  const threads = buildCanonicalThreads(ledger);
+  return threads
+    .slice()
+    .sort((a, b) => {
+      const score = (t) => (t.category === "retomar" ? 2 : 0) + Math.min(120, t.ageDays) / 60 + Math.min(2, t.sourceCount - 1) * 0.5;
+      return score(b) - score(a);
+    })
+    .slice(0, limit);
+}
+
+export function rangeForPeriod(key, gran) {
+  if (gran === "month") {
+    const m = String(key).match(/^(\d{4})-(\d{2})$/);
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]);
+    return { since: new Date(y, mo - 1, 1, 0, 0, 0, 0).getTime(), until: new Date(y, mo, 0, 23, 59, 59, 999).getTime() };
+  }
+  if (gran === "week") {
+    const m = String(key).match(/^(\d{4})-W(\d{2})$/);
+    if (!m) return null;
+    const y = Number(m[1]), w = Number(m[2]);
+    const jan4 = new Date(y, 0, 4, 0, 0, 0, 0);
+    const day = (jan4.getDay() + 6) % 7;
+    const week1Monday = new Date(y, 0, 4 - day, 0, 0, 0, 0);
+    const since = new Date(week1Monday.getFullYear(), week1Monday.getMonth(), week1Monday.getDate() + (w - 1) * 7, 0, 0, 0, 0).getTime();
+    const until = new Date(since);
+    until.setDate(until.getDate() + 6);
+    until.setHours(23, 59, 59, 999);
+    return { since, until: until.getTime() };
+  }
+  return null;
+}

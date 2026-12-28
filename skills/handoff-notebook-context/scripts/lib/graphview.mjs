@@ -19,6 +19,12 @@ export function renderGraphHtml(graph, ctx) {
   <div class="card metric"><div class="n">${graph.edges.length}</div><div class="l">conexões totais</div><div class="small muted">${skillCount} skill(s) no grafo</div></div>
   <div class="card metric"><div class="n" id="statNodes">—</div><div class="l">nós visíveis agora</div><div class="small muted"><span id="statEdges">—</span> conexões visíveis</div></div>
 </div>
+<div class="tabs" id="graphModes" role="tablist" aria-label="Modos do grafo">
+  <button type="button" class="tab active" data-mode="panorama" role="tab">Panorama</button>
+  <button type="button" class="tab" data-mode="arquivo" role="tab">Explorar arquivo</button>
+  <button type="button" class="tab" data-mode="raizes" role="tab">Só raízes</button>
+  <button type="button" class="tab" data-mode="agente" role="tab">Agrupar por agente</button>
+</div>
 <div class="toolbar" role="search">
   <div class="field grow">
     <label for="q">Buscar nó</label>
@@ -86,8 +92,9 @@ export function renderGraphHtml(graph, ctx) {
   const allById = new Map(allNodes.map((n) => [n.id, n]));
   const allEdges = G.edges.filter((e) => allById.has(e.source) && allById.has(e.target));
   const filters = { ...DEFAULTS };
-  const state = { agent:'', q:'', selected:null, hover:null, view:{ x:0, y:0, k:1 } };
+  const state = { agent:'', q:'', selected:null, hover:null, view:{ x:0, y:0, k:1 }, groupBy:'area', mode:'panorama' };
   let nodes = [], edges = [], byId = new Map(), adj = new Map(), hubs = new Set();
+  let clusterMeta = [];
   let drag = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -96,6 +103,11 @@ export function renderGraphHtml(graph, ctx) {
     return s.length > max ? s.slice(0, max - 1) + '…' : s;
   }
   function shortLabel(n) { return n.type === 'file' ? n.label.split('/').slice(-2).join('/') : n.label; }
+  function clusterKey(n) {
+    if (state.groupBy === 'agent' && n.type === 'session') return 'agente: ' + (n.agent || 'sem agente');
+    if (state.groupBy === 'agent' && n.type !== 'session') return n.group || n.kind;
+    return n.group || (n.type === 'skill' ? 'skills' : 'outros');
+  }
   function allowedNode(n) {
     if (!filters[n.kind]) return false;
     if (n.type === 'session' && state.agent && n.agent !== state.agent) return false;
@@ -130,6 +142,7 @@ export function renderGraphHtml(graph, ctx) {
       adj.get(e.target).push({ id: e.source, type: e.type, weight: e.weight });
     }
     hubs = new Set(nodes.slice().sort((a, b) => (adj.get(b.id).length - adj.get(a.id).length) || String(a.label).localeCompare(String(b.label))).slice(0, 10).map((n) => n.id));
+    for (const n of nodes) n.cluster = clusterKey(n);
     if (state.selected && !byId.has(state.selected)) state.selected = null;
     if (state.hover && !byId.has(state.hover)) state.hover = null;
     layout();
@@ -141,14 +154,22 @@ export function renderGraphHtml(graph, ctx) {
   function layout() {
     const cx = W() / 2, cy = H / 2;
     const n = nodes.length;
+    const clusters = [...new Set(nodes.map((node) => node.cluster))].sort();
+    const centers = new Map();
+    clusters.forEach((key, i) => {
+      const a = (i / Math.max(1, clusters.length)) * Math.PI * 2 - Math.PI / 2;
+      const rad = clusters.length > 1 ? Math.min(W(), H) * 0.27 : 0;
+      centers.set(key, { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad });
+    });
     nodes.forEach((node, i) => {
-      const a = (i / Math.max(1, n)) * Math.PI * 2 * 5.5;
-      const rad = 70 + Math.sqrt(i + 1) * 26;
-      node.x = cx + Math.cos(a) * rad;
-      node.y = cy + Math.sin(a) * rad;
+      const c = centers.get(node.cluster) || { x: cx, y: cy };
+      const a = i * 2.399963;
+      const rad = 16 + Math.sqrt(i + 1) * 5.5;
+      node.x = c.x + Math.cos(a) * rad;
+      node.y = c.y + Math.sin(a) * rad;
       node.vx = 0; node.vy = 0;
     });
-    const iterations = n > 300 ? 70 : n > 180 ? 105 : 160;
+    const iterations = n > 300 ? 60 : n > 180 ? 90 : 140;
     for (let it = 0; it < iterations; it++) {
       const cool = 0.035 * (1 - (it / iterations) * 0.55);
       for (let i = 0; i < n; i++) {
@@ -160,18 +181,20 @@ export function renderGraphHtml(graph, ctx) {
           if (d2 > 122500) continue;
           if (d2 < 0.01) { dx = ((i + 1) % 7) * 0.3 - 1; dy = ((j + 1) % 5) * 0.3 - 0.6; }
           const d = Math.sqrt(dx * dx + dy * dy) || 1;
-          const f = 760 / Math.max(80, d * d);
+          const f = 620 / Math.max(70, d * d);
           const fx = (dx / d) * f, fy = (dy / d) * f;
           a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
         }
-        a.vx += (cx - a.x) * 0.0045; a.vy += (cy - a.y) * 0.0045;
+        const gc = centers.get(a.cluster) || { x: cx, y: cy };
+        a.vx += (gc.x - a.x) * 0.012; a.vy += (gc.y - a.y) * 0.012;
+        a.vx += (cx - a.x) * 0.0012; a.vy += (cy - a.y) * 0.0012;
       }
       for (const e of edges) {
         const a = nodes[e.si], b = nodes[e.ti];
         if (!a || !b) continue;
         const dx = b.x - a.x, dy = b.y - a.y;
         const d = Math.sqrt(dx * dx + dy * dy) || 1;
-        const ideal = e.type === 'touched' ? 66 : e.type === 'used' ? 88 : 96;
+        const ideal = e.type === 'touched' ? 42 : e.type === 'used' ? 70 : 78;
         const f = (d - ideal) * cool * 0.085;
         const fx = (dx / d) * f, fy = (dy / d) * f;
         a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
@@ -180,6 +203,16 @@ export function renderGraphHtml(graph, ctx) {
         node.vx *= 0.84; node.vy *= 0.84;
         node.x += node.vx; node.y += node.vy;
       }
+    }
+    clusterMeta = [];
+    for (const key of clusters) {
+      const list = nodes.filter((node) => node.cluster === key);
+      if (!list.length) continue;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const node of list) { minX = Math.min(minX, node.x); minY = Math.min(minY, node.y); maxX = Math.max(maxX, node.x); maxY = Math.max(maxY, node.y); }
+      const mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+      const rx = Math.max(44, (maxX - minX) / 2 + 24), ry = Math.max(36, (maxY - minY) / 2 + 24);
+      clusterMeta.push({ key, label: key.replace(/^agente:\\s*/, ''), count: list.length, x: mx, y: my, rx, ry });
     }
   }
   function fit() {
@@ -214,6 +247,21 @@ export function renderGraphHtml(graph, ctx) {
     ctx.save();
     ctx.translate(state.view.x, state.view.y);
     ctx.scale(state.view.k, state.view.k);
+    for (const c of clusterMeta) {
+      if (c.count < 2) continue;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15,118,110,0.045)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15,118,110,0.2)';
+      ctx.setLineDash([4, 5]);
+      ctx.lineWidth = 1.2 / Math.max(0.5, state.view.k);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '600 12px Inter, ui-sans-serif, system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(55,70,79,0.72)';
+      ctx.fillText(c.label + ' (' + c.count + ')', c.x - c.rx + 6, c.y - c.ry + 16);
+    }
     const sel = state.selected;
     const q = state.q;
     const neighborIds = new Set();
@@ -331,18 +379,25 @@ export function renderGraphHtml(graph, ctx) {
     lines.push('<p class="small muted">' + esc(typeLabel + (n.agent ? ' · ' + n.agent : '') + (n.worktree ? ' · ' + n.worktree : '')) + '</p>');
     if (n.type === 'session') {
       lines.push('<p class="small"><span class="badge status">' + esc(n.status) + '</span> <span class="chip neutral">' + n.files + ' arquivo(s)</span> <span class="chip neutral">' + n.pending + ' pendência(s)</span></p>');
-      if (n.note) lines.push('<p><a class="btn sm primary" href="../' + esc(n.note) + '">Abrir nota →</a></p>');
+      lines.push('<p><a class="btn sm primary" href="../' + esc(n.note) + '">Abrir nota →</a> <a class="btn sm" href="timeline.html?session=' + esc(n.id) + '">Abrir na timeline</a> <button class="btn sm" type="button" id="focusSel">Centralizar (foco)</button></p>');
       if (n.themes && n.themes.length) lines.push('<div class="chips">' + n.themes.map((t) => '<span class="chip">' + esc(t) + '</span>').join('') + '</div>');
+      if (n.summary) lines.push('<p class="small" style="margin-top:10px"><strong>Resumo</strong><br>' + esc(n.summary) + '</p>');
+      if (n.decisions && n.decisions.length) lines.push('<p class="small" style="margin-top:8px"><strong>Decisões</strong></p><ul class="small">' + n.decisions.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>');
+      if (n.pendingItems && n.pendingItems.length) lines.push('<p class="small" style="margin-top:8px"><strong>Pendências</strong></p><ul class="small">' + n.pendingItems.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>');
     } else {
       lines.push('<p class="small muted">' + (n.type === 'skill' ? 'Skill usada por' : 'Tocado por') + ' ' + (n.sessions || neighbors.length) + ' sessão(ões).</p>');
+      lines.push('<p><a class="btn sm" href="timeline.html?session=' + esc((neighbors[0] && neighbors[0].id) || '') + '">Abrir primeira sessão na timeline</a></p>');
     }
+    const sortedNeighbors = neighbors.slice().sort((a, b) => ((allById.get(b.id)?.created || 0) - (allById.get(a.id)?.created || 0)));
     lines.push('<p class="small" style="margin-top:10px"><strong>Conexões (' + neighbors.length + ')</strong></p>');
-    if (neighbors.length) {
-      lines.push('<ul class="small">' + neighbors.slice(0, 28).map((nb) => {
+    if (sortedNeighbors.length) {
+      lines.push('<ul class="small">' + sortedNeighbors.slice(0, 28).map((nb) => {
         const t = allById.get(nb.id);
-        return t ? '<li><a href="#" data-select="' + esc(t.id) + '">' + esc(oneLine(t.label, 48)) + '</a> <span class="muted">' + esc(neighbors.length > 20 ? '' : nb.type) + '</span></li>' : '';
+        if (!t) return '';
+        const noteLink = t.note ? ' <a class="muted" href="../' + esc(t.note) + '">nota</a>' : '';
+        return '<li><a href="#" data-select="' + esc(t.id) + '">' + esc(oneLine(t.label, 46)) + '</a>' + noteLink + ' <span class="muted">' + esc(neighbors.length > 20 ? '' : nb.type) + '</span></li>';
       }).join('') + '</ul>');
-      if (neighbors.length > 28) lines.push('<p class="small muted">… +' + (neighbors.length - 28) + ' conexões</p>');
+      if (sortedNeighbors.length > 28) lines.push('<p class="small muted">… +' + (sortedNeighbors.length - 28) + ' conexões</p>');
     } else lines.push('<p class="small muted">Nó isolado com os filtros atuais.</p>');
     lines.push('<p class="small" style="margin-top:12px"><button class="btn sm" type="button" id="deselect">Limpar seleção</button></p>');
     side.innerHTML = lines.join('');
@@ -353,6 +408,11 @@ export function renderGraphHtml(graph, ctx) {
     }));
     const des = side.querySelector('#deselect');
     if (des) des.addEventListener('click', () => { state.selected = null; renderSide(); draw(); });
+    const focusBtn = side.querySelector('#focusSel');
+    if (focusBtn) focusBtn.addEventListener('click', () => {
+      const cur = state.selected ? byId.get(state.selected) : null;
+      if (cur) { state.view.k = Math.max(1.4, state.view.k); state.view.x = W() / 2 - cur.x * state.view.k; state.view.y = H / 2 - cur.y * state.view.k; draw(); }
+    });
   }
   function selectById(id) {
     state.selected = id && byId.has(id) ? id : null;
@@ -366,7 +426,7 @@ export function renderGraphHtml(graph, ctx) {
   if (window.ResizeObserver) new ResizeObserver(() => { dpr(); draw(); }).observe(canvas);
 
   // Controls
-  qInput.addEventListener('input', () => { state.q = (qInput.value || '').trim().toLowerCase(); draw(); renderSide(); });
+  qInput.addEventListener('input', () => { state.q = (qInput.value || '').trim().toLowerCase(); draw(); renderSide(); if (state.mode === 'arquivo' && state.q.length > 1) { const first = nodes.find((n) => n.type === 'file' && n.search.includes(state.q)); if (first && state.selected !== first.id) { state.selected = first.id; renderSide(); } } });
   qInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') {
       const first = nodes.find((n) => n.search.includes(state.q));
@@ -378,9 +438,24 @@ export function renderGraphHtml(graph, ctx) {
   document.getElementById('zoomIn').addEventListener('click', () => { zoomAt(W() / 2, H / 2, 1.25); });
   document.getElementById('zoomOut').addEventListener('click', () => { zoomAt(W() / 2, H / 2, 0.8); });
   document.getElementById('fit').addEventListener('click', () => { fit(); draw(); });
+  function setFilterChecks(obj) {
+    document.querySelectorAll('[data-filter]').forEach((el) => { el.checked = Boolean(obj[el.getAttribute('data-filter')]); });
+    Object.assign(filters, obj);
+  }
+  function applyMode(mode) {
+    state.mode = mode;
+    document.querySelectorAll('#graphModes .tab').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+    state.selected = null; state.q = ''; qInput.value = ''; state.agent = ''; agentSelect.value = '';
+    if (mode === 'raizes') { state.groupBy = 'area'; setFilterChecks({ root: true, subagent: false, file: false, spec: false, skill: false }); }
+    else if (mode === 'agente') { state.groupBy = 'agent'; setFilterChecks({ root: true, subagent: true, file: true, spec: true, skill: false }); }
+    else { state.groupBy = 'area'; setFilterChecks({ root: true, subagent: false, file: true, spec: true, skill: false }); }
+    rebuild();
+    if (mode === 'arquivo') { qInput.focus(); qInput.placeholder = 'Digite o arquivo, ex.: app/Models/User.php'; }
+    else qInput.placeholder = 'Sessão, arquivo, tema, agente...';
+  }
+  document.querySelectorAll('#graphModes .tab').forEach((btn) => btn.addEventListener('click', () => applyMode(btn.dataset.mode)));
   document.getElementById('clear').addEventListener('click', () => {
-    Object.assign(filters, DEFAULTS);
-    document.querySelectorAll('[data-filter]').forEach((el) => { el.checked = Boolean(DEFAULTS[el.getAttribute('data-filter')]); });
+    setFilterChecks({ ...DEFAULTS });
     state.agent = ''; agentSelect.value = '';
     state.q = ''; qInput.value = '';
     state.selected = null; state.hover = null; tip.hidden = true;
@@ -400,6 +475,22 @@ export function renderGraphHtml(graph, ctx) {
     if (drag && drag.moved) return;
     const n = hit(ev);
     selectById(n ? n.id : null);
+  });
+  canvas.addEventListener('dblclick', (ev) => {
+    const n = hit(ev);
+    if (!n) { fit(); draw(); return; }
+    state.selected = n.id;
+    state.view.k = Math.max(1.4, state.view.k);
+    state.view.x = W() / 2 - n.x * state.view.k;
+    state.view.y = H / 2 - n.y * state.view.k;
+    renderSide(); draw();
+  });
+  document.addEventListener('keydown', (ev) => {
+    const tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { if (ev.key === 'Escape') { ev.target.blur(); } return; }
+    if (ev.key === '/') { ev.preventDefault(); qInput.focus(); }
+    else if (ev.key === 'Escape') { state.selected = null; state.q = ''; qInput.value = ''; renderSide(); draw(); }
+    else if (ev.key === 'Enter' && state.q) { const first = nodes.find((n) => n.search.includes(state.q)); if (first) { state.selected = first.id; focusNode(first); renderSide(); draw(); } }
   });
   canvas.addEventListener('mousemove', (ev) => {
     if (drag) return;

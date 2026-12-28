@@ -243,28 +243,30 @@ Use when the user asks what happened in a period, which sessions touched an arti
 pending, or wants to browse/query the notebook. Read `ledger.json` + notes; never call an LLM unless
 the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it).
 
-- `overview.mjs` — landing page `views/index.html` linking all views, totals, latest root sessions
-  and quick terminal commands; `--output`, `--json`.
-- `timeline.mjs` — narrative timeline grouped by day (`views/timeline.html`); filters: `--since
-  --until --agent --status --area --theme --file --worktree --root-only --session`; `--format
-  md|json`. In HTML, subagents are collapsed under the parent with a “Mostrar subagentes” toggle and
-  days are paginated (`Mostrar mais dias`).
-- `graph.mjs` — light-theme interactive constellation of sessions ↔ files/specs/skills, parent/fork
-  edges and inferred continuations (`views/graph.html`); starts with root sessions + files/specs and
-  exposes toggles for subagents/skills, agent filter, search, tooltips, zoom, fit and details panel.
-  Use `--around <path-or-text>` for a focused subgraph, or `--format json|mermaid`; default caps at
-  120 most-touched files (`--all-files` overrides).
-- `heatmap.mjs` — effort by topic/period and rework files touched by 2+ root sessions
-  (`views/heatmap.html`; `--by week|month|day`); sticky first column, cell tooltips and compact
-  empty periods.
-- `threads.mjs` — pending items extracted from notes, with inferred later sessions; HTML board
-  (`views/threads.html`) has search/filters, collapsible details and pagination; run
-  `--resume <thread-id>` to print a pre-flight briefing. Always verify current repo state and run
-  `branchguard.mjs check --json` before editing.
+- `overview.mjs` — landing page `views/index.html` with “Resumo do momento”, “Precisa da sua
+  atenção”, global search, 8-week activity chart, clickable KPIs, latest root sessions and quick
+  terminal commands; `--output`, `--json`.
+- `timeline.mjs` — narrative timeline grouped by day (`views/timeline.html`) with SVG activity and
+  theme charts (click to filter week/theme), intensity bars per session, human-first cards, search
+  highlight, removable filter chips, detail drawer and query-param deep links (`?week=`, `?month=`,
+  `?theme=`, `?agent=`, `?session=`); CLI filters unchanged; `--format md|json`. Subagents collapse
+  under the parent and days paginate.
+- `graph.mjs` — interactive constellation (`views/graph.html`) with guided modes (Panorama,
+  Explorar arquivo, Só raízes, Agrupar por agente), area/agent clusters, rich side panel
+  (summary/decisions/pending/note/timeline links), focus mode and shortcuts `/`, `Enter`, `Esc`;
+  `--around <path-or-text>`, `--format json|mermaid`, file cap 120 (`--all-files` overrides).
+- `heatmap.mjs` — “Onde o tempo foi”: window (all/6m/3m/4w) and granularity (day/week/month)
+  filters, cross-filter by cell/theme/file listing matching sessions, revisitados files and insight
+  cards (`views/heatmap.html`; `--by week|month|day`).
+- `threads.mjs` — canonical deduplicated threads grouped by situation (pronto para retomar /
+  parado / sem retomada) with human confidence labels, reasons, copy briefing, source/resolution
+  links and `#cth_...` deep-links; `--resume <id>` accepts canonical or legacy thread ids. Always
+  verify current repo state and run `branchguard.mjs check --json` before editing.
 - `brief.mjs <path-or-topic>` — dossier of past sessions/decisions/pending/files for an artifact or
   topic before editing.
-- `digest.mjs --week` or `--month YYYY-MM` — retrospective of deliveries, decisions, open threads
-  and rework (`views/digest.html` with `--format html`).
+- `digest.mjs --week` or `--month YYYY-MM` — retrospective with 30-second summary, daily/themed
+  charts, in-page period navigation (`?period=...`), “Para retomar agora” top threads and
+  deliveries/decisions/pending/rework. Explicit `--since/--until` renders a single custom period.
 - `ask.mjs "<query>"` — offline keyword search over notes + ledger with citations (note paths and
   session ids); same filters as timeline plus `--limit`, `--format terminal|md|json`.
 

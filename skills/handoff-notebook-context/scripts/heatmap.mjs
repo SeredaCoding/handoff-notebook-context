@@ -91,7 +91,7 @@ async function main() {
   let content;
   let output = args.output;
   if (format === "html") {
-    content = renderHeatmapHtml(data, ctx, by);
+    content = renderHeatmapHtml(data, ctx, by, ledger);
     output = output || path.join(ctx.viewsDir, "heatmap.html");
   } else if (format === "md") content = renderHeatmapMd(data, by);
   else

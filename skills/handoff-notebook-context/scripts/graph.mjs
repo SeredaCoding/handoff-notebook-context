@@ -10,14 +10,16 @@ import { escapeHtml, fail, oneLine, parseArgs, writeFileAtomic } from "./lib/com
 import { renderGraphHtml } from "./lib/graphview.mjs";
 import {
   displayStatus,
+  effectiveDecisions,
   effectivePending,
+  effectiveSummary,
   effectiveThemes,
   loadLedger,
   noteLink,
   projectContext,
   recordsOf,
 } from "./lib/ledger.mjs";
-import { noteTitleFor } from "./lib/extract.mjs";
+import { areaOf, noteTitleFor } from "./lib/extract.mjs";
 import { buildThreads, searchRecords } from "./lib/insights.mjs";
 
 const FLAGS = {
@@ -93,8 +95,12 @@ export function buildGraph(ledger, { around, maxFiles = 120, allFiles = false } 
       note: noteLink(r),
       pending: effectivePending(r).length,
       themes: effectiveThemes(r),
+      group: (r.areas || [])[0] || "conversation",
+      summary: oneLine(effectiveSummary(r), 360),
+      decisions: effectiveDecisions(r).slice(0, 4).map((x) => oneLine(x, 200)),
+      pendingItems: effectivePending(r).slice(0, 4).map((x) => oneLine(x, 200)),
       files: (r.filesTouched || []).length,
-      search: `${noteTitleFor(r)} ${r.goal || ""} ${r.id} ${r.agent || ""} ${(r.filesTouched || []).map((f) => f.path).join(" ")}`.toLowerCase(),
+      search: `${noteTitleFor(r)} ${r.goal || ""} ${effectiveSummary(r)} ${effectiveThemes(r).join(" ")} ${r.id} ${r.agent || ""} ${(r.filesTouched || []).map((f) => f.path).join(" ")}`.toLowerCase(),
     });
     for (const f of r.filesTouched || []) {
       if (!keepFiles.has(f.path)) continue;
@@ -107,6 +113,7 @@ export function buildGraph(ledger, { around, maxFiles = 120, allFiles = false } 
           kind: isSpec ? "spec" : "file",
           label: f.path,
           sessions: 0,
+          group: /^(specs|docs)\//.test(f.path) || f.path.endsWith(".md") ? "docs/specs" : areaOf(f.path),
           search: f.path.toLowerCase(),
         });
       }
@@ -115,7 +122,7 @@ export function buildGraph(ledger, { around, maxFiles = 120, allFiles = false } 
     }
     for (const skill of r.skills || []) {
       const sid = `skill:${skill}`;
-      if (!nodes.has(sid)) nodes.set(sid, { id: sid, type: "skill", kind: "skill", label: `/${skill}`, sessions: 0, search: skill.toLowerCase() });
+      if (!nodes.has(sid)) nodes.set(sid, { id: sid, type: "skill", kind: "skill", label: `/${skill}`, sessions: 0, group: "skills", search: skill.toLowerCase() });
       nodes.get(sid).sessions++;
       addEdge(r.id, sid, "used");
     }

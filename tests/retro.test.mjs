@@ -221,6 +221,10 @@ assert.match(timelineHtml, /color-scheme: light/);
 assert.ok(!timelineHtml.includes("prefers-color-scheme: dark"), "views must stay light-only");
 assert.match(timelineHtml, /data-children/);
 assert.match(timelineHtml, /Mostrar subagentes/);
+assert.match(timelineHtml, /Atividade por semana/);
+assert.match(timelineHtml, /Temas ao longo do tempo/);
+assert.match(timelineHtml, /intensity/);
+assert.match(timelineHtml, /drawer-panel/);
 const timelineJson = JSON.parse(runOk("timeline.mjs", ["--root", repo, "--format", "json"], { env }));
 assert.equal(timelineJson.count, 4);
 
@@ -241,6 +245,8 @@ assert.ok(!graphHtml.includes("H()"), "graph script must not call H as a functio
 assert.match(graphHtml, /data-filter="subagent"/);
 assert.match(graphHtml, /Limpar filtros/);
 assert.match(graphHtml, /Resultados da busca|renderSearchResults/);
+assert.match(graphHtml, /data-mode="panorama"/);
+assert.match(graphHtml, /Centralizar \(foco\)/);
 assert.ok(!graphHtml.includes("prefers-color-scheme: dark"), "graph must stay light-only");
 assert.match(runOk("graph.mjs", ["--root", repo, "--format", "mermaid", "--around", "fatura"], { env }), /flowchart LR/);
 
@@ -248,7 +254,9 @@ assert.match(runOk("graph.mjs", ["--root", repo, "--format", "mermaid", "--aroun
 const heat = JSON.parse(runOk("heatmap.mjs", ["--root", repo, "--format", "json"], { env }));
 assert.ok(heat.rework.some((f) => f.path === "app/Billing/Round.ts" && f.rootSessionCount === 2), JSON.stringify(heat.rework));
 runOk("heatmap.mjs", ["--root", repo, "--output", path.join(dir, "views", "heatmap-test.html")], { env });
-assert.match(fs.readFileSync(path.join(dir, "views", "heatmap-test.html"), "utf8"), /Retrabalho/);
+const heatmapHtml = fs.readFileSync(path.join(dir, "views", "heatmap-test.html"), "utf8");
+assert.match(heatmapHtml, /Arquivos revisitados/);
+assert.match(heatmapHtml, /data-heat-theme|heatTable/);
 
 // 9. Ask.
 const ask = JSON.parse(runOk("ask.mjs", ["fatura", "--root", repo, "--format", "json"], { env }));
@@ -261,13 +269,20 @@ assert.match(runOk("ask.mjs", ["fatura", "--root", repo], { env }), /nota:/);
 // 10. Threads.
 const threads = JSON.parse(runOk("threads.mjs", ["--root", repo, "--format", "json", "--all"], { env }));
 assert.ok(threads.threads.some((t) => /teste de fatura/.test(t.text)));
-const withRelated = threads.threads.find((t) => t.related.length > 0 && t.sessionId === "ses_aaaa000001");
+const withRelated = threads.threads.find((t) => t.related.length > 0 && t.sourceIds.includes("ses_aaaa000001"));
 assert.ok(withRelated, "expected an inferred continuation for the pending thread");
 assert.ok(withRelated.related.some((r) => r.sessionId === "ses_bbbb000002" && r.inferred === true));
+assert.ok(["retomar", "parado", "sem-retomada"].includes(withRelated.category));
 const resume = runOk("threads.mjs", ["--resume", withRelated.id, "--root", repo, "--format", "md"], { env });
 assert.match(resume, /Antes de editar/);
 assert.match(resume, /ses_bbbb000002/);
+const legacyResume = runOk("threads.mjs", ["--resume", withRelated.memberIds[0], "--root", repo, "--format", "md"], { env });
+assert.match(legacyResume, /Fio canônico/);
 runOk("threads.mjs", ["--root", repo, "--format", "html", "--output", path.join(dir, "views", "threads-test.html")], { env });
+const threadsHtml = fs.readFileSync(path.join(dir, "views", "threads-test.html"), "utf8");
+assert.match(threadsHtml, /Prontos para retomar/);
+assert.match(threadsHtml, /Copiar briefing/);
+assert.match(threadsHtml, /data-category=/);
 
 // 11. Brief.
 const brief = runOk("brief.mjs", ["app/Billing/Round.ts", "--root", repo, "--format", "json"], { env });
@@ -289,6 +304,8 @@ assert.match(digestMd, /Fios ainda abertos/);
 runOk("digest.mjs", ["--root", repo, "--since", "2026-01-01", "--until", "2026-01-31", "--format", "html", "--output", path.join(dir, "views", "digest-test.html")], { env });
 const digestHtml = fs.readFileSync(path.join(dir, "views", "digest-test.html"), "utf8");
 assert.match(digestHtml, /theme-row/);
+assert.match(digestHtml, /Resumo em 30 segundos/);
+assert.match(digestHtml, /Para retomar agora/);
 assert.ok(!digestHtml.includes("prefers-color-scheme: dark"));
 
 // 13. Overview landing page.
@@ -304,6 +321,11 @@ assert.match(indexHtml, /threads\.html/);
 assert.match(indexHtml, /digest\.html/);
 assert.match(indexHtml, /color-scheme: light/);
 assert.ok(!indexHtml.includes("prefers-color-scheme: dark"));
+assert.match(indexHtml, /Resumo do momento/);
+assert.match(indexHtml, /Precisa da sua atenção/);
+assert.match(indexHtml, /Buscar no caderno/);
+assert.match(indexHtml, /globalSearch/);
+assert.match(indexHtml, /stacked|chart-hit|<svg/);
 
 // 14. Pure redaction check (defense in depth).
 const common = await import(new URL("../skills/handoff-notebook-context/scripts/lib/common.mjs", import.meta.url).href);

@@ -41,7 +41,9 @@ jobs:
           node --check skills/handoff-notebook-context/scripts/lib/insights.mjs
           node --check skills/handoff-notebook-context/scripts/lib/titles.mjs
           node --check skills/handoff-notebook-context/scripts/lib/html.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/charts.mjs
           node --check skills/handoff-notebook-context/scripts/lib/graphview.mjs
+          node --check skills/handoff-notebook-context/scripts/lib/digestview.mjs
           node --check skills/handoff-notebook-context/scripts/lib/timelineview.mjs
           node --check skills/handoff-notebook-context/scripts/lib/threadsview.mjs
           node --check skills/handoff-notebook-context/scripts/lib/heatmapview.mjs
