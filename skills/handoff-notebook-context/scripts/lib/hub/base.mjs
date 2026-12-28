@@ -16,6 +16,7 @@
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) | Antes: apenas Copy summary curto | Depois: prompt pronto para continuar no agente
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) | Antes: sem grid de arquivos compartilhados | Depois: hot-files-grid e hot-file cards responsivos
 // @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) | Antes: sombras e cards pesados | Depois: superficies planas, titulos mais fortes e badges mais leves
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) | Antes: sem botoes de manutencao no serve | Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -621,11 +622,17 @@ function runHubAction(action, payload, button) {
       : "Reactivate " + who + " and show it as active again?";
     if (!confirm(q)) return Promise.resolve(false);
   }
+  if (action === "claim-done") {
+    const who = data.task ? '"' + data.task + '"' : "this edit";
+    if (!confirm("Mark " + who + " as done? This only changes its claim status.")) return Promise.resolve(false);
+  }
   const oldText = button ? button.textContent : "";
-  if (button) { button.disabled = true; button.textContent = action === "update" ? "Updating..." : "Working..."; }
+  if (button) { button.disabled = true; button.textContent = action === "update" ? "Updating..." : action === "refresh-contributors" ? "Syncing..." : "Working..."; }
   let endpoint = "/api/archive";
   let body = { key: data.key, archived: action === "archive" };
   if (action === "update") { endpoint = "/api/update"; body = data.key ? { key: data.key } : {}; }
+  else if (action === "claim-done") { endpoint = "/api/claim"; body = { key: data.key, file: data.file }; }
+  else if (action === "refresh-contributors") { endpoint = "/api/contributors"; body = { refresh: true }; }
   else if (action === "topic-done" || action === "topic-snooze" || action === "topic-restore") {
     endpoint = "/api/topic";
     body = { gid: data.gid, action: action === "topic-done" ? "done" : action === "topic-snooze" ? "snooze" : "restore" };
@@ -634,7 +641,7 @@ function runHubAction(action, payload, button) {
     body = { key: data.key, pinned: action === "pin" };
   }
   return hubPost(endpoint, body)
-    .then(() => {
+    .then((result) => {
       if (action === "archive" || action === "reactivate") {
         const who = data.name ? '"' + data.name + '"' : "Project";
         const archiveUndo = () => hubPost("/api/archive", { key: data.key, archived: action !== "archive" }).then(() => location.reload()).catch(() => location.reload());
@@ -652,6 +659,16 @@ function runHubAction(action, payload, button) {
       if (action === "topic-restore") {
         showToast("Topic restored.", "success", 1200);
         setTimeout(() => location.reload(), 500);
+        return true;
+      }
+      if (action === "claim-done") {
+        showToast("Edit marked done.", "success", 1400);
+        setTimeout(() => location.reload(), 500);
+        return true;
+      }
+      if (action === "refresh-contributors") {
+        showToast(result && result.totalContributors ? "Contributors refreshed (" + result.totalContributors + ")." : "Contributors refreshed.", "success", 1800);
+        setTimeout(() => location.reload(), 700);
         return true;
       }
       showToast(action === "update" ? (data.key ? "Project pages updated." : "Everything is up to date.") : action === "pin" ? "Project pinned." : "Project unpinned.", "success", 1600);
@@ -728,6 +745,8 @@ document.addEventListener("click", (ev) => {
     if (action === "update") payload = actionBtn.dataset.key ? { key: actionBtn.dataset.key } : {};
     else if (action.startsWith("topic-")) payload = { gid: actionBtn.dataset.gid || "" };
     else if (action === "archive" || action === "reactivate") payload = { key: actionBtn.dataset.key || "", name: actionBtn.dataset.name || "" };
+    else if (action === "claim-done") payload = { key: actionBtn.dataset.key || "", file: actionBtn.dataset.file || "", task: actionBtn.dataset.task || "" };
+    else if (action === "refresh-contributors") payload = {};
     else if (action === "rename") { renameProject(actionBtn, actionBtn.dataset.key || "", actionBtn.dataset.name || ""); return; }
     else if (action === "toggle-mode") { toggleHubMode(); return; }
     else if (action === "peek") { try { openPeek(JSON.parse(actionBtn.dataset.peek || "{}")); } catch (e) {} return; }

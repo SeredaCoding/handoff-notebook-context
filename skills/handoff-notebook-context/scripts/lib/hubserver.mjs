@@ -1,6 +1,7 @@
 // @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
 // @data 28-12-2026 11:44 | Tipo: criacao | Motivo: Botoes reais no hub local (v1.2.0) | Antes: acoes apenas por copiar comando | Depois: servidor HTTP local em 127.0.0.1 com estaticos do store e APIs de update/archive/status
 // @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs update/archive/status | Depois: tambem /api/topic e /api/project para triagem, rename e pin
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Acoes de manutencao /api/claim e /api/contributors (v0.2.6) | Antes: claims e contribuidores so por CLI | Depois: endpoints locais seguros para marcar claim done e atualizar contribuidores
 
 // Local-only HTTP server for the global handoff hub. It serves the generated
 // pages and project notebooks and exposes small JSON endpoints for one-click
@@ -119,6 +120,21 @@ export function createHubServer({ store, output, actions }) {
         if (!key) return sendJson(res, 400, { error: "project key is required" });
         if (typeof actions.project !== "function") return sendJson(res, 501, { error: "project actions are not available" });
         const result = await actions.project({ key, displayName: body.displayName, pinned: body.pinned });
+        return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/claim" && req.method === "POST") {
+        const body = await readBody(req);
+        const key = typeof body.key === "string" ? body.key.trim() : "";
+        const file = typeof body.file === "string" ? body.file.trim() : "";
+        if (!key || !file) return sendJson(res, 400, { error: "project key and claim file are required" });
+        if (typeof actions.claim !== "function") return sendJson(res, 501, { error: "claim actions are not available" });
+        const result = await actions.claim({ key, file });
+        return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/contributors" && req.method === "POST") {
+        const body = await readBody(req);
+        if (typeof actions.contributors !== "function") return sendJson(res, 501, { error: "contributor actions are not available" });
+        const result = await actions.contributors(body || {});
         return sendJson(res, 200, result);
       }
       if (req.method !== "GET" && req.method !== "HEAD") {

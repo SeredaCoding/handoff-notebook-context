@@ -316,7 +316,8 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   the hub; `archive`/`unarchive <key>` only change project classification and never delete files.
   `serve` starts a local-only HTTP server on `127.0.0.1` (default port 4173, `--port`,
   `--no-open`) and opens the hub with one-click actions (`/api/update` with optional `key`,
-  `/api/archive`, `/api/topic` done/snooze/restore, `/api/project` displayName/pinned, `/api/status`);
+  `/api/archive`, `/api/topic` done/snooze/restore, `/api/project` displayName/pinned, `/api/claim`
+  (mark claim done), `/api/contributors` (explicit contributors refresh), `/api/status`);
   static `file://` pages still work with clear fallback messages. Supports `--store`, `--output`,
   `--force`, `--json`, `--now`, `--skip-store-views` and deep links (`?project=`, `?status=`,
   `?tag=`, `?q=`, `?period=`, `?month=`, `?week=`, `?granularity=week`, `?kind=`, `?state=`,

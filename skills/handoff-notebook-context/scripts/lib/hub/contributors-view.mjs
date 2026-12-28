@@ -1,5 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
 // @data 28-12-2026 16:46 | Tipo: criacao | Motivo: Exibir founder, ranking e avatares locais dos contribuidores no hub (v0.1.3) | Antes: dados de contribuidores so no ledger | Depois: secao About this project and contributors no Help e faixa compacta na Home
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Botao Refresh/Load from GitHub no Help via /api/contributors (v0.2.6) | Antes: sync so pelo CLI | Depois: botao de refresh com fallback em file://
 
 // Shared HTML helpers for cached GitHub contributors (offline, data-URI avatars).
 
@@ -51,7 +52,8 @@ export function renderContributorsSection(gl) {
     return `<section class="section-card contributors-card" id="contributors">
   <div class="hub-section-head" style="margin-top:0"><h2>About this project and contributors</h2><span class="small muted">Offline cache</span></div>
   <p class="small muted" style="margin-top:0">GitHub contributors are not synced yet${repo}.</p>
-  <p class="small muted">Run <span class="mono">node hub.mjs contributors</span> to load the founder and top contributors from GitHub. The hub stays offline until you run it.</p>
+  <p class="small muted">Run <span class="mono">node hub.mjs contributors</span> or use the button below to load the founder and top contributors from GitHub. The hub stays offline until you run it.</p>
+  <div class="action-row"><button type="button" class="btn sm" data-action="refresh-contributors">Load from GitHub</button></div>
 </section>`;
   }
   const all = Array.isArray(data.contributors) ? data.contributors : [];
@@ -103,7 +105,10 @@ export function renderContributorsSection(gl) {
       ${listHtml}
     </div>
   </div>
-  <p class="small muted" style="margin:10px 0 0">${Number(data.totalContributors) || all.length} contributor(s) · Last synced from GitHub: ${esc(syncedText)}. Avatars are stored locally; run <span class="mono">node hub.mjs contributors</span> to refresh.</p>
+  <div class="action-row" style="margin-top:10px; justify-content:space-between; align-items:center">
+    <p class="small muted" style="margin:0">${Number(data.totalContributors) || all.length} contributor(s) · Last synced from GitHub: ${esc(syncedText)}. Avatars are stored locally; run <span class="mono">node hub.mjs contributors</span> or refresh below.</p>
+    <button type="button" class="btn sm" data-action="refresh-contributors">Refresh from GitHub</button>
+  </div>
 </section>`;
 }
 

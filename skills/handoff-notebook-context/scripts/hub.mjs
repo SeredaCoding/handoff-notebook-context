@@ -6,6 +6,7 @@
 // @data 28-12-2026 15:24 | Tipo: correcao | Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) | Antes: uso citava 10 paginas | Depois: 11 paginas e override do banco OpenCode documentado
 // @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) | Antes: motivos de update em portugues | Depois: mensagens de status/update em ingles
 // @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) | Antes: sem comando de contribuidores | Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) | Antes: serve sem /api/claim e /api/contributors | Depois: setClaimDone e syncContributorsCommand ligados ao serve
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -401,6 +402,24 @@ function setProjectSettings({ store, output, key, displayName, pinned, now = Dat
   return { ok: true, key: projectKey, config, changed: build.changed };
 }
 
+function setClaimDone({ store, output, key, file, now = Date.now() } = {}) {
+  const projectKey = String(key || "").trim();
+  const fileName = String(file || "").trim();
+  if (!projectKey) fail("project key is required", 2);
+  if (!fileName || fileName.includes("/") || fileName.includes("\\") || fileName.includes("..")) fail("claim file is required", 2);
+  if (!listProjectDirs(store).includes(projectKey)) fail(`unknown project: ${projectKey}`, 2);
+  const claimFile = path.join(store, projectKey, "claims", fileName);
+  if (!fs.existsSync(claimFile)) fail(`claim not found: ${fileName}`, 2);
+  const claim = readJson(claimFile, null);
+  if (!claim || typeof claim !== "object") fail("claim file is invalid", 2);
+  if (claim.status === "done") return { ok: true, command: "claim", key: projectKey, file: fileName, claim, changed: false };
+  claim.status = "done";
+  claim.updated_at = new Date(now).toISOString();
+  writeJsonAtomic(claimFile, claim);
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return { ok: true, command: "claim", key: projectKey, file: fileName, claim, changed: build.changed };
+}
+
 function archiveProject({ store, output, key, archived, now = Date.now() } = {}) {
   if (!key) fail("archive/unarchive requires a project key", 2);
   const keys = listProjectDirs(store);
@@ -617,6 +636,11 @@ async function main() {
         },
         topic: (payload = {}) => setTopicState({ store, output, gid: payload.gid, action: payload.action, now: Date.now() }),
         project: (payload = {}) => setProjectSettings({ store, output, key: payload.key, displayName: payload.displayName, pinned: payload.pinned, now: Date.now() }),
+        claim: (payload = {}) => setClaimDone({ store, output, key: payload.key, file: payload.file, now: Date.now() }),
+        contributors: async (payload = {}) => {
+          const res = await syncContributorsCommand({ store, output, repo: payload.repo ? String(payload.repo) : "", refresh: Boolean(payload.refresh), now: Date.now() });
+          return { ok: true, action: res.action, repo: res.repo, totalContributors: res.totalContributors, founder: res.founder, changed: res.changed };
+        },
       },
     });
     const serveInfo = {
@@ -663,4 +687,4 @@ if (isMain) {
   });
 }
 
-export { archiveProject, setProjectSettings, setTopicState, usage };
+export { archiveProject, setClaimDone, setProjectSettings, setTopicState, usage };

@@ -19,6 +19,7 @@
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Cobrir Copy resume prompt e prioridade da Home na versao 0.2.3 | Antes: asserts em 0.2.2 | Depois: asserts em 0.2.3, botoes de prompt em Home/Project
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Cobrir arquivos compartilhados em Connections na versao 0.2.4 | Antes: asserts em 0.2.3 | Depois: asserts em 0.2.4 e secao Shared files across projects
 // @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Cobrir polimento visual workbench na versao 0.2.5 | Antes: asserts em 0.2.4 | Depois: asserts em 0.2.5 e CSS v0.2.5
+// @data 28-12-2026 18:35 | Tipo: melhoria | Motivo: Cobrir acoes de manutencao /api/claim e /api/contributors na versao 0.2.6 | Antes: asserts em 0.2.5 | Depois: asserts em 0.2.6, Mark done e Refresh from GitHub
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -34,7 +35,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
 import { createHubServer } from "../skills/handoff-notebook-context/scripts/lib/hubserver.mjs";
-import { archiveProject, setProjectSettings, setTopicState, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
+import { archiveProject, setClaimDone, setProjectSettings, setTopicState, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
 
 // Keep the main fixture hermetic: never read the machine's real OpenCode DB here.
 process.env.HANDOFF_OPENCODE_DB = "off";
@@ -298,7 +299,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.2.5");
+assert.equal(ledger.appVersion, "0.2.6");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -529,6 +530,8 @@ assert.ok(claimsHtml.includes("claimsState"));
 assert.ok(claimsHtml.includes("claimsChips"));
 assert.ok(claimsHtml.includes('id="claimsClear" disabled'));
 assert.ok(claimsHtml.includes("Copy session ID"));
+assert.ok(claimsHtml.includes('data-action="claim-done"'));
+assert.ok(claimsHtml.includes("Mark done"));
 assert.ok(!claimsHtml.includes("Mesmo worktree"));
 ok("Active Edits lists edits and conflicts in plain English");
 
@@ -587,6 +590,8 @@ assert.ok(helpHtml.includes("read-only mode"));
 assert.ok(helpHtml.includes("About this project and contributors"));
 assert.ok(helpHtml.includes("GitHub contributors are not synced yet"));
 assert.ok(helpHtml.includes("node hub.mjs contributors"));
+assert.ok(helpHtml.includes('data-action="refresh-contributors"'));
+assert.ok(helpHtml.includes("Load from GitHub"));
 ok("Help page has guide, glossary, FAQ, shortcuts, contributors fallback and privacy in plain English");
 
 // --- Incremental build ---
@@ -629,7 +634,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.2.5");
+assert.equal(status.hubVersion, "0.2.6");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -721,6 +726,8 @@ ok("archive rejects unknown project keys");
       archive: ({ key, archived: flag }) => archiveProject({ store, output: viewsDir, key, archived: flag, now: NOW }),
       topic: ({ gid, action }) => setTopicState({ store, output: viewsDir, gid, action, now: NOW }),
       project: ({ key, displayName, pinned }) => setProjectSettings({ store, output: viewsDir, key, displayName, pinned, now: NOW }),
+      claim: ({ key, file }) => setClaimDone({ store, output: viewsDir, key, file, now: NOW }),
+      contributors: async (payload) => ({ ok: true, action: "synced", repo: "acme/demo", totalContributors: 3, refresh: Boolean(payload && payload.refresh) }),
     },
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -802,6 +809,33 @@ ok("archive rejects unknown project keys");
     });
     assert.equal(updateOne.status, 200);
     assert.equal((await updateOne.json()).ok, true);
+    const claimFile = "ses_alpha_claim-abc.json";
+    const claimRes = await fetch(`${baseUrl}/api/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key, file: claimFile }),
+    });
+    assert.equal(claimRes.status, 200);
+    const claimBody = await claimRes.json();
+    assert.equal(claimBody.claim.status, "done");
+    const claimOnDisk = JSON.parse(read(path.join(store, fx.alpha.key, "claims", claimFile)));
+    assert.equal(claimOnDisk.status, "done");
+    assert.ok(read(path.join(store, "views", "claims.html")).includes("Finished"));
+    const badClaim = await fetch(`${baseUrl}/api/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key, file: "../../outside.json" }),
+    });
+    assert.equal(badClaim.status, 400);
+    const contribRes = await fetch(`${baseUrl}/api/contributors`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: true }),
+    });
+    assert.equal(contribRes.status, 200);
+    const contribBody = await contribRes.json();
+    assert.equal(contribBody.totalContributors, 3);
+    assert.equal(contribBody.refresh, true);
     const forbidden = await fetch(`${baseUrl}/api/status`, { headers: { Origin: "https://example.com" } });
     assert.equal(forbidden.status, 403);
     const missing = await fetch(`${baseUrl}/views/nope.html`);
@@ -812,7 +846,7 @@ ok("archive rejects unknown project keys");
     await new Promise((resolve) => server.close(resolve));
   }
 }
-ok("local hub server serves pages and exposes update/archive/topic/project/status APIs safely");
+ok("local hub server serves pages and exposes update/archive/topic/project/claim/contributors/status APIs safely");
 
 // --- Unavailable roots + custom output ---
 const ghostStore = path.join(fx.base, "ghost-store");
@@ -1104,6 +1138,8 @@ ok("update skips unavailable project roots gracefully and honors --output");
     assert.ok(!JSON.stringify(cLedger.contributors).includes(cBase), "contributors ledger has no temp paths");
     const cHelp = read(path.join(cStore, "views", "help.html"));
     assert.ok(cHelp.includes("About this project and contributors"));
+assert.ok(cHelp.includes('data-action="refresh-contributors"'));
+assert.ok(cHelp.includes("Refresh from GitHub"));
     assert.ok(cHelp.includes("Founder / original creator"));
     assert.ok(cHelp.includes("Founder Name"));
     assert.ok(cHelp.includes("Alice Dev"));

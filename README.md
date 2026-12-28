@@ -225,7 +225,7 @@ and `$HANDOFF_HOME/hub-config.json`:
 | `relations.html` | Connections: “How projects are connected” SVG map with hover highlight, node Quick Peek and shared-items peek, **Shared files across projects** hotspots (multi-project files with project chips/search link), paginated connection/shared-item tables (8 + Show more), noise-filtered items, filter by project/type (Files/Topics/Skills/Folders) and search (`?project=`, `?type=`, `?q=`) |
 | `decisions.html` | Decisions from session summaries and handoff notes with Quick Peek, compact client rendering (30 + Show more), search/project/period filters and empty state (`?project=`, `?period=`, `?q=`) |
 | `digest.html` | Period Summary: highlights, previous-period comparison, mini project bars, readable week/month labels (`Week of Dec 28, 2026 – Jan 3, 2027`, `December 2026`), Copy summary, by-project standing, OpenCode runs/tool/tokens/checklists summary and detail list, detail lists inside “Show details”, pre-rendered week/month periods (`?period=KEY`) |
-| `claims.html` | Active Edits: active/expired/finished edits, expiry and folder/branch conflicts (`?state=`, `?project=`, `?q=`) |
+| `claims.html` | Active Edits: active/expired/finished edits, expiry and folder/branch conflicts (`?state=`, `?project=`, `?q=`), **Mark done** action when served locally |
 | `health.html` | Health: friendly verdict, issue groups (Needs a page update / Folder not found / No history yet / Small notes to tidy), “No history yet” without alarm, per-project Update, **OpenCode activity** summary with tool error table and message/churn details (or a plain fallback note), collapsed “look good” projects, collapsible technical details and backups (`?status=`, `?q=`) |
 | `archive.html` | Archive: archived/paused/active ordering, note ages, old-note counts, paginated rows (10 + Show more projects), Archive/Reactivate with contextual confirmation + Undo, mobile card layout (`?status=`, `?q=`) |
 | `help.html` | Help: “How to use this hub” in 5 steps, Simple vs Advanced view, keyboard shortcuts, Quick Peek/triage, glossary (including OpenCode activity), FAQ and privacy |
@@ -277,8 +277,10 @@ Configure it in `hub-config.json` under `contributors` (`repo`, `founder`, `limi
 `contributors-avatars/` in `$HANDOFF_HOME`, and embeds cached avatars as `data:` URIs in the
 pages. `help.html#contributors` shows the founder card and ranked top contributors (avatar or
 initials fallback, contributions bar); `index.html` shows a compact **Created by** strip linking
-to Help. When no cache exists, Help shows the sync command hint. `build`, `update`, `status` and
-`serve` never call the network. If an API/network request fails, the previous cache is kept.
+to Help. When no cache exists, Help shows the sync command hint plus **Load from GitHub**; a synced
+cache shows **Refresh from GitHub**, which calls `POST /api/contributors` (`refresh: true`) when
+the hub is served locally. Normal pages, `build`, `update` and `status` never call the network.
+If an API/network request fails, the previous cache is kept.
 
 One-click actions (`Update project pages`, `Archive`, `Reactivate`) work when the hub is opened
 with the local-only server:
@@ -291,10 +293,11 @@ node hub.mjs serve --port 0   # pick a free port
 
 The server serves the generated pages and project files from the store and exposes
 `POST /api/update` (optional `{ "key": "project-key" }` for one project), `POST /api/archive`,
-`POST /api/topic` (`done`/`snooze`/`restore`), `POST /api/project` (`displayName`/`pinned`) and
-`GET /api/status`. Archive/Reactivate and topic triage support Undo in the toast. Without the
-server (`file://`) the pages still work read-only and show a plain message explaining how to
-enable one-click actions.
+`POST /api/topic` (`done`/`snooze`/`restore`), `POST /api/project` (`displayName`/`pinned`),
+`POST /api/claim` (`key` + `file` to mark a claim `done`), `POST /api/contributors` (explicit
+refresh of the GitHub contributors cache) and `GET /api/status`. Archive/Reactivate and topic
+triage support Undo in the toast. Without the server (`file://`) the pages still work read-only
+and show a plain message explaining how to enable one-click actions.
 
 ## Installation
 

@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.6] - 2026-12-28
+
+### Added
+
+- **Maintenance actions in the local hub (`serve`)**:
+  - Active Edits (`claims.html`) now offers **Mark done** on active/expired claims, with a
+    confirmation prompt and `POST /api/claim` updating the claim file to `done` and rebuilding the hub.
+  - Help contributors section offers **Load from GitHub** / **Refresh from GitHub**, calling
+    `POST /api/contributors` (`refresh: true`) to sync cache/avatars through the same safe flow
+    as `node hub.mjs contributors`, with toast + reload. Static `file://` pages keep the CLI hint.
+  - New `setClaimDone` export in `hub.mjs`; server exposes `POST /api/claim` and
+    `POST /api/contributors` with the same origin and validation rules as existing actions.
+
 ## [0.2.5] - 2026-12-28
 
 ### Changed
@@ -526,6 +539,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.6
 [0.2.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.5
 [0.2.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.4
 [0.2.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.3

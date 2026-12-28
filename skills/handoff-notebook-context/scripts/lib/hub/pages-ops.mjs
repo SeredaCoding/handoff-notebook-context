@@ -12,6 +12,7 @@
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Compactar Health (projetos ok/backups recolhidos) e Archive (sem coluna Size) (v0.1.8) | Antes: 31 cards saudaveis e tabela com 7 colunas | Depois: detalhes recolhidos e tabela mais enxuta
 // @data 28-12-2026 17:46 | Tipo: melhoria | Motivo: Archive paginado com 10 linhas + Show more (v0.2.0) | Antes: 31 linhas/10k px no mobile | Depois: 10 linhas iniciais e carregamento incremental
 // @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Rodapes de acao alinhados em Health e Archive mobile (v0.2.1) | Antes: action-row e celula Action sem contrato de alinhamento | Depois: card-actions e archive-actions flexiveis
+// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Botao Mark done em claims ativos/expirados no Active Edits (v0.2.6) | Antes: claim so fechava por CLI | Depois: botao chama /api/claim com confirmacao
 
 // Plain-English global hub pages: Active Edits, Health, Archive.
 
@@ -81,6 +82,7 @@ function renderClaimsPage(gl, { now = gl.now || Date.now() } = {}) {
         <div class="chips" style="margin-top:8px">
           ${info && info.hasNotebook === false ? "" : `<a class="btn sm" href="../${encodeURIComponent(c.project)}/views/index.html">Open project notebook</a>`}
           <a class="btn sm" href="../${encodeURIComponent(c.project)}/claims/${encodeURIComponent(c.file)}">Open edit record</a>
+          ${c.state !== "done" ? `<button type="button" class="btn sm" data-action="claim-done" data-key="${esc(c.project)}" data-file="${esc(c.file)}" data-task="${esc((c.task || "").slice(0, 90))}">Mark done</button>` : ""}
           <button type="button" class="btn sm copy-btn" data-copy="${esc(c.session_id || c.task)}">Copy session ID</button>
         </div>
       </article>`;
