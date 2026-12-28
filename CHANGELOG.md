@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.9] - 2026-12-28
+
+### Changed
+
+- **Toolbar and accessibility polish**:
+  - History toolbar now shows only Project + Text search on the first row; Month, Week, Type, Status,
+    Time range, Hide subtasks and Compact rows live inside a collapsible **More filters** block
+    (opens automatically when a URL filter or persisted compact mode is active).
+  - Added visible `:focus-visible` outlines for links, buttons, inputs, selects and summaries, and
+    `prefers-reduced-motion` guards for transitions/animations.
+
 ## [0.1.8] - 2026-12-28
 
 ### Changed
@@ -442,6 +453,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.1.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.9
 [0.1.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.8
 [0.1.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.7
 [0.1.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.1.6

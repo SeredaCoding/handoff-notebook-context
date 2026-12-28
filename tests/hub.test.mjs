@@ -12,6 +12,7 @@
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Cobrir Connections paginada e versao 0.1.6 | Antes: asserts em 0.1.5 | Depois: asserts em 0.1.6, Show more de conexoes e itens compartilhados
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Cobrir foco de Home/Project e Simple view na versao 0.1.7 | Antes: asserts em 0.1.6 | Depois: asserts em 0.1.7, telemetria recolhida e acoes compactas
 // @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir Health/Archive compactos e OpenCode runs na versao 0.1.8 | Antes: asserts em 0.1.7 | Depois: asserts em 0.1.8, healthyProjects, sem coluna Size, digest OpenCode runs
+// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir filtros recolhidos e foco visivel na versao 0.1.9 | Antes: asserts em 0.1.8 | Depois: asserts em 0.1.9, tlMoreFilters e CSS focus-visible/reduced-motion
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -291,7 +292,7 @@ ok("all 11 hub pages are plain-English, self-contained and free of absolute temp
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.1.8");
+assert.equal(ledger.appVersion, "0.1.9");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -386,6 +387,10 @@ assert.ok(timelineHtml.includes("timeline.html?month="));
 assert.ok(timelineHtml.includes("granularity=week"));
 assert.ok(!/>W\d\d<\/text>/.test(timelineHtml), "timeline does not show bare W22 labels");
 assert.ok(timelineHtml.includes("tlGranularity"));
+assert.ok(timelineHtml.includes("tlMoreFilters"));
+assert.ok(timelineHtml.includes("More filters"));
+assert.ok(timelineHtml.includes(":focus-visible"));
+assert.ok(timelineHtml.includes("prefers-reduced-motion"));
 assert.ok(timelineHtml.includes("tlMonth"));
 assert.ok(timelineHtml.includes("tlProject"));
 assert.ok(timelineHtml.includes("tlWeek"));
@@ -597,7 +602,7 @@ assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.1.8");
+assert.equal(status.hubVersion, "0.1.9");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---

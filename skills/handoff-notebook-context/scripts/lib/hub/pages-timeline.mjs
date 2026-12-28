@@ -2,6 +2,7 @@
 // @data 28-12-2026 13:31 | Tipo: criacao | Motivo: History mais leve e interativa (v1.3.0) | Antes: todos os eventos no HTML (2MB) | Depois: preview + JSON compacto, filtros por tipo/status, subtasks, mes e densidade
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Timeline clara com meses por padrao, semanas continuas e datas completas (v1.4.0) | Antes: rotulos W22 sem ano e apenas semanas ativas | Depois: graficos Meses/Semanas, eixo com datas, tooltips e filtros legiveis
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters desabilitado sem filtro ativo (v0.1.4) | Antes: botao ativo sem efeito | Depois: disabled ate existir filtro
+// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Agrupar filtros secundarios do History em More filters (v0.1.9) | Antes: 7 selects e 2 checkboxes expostos | Depois: projeto+busca na barra e secundarios recolhidos, abrindo com URL/compacto
 
 // Plain-English History page with compact data and client-side rendering.
 
@@ -312,16 +313,21 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
 
 <form class="toolbar hub-toolbar timeline-controls" id="timelineToolbar" action="timeline.html" method="get">
   <div class="field"><label for="tlProject">Project</label><select id="tlProject"><option value="">All projects</option>${projectOptions.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("")}</select></div>
-  <div class="field"><label for="tlMonth">Month</label><select id="tlMonth"><option value="">Any month</option>${monthsDesc.map((m) => `<option value="${esc(m)}">${esc(monthLabelFull(m))}</option>`).join("")}</select></div>
-  <div class="field"><label for="tlWeek">Week</label><select id="tlWeek"><option value="">Any week</option>${weeksDesc.map((w) => `<option value="${esc(w)}">${esc(weekRangeLabel(w))} (week ${weekNumber(w)})</option>`).join("")}</select></div>
-  <div class="field"><label for="tlKind">Type</label><select id="tlKind"><option value="">All types</option><option value="session">Work sessions</option><option value="manual">Handoff notes</option><option value="subagent">Subtasks</option></select></div>
-  <div class="field"><label for="tlStatus">Status</label><select id="tlStatus"><option value="">Any status</option><option value="done">Done</option><option value="in progress">In progress</option><option value="blocked">Blocked</option></select></div>
-  <div class="field"><label for="tlPeriod">Time range</label><select id="tlPeriod"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select></div>
-  <div class="field"><label for="tlQ">Text search</label><input type="search" id="tlQ" placeholder="Title, summary, topic, file"></div>
-  <label class="check" title="Hide subtask rows"><input type="checkbox" id="tlHideSubtasks"> Hide subtasks</label>
-  <label class="check" title="Use compact rows"><input type="checkbox" id="tlCompact"> Compact rows</label>
+  <div class="field grow"><label for="tlQ">Text search</label><input type="search" id="tlQ" placeholder="Title, summary, topic, file"></div>
   <button type="button" class="btn" id="tlClear" disabled>Clear filters</button>
   <span class="result-count" id="tlCount">${events.length} update(s)</span>
+  <details class="filter-more" id="tlMoreFilters">
+    <summary>More filters</summary>
+    <div class="filter-more-body">
+      <div class="field"><label for="tlMonth">Month</label><select id="tlMonth"><option value="">Any month</option>${monthsDesc.map((m) => `<option value="${esc(m)}">${esc(monthLabelFull(m))}</option>`).join("")}</select></div>
+      <div class="field"><label for="tlWeek">Week</label><select id="tlWeek"><option value="">Any week</option>${weeksDesc.map((w) => `<option value="${esc(w)}">${esc(weekRangeLabel(w))} (week ${weekNumber(w)})</option>`).join("")}</select></div>
+      <div class="field"><label for="tlKind">Type</label><select id="tlKind"><option value="">All types</option><option value="session">Work sessions</option><option value="manual">Handoff notes</option><option value="subagent">Subtasks</option></select></div>
+      <div class="field"><label for="tlStatus">Status</label><select id="tlStatus"><option value="">Any status</option><option value="done">Done</option><option value="in progress">In progress</option><option value="blocked">Blocked</option></select></div>
+      <div class="field"><label for="tlPeriod">Time range</label><select id="tlPeriod"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select></div>
+      <label class="check" title="Hide subtask rows"><input type="checkbox" id="tlHideSubtasks"> Hide subtasks</label>
+      <label class="check" title="Use compact rows"><input type="checkbox" id="tlCompact"> Compact rows</label>
+    </div>
+  </details>
 </form>
 <div class="filter-chips" id="tlChips" aria-label="Active filters"></div>
 
@@ -486,6 +492,8 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   }
   applyGranularity(false);
   try { compact.checked = localStorage.getItem("hubTimelineCompact") === "1"; } catch (e) {}
+  const moreFilters = document.getElementById("tlMoreFilters");
+  if (moreFilters && (qs("month") || qs("week") || qs("kind") || qs("status") || qs("period") || compact.checked)) moreFilters.open = true;
   for (const el of [projectSel, monthSel, weekSel, kindSel, statusSel, periodSel, hideSub, compact]) {
     if (!el) continue;
     el.addEventListener("change", () => {
