@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-29
+
+### Changed
+
+- **C3 brand mark in the rail + inline favicon**:
+  - The rail brand is now the monochrome **C3** handoff mark (two opposing arrows with a center dot) plus the wordmark **Handoff**, without the blue square and “workbench” subtitle. Hub and per-project views share it via `theme.mjs`.
+  - Every generated page now includes `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,...">`
+    (C3 mark in a blue rounded tile, self-contained) and `<meta name="theme-color" content="#12191f">`.
+
 ## [0.3.0] - 2026-12-29
 
 ### Changed
@@ -606,6 +615,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.0
 [0.2.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.9
 [0.2.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.8

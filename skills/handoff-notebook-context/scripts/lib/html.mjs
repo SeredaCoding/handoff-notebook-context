@@ -2,7 +2,7 @@
 // No external assets, no CDN. Tokens/shell live in lib/theme.mjs (single source of truth).
 
 import { escapeHtml } from "./common.mjs";
-import { THEME_TOKENS, WORKBENCH_CSS, THEME_OVERRIDE_CSS, SHELL_JS, SHELL_HEAD_SCRIPT, buildDefaultWorkbench } from "./theme.mjs";
+import { THEME_TOKENS, WORKBENCH_CSS, THEME_OVERRIDE_CSS, SHELL_JS, SHELL_HEAD_SCRIPT, FAVICON_DATA_URI, buildDefaultWorkbench } from "./theme.mjs";
 
 const BASE_CSS = `
 * { box-sizing: border-box; }
@@ -214,8 +214,8 @@ const DEFAULT_FOOTER_LEFT =
 const DEFAULT_FOOTER_RIGHT = "Tema claro/escuro · HTML autocontido";
 
 // @alteracao Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Tema workbench unico para hub e views por projeto com page head e footer no rodape (v0.3.0) | Antes: BASE_CSS antigo nas views por projeto e template sem h1 | Depois: theme.mjs compartilhado, workbench sempre ativo, h1/subtitulo e footer flex
-// @hist 28-12-2026 11:10 melhoria — Motivo: Suportar navegacao e rodape do hub global (Antes: htmlPage fixo em NAV_ITEMS e rodape padrao → Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) (Antes: html fixo em pt-BR sem classes de nav/acoes → Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis) · 28-12-2026 18:45 melhoria — Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) (Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion → Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion) · 29-12-2026 13:30 melhoria — Motivo: Layout workbench com rail, topbar e bottom nav para o hub (v0.2.9) (Antes: shell unico com header.top e nav principal → Depois: opcao workbench retrocompativel com rail escuro, topbar e bottom nav mobile)
+// @data 29-12-2026 16:15 | Tipo: melhoria | Motivo: Favicon SVG inline e theme-color no head de todas as paginas (v0.3.1) | Antes: sem link rel=icon | Depois: data URI do icone C3 e meta theme-color
+// @hist 28-12-2026 11:10 melhoria — Motivo: Suportar navegacao e rodape do hub global (Antes: htmlPage fixo em NAV_ITEMS e rodape padrao → Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) (Antes: html fixo em pt-BR sem classes de nav/acoes → Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis) · 28-12-2026 18:45 melhoria — Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) (Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion → Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion) · 29-12-2026 13:30 melhoria — Motivo: Layout workbench com rail, topbar e bottom nav para o hub (v0.2.9) (Antes: shell unico com header.top e nav principal → Depois: opcao workbench retrocompativel com rail escuro, topbar e bottom nav mobile) · 29-12-2026 14:30 melhoria — Motivo: Tema workbench unico para hub e views por projeto com page head e footer no rodape (v0.3.0) (Antes: BASE_CSS antigo nas views por projeto e template sem h1 → Depois: theme.mjs compartilhado, workbench sempre ativo, h1/subtitulo e footer flex)
 export function htmlPage({
   title,
   subtitle = "",
@@ -242,6 +242,8 @@ export function htmlPage({
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#12191f">
+<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">
 <title>${escapeHtml(title)}</title>
 ${head ? `<script>${head}</script>` : ""}
 <style>${THEME_TOKENS}${BASE_CSS}${WORKBENCH_CSS}${extraCss}${THEME_OVERRIDE_CSS}</style>

@@ -1,5 +1,6 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 29-12-2026 14:30 | Tipo: criacao | Motivo: Fonte unica de tokens, shell workbench e JS do tema para hub e views por projeto (v0.3.0) | Antes: BASE_CSS antigo (teal) nas views por projeto e HUB_CSS sobrescrevendo tokens no hub | Depois: tema compartilhado, shell workbench em todas as paginas e override final sem conflito
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 16:15 | Tipo: melhoria | Motivo: Marca C3 monocromatica no rail e favicon inline no head (v0.3.1) | Antes: quadrado azul com camadas e subtitulo workbench, sem favicon | Depois: setas opostas + ponto central, wordmark Handoff e favicon SVG data URI
+// @hist 29-12-2026 14:30 criação — Motivo: Fonte unica de tokens, shell workbench e JS do tema para hub e views por projeto (v0.3.0) (Antes: BASE_CSS antigo (teal) nas views por projeto e HUB_CSS sobrescrevendo tokens no hub → Depois: tema compartilhado, shell workbench em todas as paginas e override final sem conflito)
 
 // Shared design system for every generated view (global hub + per-project notebook).
 // Single source of truth for tokens, workbench shell, final overrides and shell JS.
@@ -53,10 +54,9 @@ body.wb-body {
 .wb-rail-top { padding: 16px 14px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wb-brand { display: flex; align-items: center; gap: 10px; color: var(--rail-ink); text-decoration: none; }
 .wb-brand:hover { text-decoration: none; }
-.wb-brand-mark { width: 29px; height: 29px; border-radius: 5px; background: var(--accent); display: grid; place-items: center; flex: 0 0 auto; color: #fff; }
-.wb-brand-mark svg { width: 17px; height: 17px; }
-.wb-brand-name { font-family: var(--hub-display); font-size: 16px; font-weight: 600; line-height: 1.1; letter-spacing: .02em; }
-.wb-brand-sub { display: block; font-size: 10.5px; color: var(--rail-muted); line-height: 1.25; }
+.wb-brand-mark { width: 30px; height: 30px; border-radius: 0; background: transparent; display: grid; place-items: center; flex: 0 0 auto; color: var(--rail-ink); }
+.wb-brand-mark svg { width: 26px; height: 26px; }
+.wb-brand-name { font-family: var(--hub-display); font-size: 17px; font-weight: 600; line-height: 1.1; letter-spacing: .02em; }
 .wb-rail-close { display: none; align-items: center; justify-content: center; background: transparent; border: 0; color: var(--rail-muted); padding: 6px; border-radius: 4px; font-size: 18px; line-height: 1; cursor: pointer; }
 .wb-rail-close:hover { color: var(--rail-ink); background: rgba(255,255,255,.08); }
 .wb-rail-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
@@ -281,6 +281,16 @@ document.addEventListener("keydown", (ev) => {
 })();
 `;
 
+const C3_MARK = `<path d="M4 7h10"/><path d="m11.4 4.4 2.6 2.6-2.6 2.6"/><path d="M20 17H10"/><path d="m12.6 14.4-2.6 2.6 2.6 2.6"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>`;
+
+export function wbBrandMark() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${C3_MARK}</svg>`;
+}
+
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1f4fd8"/><g transform="translate(4 4)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"/><path d="m11.4 4.4 2.6 2.6-2.6 2.6"/><path d="M20 17H10"/><path d="m12.6 14.4-2.6 2.6 2.6 2.6"/><circle cx="12" cy="12" r="1.5" fill="#fff" stroke="none"/></g></svg>`;
+
+export const FAVICON_DATA_URI = "data:image/svg+xml," + encodeURIComponent(FAVICON_SVG);
+
 export function wbIcon(name) {
   const paths = {
     home: '<path d="M2.5 8.2 8 3.2l5.5 5V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/><path d="M6.2 13.8V9.4h3.6v4.4"/>',
@@ -321,7 +331,7 @@ export function buildDefaultWorkbench({ title, active = "", navItems = [], proje
     return `<a class="wb-rail-link${on ? " active" : ""}" href="${href}"${on ? ' aria-current="page"' : ""}>${wbIcon(wbNavIcon(href))}<span>${label}</span></a>`;
   }).join("");
   const rail = `<div class="wb-rail-top">
-    <a class="wb-brand" href="${(navItems[0] && navItems[0][0]) || "index.html"}"><span class="wb-brand-mark">${wbIcon("layers")}</span><span><span class="wb-brand-name">Handoff</span><span class="wb-brand-sub">workbench</span></span></a>
+    <a class="wb-brand" href="${(navItems[0] && navItems[0][0]) || "index.html"}"><span class="wb-brand-mark">${wbBrandMark()}</span><span class="wb-brand-name">Handoff</span></a>
     <button type="button" class="wb-rail-close" id="wbRailClose" aria-label="${pt ? "Fechar menu" : "Close menu"}">×</button>
   </div>
   <nav class="wb-rail-nav" aria-label="${pt ? "Navegação do caderno" : "Main navigation"}">${links}</nav>

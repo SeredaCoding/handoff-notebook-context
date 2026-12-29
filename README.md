@@ -253,6 +253,11 @@ navigation labels but share the rail/topbar/bottom nav, light/dark theme, page h
 subtitle) and footer pinned to the bottom. Hub pages stay in English. There is no legacy teal/beige
 theme or separate `header.top` shell anymore.
 
+The rail brand is the monochrome **C3** handoff mark (opposing arrows + center dot) with the
+wordmark **Handoff**. Every page embeds the same mark as an inline SVG data-URI favicon
+(`<link rel="icon" type="image/svg+xml" ...>`) plus `theme-color`, so tabs have an icon without any
+external file.
+
 All pages share an accessible shell: a **Skip to main content** link to `<main id="main-content">`,
 visible focus rings, `prefers-reduced-motion` support, native `details`/`summary` disclosures and
 unique element ids (including per-project anchors in `project.html`).

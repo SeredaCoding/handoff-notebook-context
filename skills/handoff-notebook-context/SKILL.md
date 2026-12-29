@@ -316,7 +316,9 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   `project.html` tabs (Overview / Work map / Files and graph / Decisions / Runs; `?tab=`).
   The per-project notebook views (`overview`, `timeline`, `graph`, `heatmap`, `threads`, `digest`)
   use the same workbench shell/tokens from `lib/theme.mjs` (pt-BR labels, same light/dark theme,
-  rail/topbar/bottom nav, page head `h1` + subtitle and footer pinned to the bottom).
+  rail/topbar/bottom nav, page head `h1` + subtitle and footer pinned to the bottom). The rail
+  brand is the monochrome C3 handoff mark + “Handoff”; all pages embed an inline data-URI SVG
+  favicon and `theme-color` in `<head>`.
   Simple view is the default nav (Home,
   Projects, History, Search, Help); Advanced view adds Connections, Decisions, Period Summary,
   Active Edits, Health and Archive (`?mode=advanced`, stored in localStorage). Global shortcuts:
