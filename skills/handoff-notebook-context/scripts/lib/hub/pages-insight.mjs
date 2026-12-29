@@ -10,6 +10,7 @@
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Secao de arquivos compartilhados entre projetos em Connections (v0.2.4) | Antes: relacoes so por projeto/linhas | Depois: hotspots de arquivos compartilhados com projetos, toques e busca
 // @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Rotulo Open note para abrir notas no viewer do hub (v0.2.8) | Antes: Open original note/open note | Depois: Open note consistente em Decisions e Digest
 // @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Alinhar aresta do grafo de Connections a paleta azul do tema (v0.3.0) | Antes: stroke teal hardcoded | Depois: #1f4fd8 do tema workbench
+// @data 29-12-2026 17:35 | Tipo: melhoria | Motivo: Exibir decisoes superseded com substituta em Decisions e Digest (v0.3.4) | Antes: decisoes superseded pareciam ativas | Depois: badge Superseded, texto riscado e Superseded by
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -382,9 +383,11 @@ function decisionCardServer(gl, d, now) {
     <span class="small muted">${timeTag(d.date, now)}</span>
     <a class="badge" href="${projectPageHref(d.project)}">${esc(projectName)}</a>
     ${badge(d.source === "manual" ? "Handoff note" : "Session summary", d.source === "manual" ? "kind-manual" : "kind-retro")}
+    ${d.supersededBy ? badge("Superseded", "neutral") : ""}
     <span class="small muted">${esc(d.title)}</span>
   </div>
-  <div class="thread-text">${esc(d.text)}</div>
+  <div class="thread-text"${d.supersededBy ? ' style="text-decoration:line-through"' : ""}>${esc(d.text)}</div>
+  ${d.supersededBy ? `<p class="small muted">Superseded by: ${esc(d.supersededBy)}</p>` : ""}
   <a class="small" href="${esc(d.link)}">Open note</a>
 </article>`;
 }
@@ -403,6 +406,8 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
     text: scrubAbsolutePaths(d.text || ""),
     link: scrubAbsolutePaths(d.link || ""),
     source: d.source || "",
+    id: d.id || "",
+    supersededBy: d.supersededBy ? scrubAbsolutePaths(d.supersededBy) : "",
   }));
 
   const body = `
@@ -462,8 +467,10 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
       '<div class="meta-row">' + when +
       '<a class="badge" href="project.html?key=' + encodeURIComponent(d.project) + '">' + escHtml(d.projectName || d.project) + '</a>' +
       '<span class="badge ' + badgeCls + '">' + escHtml(badgeText) + '</span>' +
+      (d.supersededBy ? '<span class="badge neutral">Superseded</span>' : '') +
       '<span class="small muted">' + escHtml(d.title) + '</span></div>' +
-      '<div class="thread-text">' + escHtml(d.text) + '</div>' +
+      '<div class="thread-text"' + (d.supersededBy ? ' style="text-decoration:line-through"' : '') + '>' + escHtml(d.text) + '</div>' +
+      (d.supersededBy ? '<p class="small muted">Superseded by: ' + escHtml(d.supersededBy) + '</p>' : '') +
       '<a class="small" href="' + escHtml(d.link) + '">Open note</a>' +
       '</article>';
   }
@@ -628,7 +635,7 @@ function buildDigestSection(gl, entry, now, previous = null) {
   );
   const decisionList = capList(
     decisions,
-    (d) => `<li>${timeTag(d.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a> ${esc(d.text)} <a class="small" href="${esc(d.link)}">Open note</a></li>`,
+    (d) => `<li>${timeTag(d.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a> ${d.supersededBy ? `${badge("Superseded", "neutral")} <span style="text-decoration:line-through">${esc(d.text)}</span> <span class="small muted">→ ${esc(d.supersededBy)}</span>` : esc(d.text)} <a class="small" href="${esc(d.link)}">Open note</a></li>`,
     30
   );
   const pendingList = capList(

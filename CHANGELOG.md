@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-29
+
+### Added
+
+- **Brief pre-flight page (`brief.html?project=...&file=...&session=...`)**:
+  - Dossier with risks/dead ends (with add/dismiss), decisions (with Supersede/Restore), related sessions, open loops (items + topics), matching handoff notes, files, resume checkpoint and verification commands; **Copy context pack** builds structured Markdown for agents.
+  - Linked from Project and Session lens (**Brief me**).
+- **Dead ends & decision supersession**:
+  - `hub-config.json` stores `deadEnds`, `decisionStates`, `bookmarks`; decisions now get stable ids and optional `supersededBy/supersededAt` exposed in Decisions/Digest (badge + strikethrough + replacement).
+  - `POST /api/deadend` (add/dismiss), `POST /api/decision` (supersede/restore), `POST /api/bookmark` (add/remove) with `setDeadEnd`/`setDecisionState`/`setBookmark` exports.
+- **Session bookmarks**: Session lens lists bookmarks and has an add/remove form; embedded session data includes bookmarks; Session lens also has **Copy context pack** and Brief link.
+- Hub build now writes 13 pages (`brief.html` added).
+
+### Changed
+
+- `tests/hub.test.mjs` covers Brief, bookmarks/context pack on Session lens, superseded decisions, config defaults and the new APIs.
+
 ## [0.3.3] - 2026-12-29
 
 ### Added
@@ -648,6 +665,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.4
 [0.3.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.3
 [0.3.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.2
 [0.3.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.1

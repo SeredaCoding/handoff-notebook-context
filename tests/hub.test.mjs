@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:10 | Tipo: melhoria | Motivo: Cobrir launchers, checkpoints e /api/checkpoint na versao 0.3.3 | Antes: asserts em 0.3.2 | Depois: asserts em 0.3.3, config launchers/checkpoints, launch-menu e POST /api/checkpoint
-// @hist 28-12-2026 11:10 criação — Motivo: Cobertura automatizada do hub global (v1.1.0) (Antes: sem testes do hub → Depois: 24 checagens de build, paginas, incremental, update, archive e HTML) · 28-12-2026 11:44 melhoria — Motivo: Cobertura do hub em ingles simples e acoes locais (v1.2.0) (Antes: asserts em portugues e 9 paginas → Depois: 10 paginas em ingles simples, displayNames, ajuda, chips, acoes e API do servidor local) · 28-12-2026 13:44 melhoria — Motivo: Cobertura do hub interativo artesanal (v1.3.0) (Antes: 10 paginas e APIs update/archive → Depois: 11 paginas com project.html, triagem, pin/rename, History compacto, Search com teclado e servidor com /api/topic e /api/project) · 28-12-2026 14:30 correção — Motivo: Atualizar versao esperada para v1.3.1 (Antes: asserts em 1.3.0 → Depois: asserts em 1.3.1) · 28-12-2026 15:24 melhoria — Motivo: Cobrir timeline clara e enriquecimento OpenCode DB (v1.4.0) (Antes: asserts em 1.3.1 e labels W22 → Depois: asserts em 1.4.0, meses/semanas legiveis e fixture SQLite read-only com fallback) · 28-12-2026 16:00 correção — Motivo: Atualizar asserts para versao 0.1.1 e cobrir motivos do CLI em ingles (Antes: asserts em 1.4.0 → Depois: asserts em 0.1.1 e checagem de mensagens sem portugues) · 28-12-2026 16:30 melhoria — Motivo: Cobrir sync de contribuidores GitHub, cache, avatares e CLI (v0.1.2) (Antes: 28 checagens sem contribuidores → Depois: 29 checagens com servidor mock GitHub e fallback offline) · 28-12-2026 16:46 melhoria — Motivo: Cobrir UI de contribuidores no Help/Home e versao 0.1.3 (Antes: asserts em 0.1.2 → Depois: asserts em 0.1.3, founder/ranking/avatares data URI e fallback de iniciais) · 28-12-2026 17:00 correção — Motivo: Cobrir correcoes de atrito do audit de UX (v0.1.4) (Antes: asserts em 0.1.3 com Only this project e Clear ativo → Depois: asserts em 0.1.4, sem checkbox redundante, empty state de decisions e sync de URL do projeto) · 28-12-2026 17:17 melhoria — Motivo: Cobrir Decisions com JSON compacto, Show more e versao 0.1.5 (Antes: asserts em 0.1.4 → Depois: asserts em 0.1.5 e marcadores de paginacao) · 28-12-2026 17:23 melhoria — Motivo: Cobrir Connections paginada e versao 0.1.6 (Antes: asserts em 0.1.5 → Depois: asserts em 0.1.6, Show more de conexoes e itens compartilhados) · 28-12-2026 17:23 melhoria — Motivo: Cobrir foco de Home/Project e Simple view na versao 0.1.7 (Antes: asserts em 0.1.6 → Depois: asserts em 0.1.7, telemetria recolhida e acoes compactas) · 28-12-2026 17:35 melhoria — Motivo: Cobrir Health/Archive compactos e OpenCode runs na versao 0.1.8 (Antes: asserts em 0.1.7 → Depois: asserts em 0.1.8, healthyProjects, sem coluna Size, digest OpenCode runs) · 28-12-2026 17:35 melhoria — Motivo: Cobrir filtros recolhidos e foco visivel na versao 0.1.9 (Antes: asserts em 0.1.8 → Depois: asserts em 0.1.9, tlMoreFilters e CSS focus-visible/reduced-motion) · 28-12-2026 17:46 melhoria — Motivo: Cobrir consolidacao da versao 0.2.0 (Antes: asserts em 0.1.9 → Depois: asserts em 0.2.0, Search com prompt inicial, Archive paginado e CSS do filter-more) · 28-12-2026 17:51 melhoria — Motivo: Cobrir card-actions e alinhamento de botoes na versao 0.2.1 (Antes: asserts em 0.2.0 → Depois: asserts em 0.2.1, card-actions em Home/Project/Health e archive-actions) · 28-12-2026 18:00 melhoria — Motivo: Cobrir grafo nativo de arquivos por projeto na versao 0.2.2 (Antes: asserts em 0.2.1 → Depois: asserts em 0.2.2, project-file-graphs, Files and graph e fallback vazio) · 28-12-2026 18:15 melhoria — Motivo: Cobrir Copy resume prompt e prioridade da Home na versao 0.2.3 (Antes: asserts em 0.2.2 → Depois: asserts em 0.2.3, botoes de prompt em Home/Project) · 28-12-2026 18:15 melhoria — Motivo: Cobrir arquivos compartilhados em Connections na versao 0.2.4 (Antes: asserts em 0.2.3 → Depois: asserts em 0.2.4 e secao Shared files across projects) · 28-12-2026 18:25 melhoria — Motivo: Cobrir polimento visual workbench na versao 0.2.5 (Antes: asserts em 0.2.4 → Depois: asserts em 0.2.5 e CSS v0.2.5) · 28-12-2026 18:35 melhoria — Motivo: Cobrir acoes de manutencao /api/claim e /api/contributors na versao 0.2.6 (Antes: asserts em 0.2.5 → Depois: asserts em 0.2.6, Mark done e Refresh from GitHub) · 28-12-2026 18:45 melhoria — Motivo: Cobrir QA de acessibilidade (skip link, main, ids unicos) na versao 0.2.7 (Antes: asserts em 0.2.6 → Depois: asserts em 0.2.7, skip link e ids unicos em todas as paginas) · 29-12-2026 12:10 melhoria — Motivo: Cobrir notes-data.js sanitizado, viewer de notas e Work map na versao 0.2.8 (Antes: asserts em 0.2.7 → Depois: asserts em 0.2.8, HTML Markdown seguro, modal global e heatmap/threads/notes do projeto) · 29-12-2026 13:30 melhoria — Motivo: Cobrir shell workbench, tema e abas do projeto na versao 0.2.9 (Antes: asserts em 0.2.8 → Depois: asserts em 0.2.9, rail/topbar/bottom nav, tema e wb-tabs) · 29-12-2026 14:30 melhoria — Motivo: Cobrir tema unico workbench nas views por projeto e h1/footer na versao 0.3.0 (Antes: asserts em 0.2.9 → Depois: asserts em 0.3.0, theme.mjs, h1 unico e view por projeto no shell workbench) · 29-12-2026 16:15 melhoria — Motivo: Cobrir marca C3, favicon data URI e theme-color na versao 0.3.1 (Antes: asserts em 0.3.0 → Depois: asserts em 0.3.1, link rel=icon e marca monocromatica) · 29-12-2026 16:45 melhoria — Motivo: Cobrir Timeline em modos e Session lens na versao 0.3.2 (Antes: asserts em 0.3.1 e 11 paginas → Depois: asserts em 0.3.2, 12 paginas incl. session.html, modos Episodes/Lanes/Threads/Events)
+// @data 29-12-2026 17:35 | Tipo: melhoria | Motivo: Cobrir Brief, dead ends, supersessao de decisao e bookmarks na versao 0.3.4 | Antes: asserts em 0.3.3 e 12 paginas | Depois: asserts em 0.3.4, 13 paginas incl. brief.html, /api/deadend /api/decision /api/bookmark
+// @hist 28-12-2026 11:10 criação — Motivo: Cobertura automatizada do hub global (v1.1.0) (Antes: sem testes do hub → Depois: 24 checagens de build, paginas, incremental, update, archive e HTML) · 28-12-2026 11:44 melhoria — Motivo: Cobertura do hub em ingles simples e acoes locais (v1.2.0) (Antes: asserts em portugues e 9 paginas → Depois: 10 paginas em ingles simples, displayNames, ajuda, chips, acoes e API do servidor local) · 28-12-2026 13:44 melhoria — Motivo: Cobertura do hub interativo artesanal (v1.3.0) (Antes: 10 paginas e APIs update/archive → Depois: 11 paginas com project.html, triagem, pin/rename, History compacto, Search com teclado e servidor com /api/topic e /api/project) · 28-12-2026 14:30 correção — Motivo: Atualizar versao esperada para v1.3.1 (Antes: asserts em 1.3.0 → Depois: asserts em 1.3.1) · 28-12-2026 15:24 melhoria — Motivo: Cobrir timeline clara e enriquecimento OpenCode DB (v1.4.0) (Antes: asserts em 1.3.1 e labels W22 → Depois: asserts em 1.4.0, meses/semanas legiveis e fixture SQLite read-only com fallback) · 28-12-2026 16:00 correção — Motivo: Atualizar asserts para versao 0.1.1 e cobrir motivos do CLI em ingles (Antes: asserts em 1.4.0 → Depois: asserts em 0.1.1 e checagem de mensagens sem portugues) · 28-12-2026 16:30 melhoria — Motivo: Cobrir sync de contribuidores GitHub, cache, avatares e CLI (v0.1.2) (Antes: 28 checagens sem contribuidores → Depois: 29 checagens com servidor mock GitHub e fallback offline) · 28-12-2026 16:46 melhoria — Motivo: Cobrir UI de contribuidores no Help/Home e versao 0.1.3 (Antes: asserts em 0.1.2 → Depois: asserts em 0.1.3, founder/ranking/avatares data URI e fallback de iniciais) · 28-12-2026 17:00 correção — Motivo: Cobrir correcoes de atrito do audit de UX (v0.1.4) (Antes: asserts em 0.1.3 com Only this project e Clear ativo → Depois: asserts em 0.1.4, sem checkbox redundante, empty state de decisions e sync de URL do projeto) · 28-12-2026 17:17 melhoria — Motivo: Cobrir Decisions com JSON compacto, Show more e versao 0.1.5 (Antes: asserts em 0.1.4 → Depois: asserts em 0.1.5 e marcadores de paginacao) · 28-12-2026 17:23 melhoria — Motivo: Cobrir Connections paginada e versao 0.1.6 (Antes: asserts em 0.1.5 → Depois: asserts em 0.1.6, Show more de conexoes e itens compartilhados) · 28-12-2026 17:23 melhoria — Motivo: Cobrir foco de Home/Project e Simple view na versao 0.1.7 (Antes: asserts em 0.1.6 → Depois: asserts em 0.1.7, telemetria recolhida e acoes compactas) · 28-12-2026 17:35 melhoria — Motivo: Cobrir Health/Archive compactos e OpenCode runs na versao 0.1.8 (Antes: asserts em 0.1.7 → Depois: asserts em 0.1.8, healthyProjects, sem coluna Size, digest OpenCode runs) · 28-12-2026 17:35 melhoria — Motivo: Cobrir filtros recolhidos e foco visivel na versao 0.1.9 (Antes: asserts em 0.1.8 → Depois: asserts em 0.1.9, tlMoreFilters e CSS focus-visible/reduced-motion) · 28-12-2026 17:46 melhoria — Motivo: Cobrir consolidacao da versao 0.2.0 (Antes: asserts em 0.1.9 → Depois: asserts em 0.2.0, Search com prompt inicial, Archive paginado e CSS do filter-more) · 28-12-2026 17:51 melhoria — Motivo: Cobrir card-actions e alinhamento de botoes na versao 0.2.1 (Antes: asserts em 0.2.0 → Depois: asserts em 0.2.1, card-actions em Home/Project/Health e archive-actions) · 28-12-2026 18:00 melhoria — Motivo: Cobrir grafo nativo de arquivos por projeto na versao 0.2.2 (Antes: asserts em 0.2.1 → Depois: asserts em 0.2.2, project-file-graphs, Files and graph e fallback vazio) · 28-12-2026 18:15 melhoria — Motivo: Cobrir Copy resume prompt e prioridade da Home na versao 0.2.3 (Antes: asserts em 0.2.2 → Depois: asserts em 0.2.3, botoes de prompt em Home/Project) · 28-12-2026 18:15 melhoria — Motivo: Cobrir arquivos compartilhados em Connections na versao 0.2.4 (Antes: asserts em 0.2.3 → Depois: asserts em 0.2.4 e secao Shared files across projects) · 28-12-2026 18:25 melhoria — Motivo: Cobrir polimento visual workbench na versao 0.2.5 (Antes: asserts em 0.2.4 → Depois: asserts em 0.2.5 e CSS v0.2.5) · 28-12-2026 18:35 melhoria — Motivo: Cobrir acoes de manutencao /api/claim e /api/contributors na versao 0.2.6 (Antes: asserts em 0.2.5 → Depois: asserts em 0.2.6, Mark done e Refresh from GitHub) · 28-12-2026 18:45 melhoria — Motivo: Cobrir QA de acessibilidade (skip link, main, ids unicos) na versao 0.2.7 (Antes: asserts em 0.2.6 → Depois: asserts em 0.2.7, skip link e ids unicos em todas as paginas) · 29-12-2026 12:10 melhoria — Motivo: Cobrir notes-data.js sanitizado, viewer de notas e Work map na versao 0.2.8 (Antes: asserts em 0.2.7 → Depois: asserts em 0.2.8, HTML Markdown seguro, modal global e heatmap/threads/notes do projeto) · 29-12-2026 13:30 melhoria — Motivo: Cobrir shell workbench, tema e abas do projeto na versao 0.2.9 (Antes: asserts em 0.2.8 → Depois: asserts em 0.2.9, rail/topbar/bottom nav, tema e wb-tabs) · 29-12-2026 14:30 melhoria — Motivo: Cobrir tema unico workbench nas views por projeto e h1/footer na versao 0.3.0 (Antes: asserts em 0.2.9 → Depois: asserts em 0.3.0, theme.mjs, h1 unico e view por projeto no shell workbench) · 29-12-2026 16:15 melhoria — Motivo: Cobrir marca C3, favicon data URI e theme-color na versao 0.3.1 (Antes: asserts em 0.3.0 → Depois: asserts em 0.3.1, link rel=icon e marca monocromatica) · 29-12-2026 16:45 melhoria — Motivo: Cobrir Timeline em modos e Session lens na versao 0.3.2 (Antes: asserts em 0.3.1 e 11 paginas → Depois: asserts em 0.3.2, 12 paginas incl. session.html, modos Episodes/Lanes/Threads/Events) · 29-12-2026 17:10 melhoria — Motivo: Cobrir launchers, checkpoints e /api/checkpoint na versao 0.3.3 (Antes: asserts em 0.3.2 → Depois: asserts em 0.3.3, config launchers/checkpoints, launch-menu e POST /api/checkpoint)
 
 // Global hub tests: plain-English pages, data aggregation, incremental build/update, archive,
 // local server API and conflicts. Uses temporary stores only.
@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { resolveProject } from "../skills/handoff-notebook-context/scripts/projkey.mjs";
 import { createHubServer } from "../skills/handoff-notebook-context/scripts/lib/hubserver.mjs";
-import { archiveProject, setCheckpoint, setClaimDone, setProjectSettings, setTopicState, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
+import { archiveProject, setBookmark, setCheckpoint, setClaimDone, setDeadEnd, setDecisionState, setProjectSettings, setTopicState, statusHub, updateHub } from "../skills/handoff-notebook-context/scripts/hub.mjs";
 
 // Keep the main fixture hermetic: never read the machine's real OpenCode DB here.
 process.env.HANDOFF_OPENCODE_DB = "off";
@@ -26,7 +26,7 @@ const SCRIPTS = path.resolve(HERE, "../skills/handoff-notebook-context/scripts")
 const HUB = path.join(SCRIPTS, "hub.mjs");
 const DAY = 86400000;
 const NOW = Date.parse("2026-12-28T15:00:00.000Z");
-const PAGES = ["index.html", "project.html", "session.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html", "help.html"];
+const PAGES = ["index.html", "project.html", "session.html", "brief.html", "timeline.html", "search.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html", "help.html"];
 const NAV_HREFS = ["index.html", "index.html#projects", "timeline.html", "search.html", "help.html", "relations.html", "decisions.html", "digest.html", "claims.html", "health.html", "archive.html"];
 
 let passed = 0;
@@ -256,7 +256,7 @@ assert.equal(first.totals.conflicts, 1);
 assert.equal(first.config.displayNames[fx.alpha.key], "Alpha Project");
 assert.deepEqual(first.config.pinned, []);
 assert.deepEqual(first.config.topicStates, {});
-ok("build writes all 12 pages + notes-data.js + global-ledger.json and classifies projects");
+ok("build writes all 13 pages + notes-data.js + global-ledger.json and classifies projects");
 
 for (const page of PAGES) {
   const file = path.join(store, "views", page);
@@ -308,7 +308,7 @@ for (const page of PAGES) {
     assert.ok(html.includes(`href="${href}"`), `${page} nav ${href}`);
   }
 }
-ok("all 12 hub pages are plain-English, self-contained and free of absolute temp paths");
+ok("all 13 hub pages are plain-English, self-contained and free of absolute temp paths");
 
 const notesFile = path.join(store, "views", "notes-data.js");
 assert.ok(fs.existsSync(notesFile), "missing notes-data.js");
@@ -335,7 +335,7 @@ ok("notes-data.js embeds sanitized Markdown HTML for manual and retro notes with
 
 const ledger = JSON.parse(read(path.join(store, "global-ledger.json")));
 assert.equal(ledger.version, 6);
-assert.equal(ledger.appVersion, "0.3.3");
+assert.equal(ledger.appVersion, "0.3.4");
 assert.equal(ledger.opencode.available, false);
 assert.ok(ledger.opencode.reason);
 assert.equal(ledger.config.archived.length, 1);
@@ -482,7 +482,24 @@ assert.ok(projectHtml.includes('id="hub-config-data"'));
 assert.ok(sessionHtml.includes("launch-menu"));
 assert.ok(sessionHtml.includes("checkpoint-panel"));
 assert.ok(sessionHtml.includes("data-checkpoint-save"));
-ok("session.html renders the session lens with real session data, runtime, files, thread and note actions");
+assert.ok(sessionHtml.includes("Bookmarks"));
+assert.ok(sessionHtml.includes("data-bookmark-form"));
+assert.ok(sessionHtml.includes("Copy context pack"));
+assert.ok(sessionHtml.includes("Brief me"));
+ok("session.html renders the session lens with real session data, runtime, files, thread, bookmarks and note actions");
+
+const briefHtml = read(path.join(store, "views", "brief.html"));
+assert.ok(briefHtml.includes("Pre-flight brief"));
+assert.ok(briefHtml.includes('id="brief-data"'));
+assert.ok(briefHtml.includes("Risks and dead ends"));
+assert.ok(briefHtml.includes("data-deadend-form"));
+assert.ok(briefHtml.includes("data-decision-supersede"));
+assert.ok(briefHtml.includes("Copy context pack"));
+assert.ok(briefHtml.includes("Verification commands"));
+assert.ok(briefHtml.includes("Resume checkpoint"));
+assert.ok(briefHtml.includes("Fix alpha feature"));
+assert.ok(projectHtml.includes("Brief me"));
+ok("brief.html renders the pre-flight dossier with dead ends, decisions, sessions, loops, files and context pack");
 
 const timelineHtml = read(path.join(store, "views", "timeline.html"));
 assert.ok(timelineHtml.includes("<svg"));
@@ -726,12 +743,12 @@ ok("--force rescans every store and re-renders");
 // --- Status ---
 const status = runHub(["status", "--store", store, "--now", String(NOW), "--json"]);
 assert.equal(status.ok, true);
-assert.equal(status.pages.length, 12);
+assert.equal(status.pages.length, 13);
 assert.deepEqual(status.missingPages, []);
 assert.equal(status.ledgerExists, true);
 assert.equal(status.projects.length, 4);
 assert.equal(status.projects.find((p) => p.key === fx.beta.key).status, "paused");
-assert.equal(status.hubVersion, "0.3.3");
+assert.equal(status.hubVersion, "0.3.4");
 ok("status reports projects, classifications and all hub pages");
 
 // --- Update store views (all initially missing) ---
@@ -843,6 +860,9 @@ ok("archive rejects unknown project keys");
       project: ({ key, displayName, pinned }) => setProjectSettings({ store, output: viewsDir, key, displayName, pinned, now: NOW }),
       claim: ({ key, file }) => setClaimDone({ store, output: viewsDir, key, file, now: NOW }),
       checkpoint: (payload) => setCheckpoint({ store, output: viewsDir, key: payload.key, checkpoint: payload, now: NOW }),
+      deadend: (payload) => setDeadEnd({ store, output: viewsDir, key: payload.key, action: payload.action, text: payload.text, file: payload.file, sessionId: payload.sessionId, id: payload.id, now: NOW }),
+      decision: (payload) => setDecisionState({ store, output: viewsDir, id: payload.id, action: payload.action, supersededBy: payload.supersededBy, now: NOW }),
+      bookmark: (payload) => setBookmark({ store, output: viewsDir, sessionId: payload.sessionId, action: payload.action, text: payload.text, kind: payload.kind, bookmarkId: payload.bookmarkId, now: NOW }),
       contributors: async (payload) => ({ ok: true, action: "synced", repo: "acme/demo", totalContributors: 3, refresh: Boolean(payload && payload.refresh) }),
     },
   });
@@ -859,7 +879,7 @@ ok("archive rejects unknown project keys");
     assert.equal(statusRes.status, 200);
     const statusBody = await statusRes.json();
     assert.equal(statusBody.command, "status");
-    assert.equal(statusBody.pages.length, 12);
+    assert.equal(statusBody.pages.length, 13);
     const archiveRes = await fetch(`${baseUrl}/api/archive`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -961,6 +981,53 @@ ok("archive rejects unknown project keys");
       body: JSON.stringify({ key: fx.alpha.key }),
     });
     assert.equal(badCp.status, 400);
+    const deadRes = await fetch(`${baseUrl}/api/deadend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key, action: "add", text: "Do not use legacy parser", file: "src/alpha.js" }),
+    });
+    assert.equal(deadRes.status, 200);
+    const deadBody = await deadRes.json();
+    assert.equal(deadBody.deadEnds.length, 1);
+    assert.equal(deadBody.deadEnds[0].text, "Do not use legacy parser");
+    const deadId = deadBody.deadEnds[0].id;
+    const decId = ledger.decisions[0].id;
+    const decRes = await fetch(`${baseUrl}/api/decision`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: decId, action: "supersede", supersededBy: "Use the new parser" }),
+    });
+    assert.equal(decRes.status, 200);
+    const cfgAfterDec = JSON.parse(read(path.join(store, "hub-config.json")));
+    assert.equal(cfgAfterDec.decisionStates[decId].supersededBy, "Use the new parser");
+    assert.ok(read(path.join(store, "views", "decisions.html")).includes("Superseded by: Use the new parser"));
+    const decRestore = await fetch(`${baseUrl}/api/decision`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: decId, action: "restore" }),
+    });
+    assert.equal(decRestore.status, 200);
+    const bmRes = await fetch(`${baseUrl}/api/bookmark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "ses_alpha", action: "add", text: "Check parser edge case", kind: "stuck" }),
+    });
+    assert.equal(bmRes.status, 200);
+    const bmBody = await bmRes.json();
+    assert.equal(bmBody.bookmarks.length, 1);
+    const bmId = bmBody.bookmarks[0].id;
+    const bmRemove = await fetch(`${baseUrl}/api/bookmark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "ses_alpha", action: "remove", bookmarkId: bmId }),
+    });
+    assert.equal(bmRemove.status, 200);
+    const deadDismiss = await fetch(`${baseUrl}/api/deadend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: fx.alpha.key, action: "dismiss", id: deadId }),
+    });
+    assert.equal(deadDismiss.status, 200);
     const contribRes = await fetch(`${baseUrl}/api/contributors`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1033,6 +1100,9 @@ assert.deepEqual(ghostConfig, {
     ],
   },
   checkpoints: {},
+  deadEnds: [],
+  decisionStates: {},
+  bookmarks: {},
 });
 ok("update skips unavailable project roots gracefully and honors --output");
 

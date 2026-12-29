@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 16:45 | Tipo: criacao | Motivo: Pagina Session lens com dados reais da sessao, runtime, arquivos, thread e nota (v0.3.2) | Antes: sessoes so apareciam em listas e Work map | Depois: session.html?project=&id= com resumo, decisoes, pendencias, runtime, subtasks e nota
-// @hist 29-12-2026 16:20 correção — Motivo: Evitar repetir summary quando igual ao goal no Session lens (Antes: Goal e summary duplicados → Depois: summary so aparece quando difere do goal)
+// @data 29-12-2026 17:35 | Tipo: melhoria | Motivo: Bookmark panel, Copy context pack e link Brief me no Session lens (v0.3.4) | Antes: sem bookmarks nem dossier | Depois: bookmarks add/remove, context pack e atalho para brief.html
+// @hist 29-12-2026 16:20 correção — Motivo: Evitar repetir summary quando igual ao goal no Session lens (Antes: Goal e summary duplicados → Depois: summary so aparece quando difere do goal) · 29-12-2026 16:45 criação — Motivo: Pagina Session lens com dados reais da sessao, runtime, arquivos, thread e nota (v0.3.2) (Antes: sessoes so apareciam em listas e Work map → Depois: session.html?project=&id= com resumo, decisoes, pendencias, runtime, subtasks e nota)
 
 // Hub-native Session lens page (session.html?project=...&id=...).
 
@@ -111,6 +111,7 @@ function buildSessionData(gl) {
         : null,
       children: childrenByParent.get(s.id) || [],
       relatedThreads: threadsBySession.get(s.id) || [],
+      bookmarks: ((gl.config && gl.config.bookmarks && gl.config.bookmarks[s.id]) || []).map((b) => ({ id: b.id, text: clean(b.text), kind: b.kind || "other", createdAt: Number(b.createdAt) || 0 })),
     };
   });
   out.sort((a, b) => b.created - a.created || a.id.localeCompare(b.id));
@@ -228,13 +229,27 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
       ? '<p class="small muted" style="margin:4px 0 0">The note opens in the safe note viewer inside this hub.</p><div class="action-row" style="margin-top:10px"><a class="btn primary" href="' + escHtml(s.noteHref) + '">Open note</a></div>'
       : '<p class="sl-empty">No session note file is linked to this session yet.</p>';
     const promptText = 'Continue session: ' + s.title + '\\nProject: ' + s.projectName + ' (' + s.project + ')\\nStatus: ' + (s.status || 'unknown') + (s.goal ? '\\nGoal: ' + s.goal : '') + (s.pending.length ? '\\nOpen items:\\n- ' + s.pending.join('\\n- ') : '') + '\\nVerify current git status and notes before editing.';
+    const packLines = ['# Context pack — ' + s.title, '', '- Project: ' + s.projectName + ' (' + s.project + ')', '- Session: ' + s.id, '- Date: ' + fmtDate(s.created), '- Status: ' + (s.status || 'unknown'), ''];
+    if (s.goal) packLines.push('## Goal', '', s.goal, '');
+    if (s.summary && s.summary !== s.goal) packLines.push('## Summary', '', s.summary, '');
+    if (s.decisions.length) packLines.push('## Decisions', '', ...s.decisions.map((x) => '- ' + x), '');
+    if (s.pending.length) packLines.push('## Open items', '', ...s.pending.map((x) => '- ' + x), '');
+    if (s.files.length) packLines.push('## Files', '', ...s.files.map((x) => '- ' + x), '');
+    if (s.bookmarks.length) packLines.push('## Bookmarks', '', ...s.bookmarks.map((b) => '- [' + b.kind + '] ' + b.text), '');
+    packLines.push('## Verification', '', '- Verify current git status, relevant notes, and branch claims before editing.');
+    const packText = packLines.join('\\n');
     const launchMenu = buildLauncherMenuHtml({ project: s.project, projectName: s.projectName, sessionId: s.id, relPath: (s.files && s.files[0]) || "", line: 1, prompt: promptText });
+    const bookmarks = s.bookmarks.length
+      ? s.bookmarks.map((b) => '<li><span class="badge neutral">' + escHtml(b.kind) + '</span> ' + escHtml(b.text) + ' <span class="small muted">· ' + escHtml(timeAgo(b.createdAt)) + '</span> <button type="button" class="btn sm" data-bookmark-remove data-session="' + escHtml(s.id) + '" data-id="' + escHtml(b.id) + '">Remove</button></li>').join("")
+      : '<li class="muted">No bookmarks for this session yet.</li>';
+    const bookmarkPanel = '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Bookmarks</h2><span class="small muted">' + s.bookmarks.length + ' saved</span></div><ul class="sl-list">' + bookmarks + '</ul>' +
+      '<details class="fold"><summary>Add bookmark</summary><form class="cp-form" data-bookmark-form data-session="' + escHtml(s.id) + '"><label>Kind<select name="kind"><option value="stuck">Stuck</option><option value="good">Good</option><option value="decision">Decision</option><option value="command">Command</option><option value="other">Other</option></select></label><label>Note<input type="text" name="text" placeholder="What is worth remembering here?"></label><div class="action-row"><button type="button" class="btn primary sm" data-bookmark-add>Save bookmark</button><span class="small muted">Works with the local hub.</span></div></form></details></section>';
     root.innerHTML =
       '<div class="hero-lead-card"><div class="lead-kicker"><a class="badge" href="project.html?key=' + encodeURIComponent(s.project) + '">' + escHtml(s.projectName) + '</a> ' + statusHtml(s.status) + (s.archived ? ' <span class="badge neutral">Archived</span>' : '') + '</div>' +
       '<h2 class="lead-title" style="margin-top:8px">' + escHtml(s.title) + '</h2>' +
       '<p class="lead-meta">' + escHtml(fmtDate(s.created)) + (s.updated && s.updated !== s.created ? ' · updated ' + escHtml(fmtDate(s.updated)) : '') + (s.agent ? ' · agent ' + escHtml(s.agent) : '') + (rt && rt.model ? ' · model ' + escHtml(rt.model) : '') + '</p>' +
       parentHtml +
-      '<div class="action-row card-actions" style="margin-top:10px"><a class="btn" href="' + escHtml(s.noteHref || ('project.html?key=' + encodeURIComponent(s.project))) + '">' + (s.noteHref ? 'Open note' : 'Open project page') + '</a><a class="btn" href="project.html?key=' + encodeURIComponent(s.project) + '&tab=overview">Open project</a>' + launchMenu + '<button type="button" class="btn copy-btn" data-copy="' + escHtml(promptText) + '">Copy resume prompt</button></div></div>' +
+      '<div class="action-row card-actions" style="margin-top:10px"><a class="btn" href="' + escHtml(s.noteHref || ('project.html?key=' + encodeURIComponent(s.project))) + '">' + (s.noteHref ? 'Open note' : 'Open project page') + '</a>' + launchMenu + '<a class="btn" href="brief.html?project=' + encodeURIComponent(s.project) + '&file=' + encodeURIComponent((s.files && s.files[0]) || '') + '&session=' + encodeURIComponent(s.id) + '">Brief me</a><button type="button" class="btn copy-btn" data-copy="' + escHtml(packText) + '">Copy context pack</button><button type="button" class="btn copy-btn" data-copy="' + escHtml(promptText) + '">Copy resume prompt</button></div></div>' +
       '<div class="sl-grid"><div>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Goal and summary</h2></div>' + (s.goal ? '<p style="margin:4px 0"><strong>Goal:</strong> ' + escHtml(s.goal) + '</p>' : '') + (s.summary && s.summary !== s.goal ? '<p style="margin:4px 0">' + escHtml(s.summary) + '</p>' : '') + (!s.goal && !s.summary ? '<p class="sl-empty">No goal or summary recorded.</p>' : '') + '</section>' +
       checkpointPanel(s) +
@@ -244,6 +259,7 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
       '</div><aside>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Runtime and checklists</h2></div>' + (kpis.length ? '<div class="sl-kpis">' + kpis.join("") + '</div>' + (rt && rt.model ? '<p class="small muted">Agent: ' + escHtml(rt.agent || s.agent || 'unknown') + ' · Model: ' + escHtml(rt.model) + '</p>' : '') : '<p class="sl-empty">No OpenCode runtime metrics recorded for this session (or OpenCode DB enrichment is unavailable).</p>') + '</section>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Handoff note</h2></div>' + noteHtml + '</section>' +
+      bookmarkPanel +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Related thread</h2></div>' + threads + '</section>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Topics</h2></div>' + themes + '</section>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Subtask sessions</h2></div>' + children + '</section>' +

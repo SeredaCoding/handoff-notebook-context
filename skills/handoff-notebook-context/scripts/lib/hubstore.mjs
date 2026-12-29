@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 16:45 | Tipo: melhoria | Motivo: Adicionar session.html a lista de paginas do hub (v0.3.2) | Antes: 11 paginas | Depois: 12 paginas incluindo Session lens
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: somente leitura isolada por projeto → Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: nomes por chave e mensagens tecnicas em portugues → Depois: displayNames, nomes legiveis, textos humanos em ingles e tipos de busca simples) · 28-12-2026 12:07 correção — Motivo: Evitar links quebrados para projetos sem paginas geradas (Antes: cartoes ligavam para views inexistentes → Depois: hasNotebook no ledger e links condicionais) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: sem pinned/topicStates/project.html e saude alarmava projetos vazios → Depois: pinned, triagem de topicos, pagina de projeto e saude mais humana) · 28-12-2026 13:44 correção — Motivo: Evitar links para views antigas em portugues (Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads → Depois: links para project.html e timeline do hub) · 28-12-2026 14:12 correção — Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) (Antes: Agent com UUID inteiro na interface → Depois: Agent <8 hex> e limite de 38 caracteres) · 28-12-2026 14:30 correção — Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) (Antes: texto longo da decisao em negrito como titulo → Depois: titulo da nota em destaque e decisao como resumo) · 28-12-2026 15:24 melhoria — Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) (Antes: hub limitado ao ledger exportado → Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro) · 28-12-2026 16:30 melhoria — Motivo: Config e cache local de contribuidores GitHub no ledger do hub (v0.1.2) (Antes: ledger sem dados de contribuidores → Depois: config contributors, ledger contributors com avatares data URI e fingerprint no inputs hash) · 28-12-2026 17:35 melhoria — Motivo: Archive prioriza archived/paused e nao marca projetos ativos como review (v0.1.8) (Antes: ordenava por notas antigas inclusive em projetos ativos → Depois: archived > paused > active e sugestao so para archived/paused)
+// @data 29-12-2026 17:36 | Tipo: melhoria | Motivo: Anexar ids estaveis e supersededBy nas decisoes/pending do ledger (v0.3.4) | Antes: decisoes sem id/supersessao | Depois: decision.id + supersededBy/supersededAt aplicados do config
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: somente leitura isolada por projeto → Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: nomes por chave e mensagens tecnicas em portugues → Depois: displayNames, nomes legiveis, textos humanos em ingles e tipos de busca simples) · 28-12-2026 12:07 correção — Motivo: Evitar links quebrados para projetos sem paginas geradas (Antes: cartoes ligavam para views inexistentes → Depois: hasNotebook no ledger e links condicionais) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: sem pinned/topicStates/project.html e saude alarmava projetos vazios → Depois: pinned, triagem de topicos, pagina de projeto e saude mais humana) · 28-12-2026 13:44 correção — Motivo: Evitar links para views antigas em portugues (Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads → Depois: links para project.html e timeline do hub) · 28-12-2026 14:12 correção — Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) (Antes: Agent com UUID inteiro na interface → Depois: Agent <8 hex> e limite de 38 caracteres) · 28-12-2026 14:30 correção — Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) (Antes: texto longo da decisao em negrito como titulo → Depois: titulo da nota em destaque e decisao como resumo) · 28-12-2026 15:24 melhoria — Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) (Antes: hub limitado ao ledger exportado → Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro) · 28-12-2026 16:30 melhoria — Motivo: Config e cache local de contribuidores GitHub no ledger do hub (v0.1.2) (Antes: ledger sem dados de contribuidores → Depois: config contributors, ledger contributors com avatares data URI e fingerprint no inputs hash) · 28-12-2026 17:35 melhoria — Motivo: Archive prioriza archived/paused e nao marca projetos ativos como review (v0.1.8) (Antes: ordenava por notas antigas inclusive em projetos ativos → Depois: archived > paused > active e sugestao so para archived/paused) · 29-12-2026 16:45 melhoria — Motivo: Adicionar session.html a lista de paginas do hub (v0.3.2) (Antes: 11 paginas → Depois: 12 paginas incluindo Session lens) · 29-12-2026 17:35 melhoria — Motivo: Adicionar brief.html, dead ends, decisões superseded e bookmarks na config (v0.3.4) (Antes: 12 paginas e config sem esses estados → Depois: 13 paginas e normalizacao de deadEnds/decisionStates/bookmarks)
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -42,6 +42,7 @@ export const HUB_PAGE_FILES = [
   "index.html",
   "project.html",
   "session.html",
+  "brief.html",
   "timeline.html",
   "search.html",
   "relations.html",
@@ -116,6 +117,9 @@ export function defaultHubConfig() {
     contributors: defaultContributorsConfig(),
     launchers: defaultLaunchersConfig(),
     checkpoints: {},
+    deadEnds: [],
+    decisionStates: {},
+    bookmarks: {},
   };
 }
 
@@ -150,6 +154,65 @@ export function normalizeLaunchersConfig(raw) {
   const wanted = String(raw.defaultTarget || "").trim().toLowerCase();
   const defaultTarget = targets.some((t) => t.id === wanted) ? wanted : (targets.find((t) => t.enabled) || targets[0]).id;
   return { defaultTarget, targets };
+}
+
+function normalizeDeadEnds(raw) {
+  const out = [];
+  const seen = new Set();
+  if (!Array.isArray(raw)) return out;
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const project = String(item.project || "").trim();
+    const text = String(item.text || "").trim().slice(0, 600);
+    if (!project || !text) continue;
+    const id = String(item.id || sha256(`${project}\n${text}`).slice(0, 12)).trim().slice(0, 40);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const created = Number(item.createdAt);
+    out.push({
+      id,
+      project,
+      text,
+      file: String(item.file || "").trim().slice(0, 240),
+      sessionId: String(item.sessionId || "").trim().slice(0, 120),
+      createdAt: Number.isFinite(created) && created > 0 ? Math.round(created) : 0,
+    });
+  }
+  return out.slice(0, 500);
+}
+
+function normalizeDecisionStates(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw)) {
+    const key = String(id || "").trim().slice(0, 40);
+    if (!key || !value || typeof value !== "object") continue;
+    const supersededBy = String(value.supersededBy || "").trim().slice(0, 240);
+    if (!supersededBy) continue;
+    const at = Number(value.supersededAt);
+    out[key] = { supersededBy, supersededAt: Number.isFinite(at) && at > 0 ? Math.round(at) : 0 };
+  }
+  return out;
+}
+
+function normalizeBookmarks(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [sessionId, list] of Object.entries(raw)) {
+    const key = String(sessionId || "").trim().slice(0, 160);
+    if (!key || !Array.isArray(list)) continue;
+    const items = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const text = String(item.text || "").trim().slice(0, 300);
+      if (!text) continue;
+      const kind = ["stuck", "good", "decision", "command", "other"].includes(item.kind) ? item.kind : "other";
+      const created = Number(item.createdAt);
+      items.push({ id: String(item.id || sha256(`${key}\n${text}`).slice(0, 10)).trim().slice(0, 40), text, kind, createdAt: Number.isFinite(created) && created > 0 ? Math.round(created) : 0 });
+    }
+    if (items.length) out[key] = items.slice(0, 100);
+  }
+  return out;
 }
 
 function normalizeCheckpoints(raw) {
@@ -207,6 +270,9 @@ export function normalizeHubConfig(raw) {
     contributors: normalizeContributorsConfig(raw.contributors),
     launchers: normalizeLaunchersConfig(raw.launchers),
     checkpoints: normalizeCheckpoints(raw.checkpoints),
+    deadEnds: normalizeDeadEnds(raw.deadEnds),
+    decisionStates: normalizeDecisionStates(raw.decisionStates),
+    bookmarks: normalizeBookmarks(raw.bookmarks),
   };
 }
 
@@ -1002,6 +1068,15 @@ export function buildGlobalLedger({ store, now = Date.now(), force = false, cach
       pending.push({ text, project: note.project, projectName: projectNames[note.project], date: note.date, title: note.title, sessionId: note.sourceSession || "", link, source: "manual" });
     }
   }
+  for (const d of decisions) {
+    d.id = sha256(`${d.project}\n${d.text}`).slice(0, 12);
+    const state = config.decisionStates ? config.decisionStates[d.id] : null;
+    if (state && state.supersededBy) {
+      d.supersededBy = state.supersededBy;
+      d.supersededAt = state.supersededAt || 0;
+    }
+  }
+  for (const item of pending) item.id = sha256(`${item.project}\n${item.text}`).slice(0, 12);
   decisions.sort((a, b) => b.date - a.date);
   pending.sort((a, b) => b.date - a.date);
 

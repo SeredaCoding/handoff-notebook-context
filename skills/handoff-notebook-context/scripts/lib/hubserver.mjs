@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:10 | Tipo: melhoria | Motivo: Endpoint local /api/checkpoint para salvar checkpoint do projeto (v0.3.3) | Antes: sem rota de checkpoint | Depois: POST /api/checkpoint com key validado e acao checkpoint
-// @hist 28-12-2026 11:44 criação — Motivo: Botoes reais no hub local (v1.2.0) (Antes: acoes apenas por copiar comando → Depois: servidor HTTP local em 127.0.0.1 com estaticos do store e APIs de update/archive/status) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs update/archive/status → Depois: tambem /api/topic e /api/project para triagem, rename e pin) · 28-12-2026 18:25 melhoria — Motivo: Acoes de manutencao /api/claim e /api/contributors (v0.2.6) (Antes: claims e contribuidores so por CLI → Depois: endpoints locais seguros para marcar claim done e atualizar contribuidores)
+// @data 29-12-2026 17:36 | Tipo: melhoria | Motivo: Validar key/id/sessionId nas novas rotas locais (v0.3.4) | Antes: sem validacao | Depois: 400 quando falta chave e 501 quando acao nao existe
+// @hist 28-12-2026 11:44 criação — Motivo: Botoes reais no hub local (v1.2.0) (Antes: acoes apenas por copiar comando → Depois: servidor HTTP local em 127.0.0.1 com estaticos do store e APIs de update/archive/status) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs update/archive/status → Depois: tambem /api/topic e /api/project para triagem, rename e pin) · 28-12-2026 18:25 melhoria — Motivo: Acoes de manutencao /api/claim e /api/contributors (v0.2.6) (Antes: claims e contribuidores so por CLI → Depois: endpoints locais seguros para marcar claim done e atualizar contribuidores) · 29-12-2026 17:10 melhoria — Motivo: Endpoint local /api/checkpoint para salvar checkpoint do projeto (v0.3.3) (Antes: sem rota de checkpoint → Depois: POST /api/checkpoint com key validado e acao checkpoint) · 29-12-2026 17:35 melhoria — Motivo: Endpoints locais /api/deadend /api/decision /api/bookmark (v0.3.4) (Antes: sem rotas para dead ends, supersessao e bookmarks → Depois: POSTs validados ligados as actions correspondentes)
 
 // Local-only HTTP server for the global handoff hub. It serves the generated
 // pages and project notebooks and exposes small JSON endpoints for one-click
@@ -135,6 +135,24 @@ export function createHubServer({ store, output, actions }) {
         if (typeof actions.contributors !== "function") return sendJson(res, 501, { error: "contributor actions are not available" });
         const result = await actions.contributors(body || {});
         return sendJson(res, 200, result);
+      }
+      if (pathname === "/api/deadend" && req.method === "POST") {
+        const body = await readBody(req);
+        if (!body.key) return sendJson(res, 400, { error: "project key is required" });
+        if (typeof actions.deadend !== "function") return sendJson(res, 501, { error: "dead end actions are not available" });
+        return sendJson(res, 200, await actions.deadend(body));
+      }
+      if (pathname === "/api/decision" && req.method === "POST") {
+        const body = await readBody(req);
+        if (!body.id) return sendJson(res, 400, { error: "decision id is required" });
+        if (typeof actions.decision !== "function") return sendJson(res, 501, { error: "decision actions are not available" });
+        return sendJson(res, 200, await actions.decision(body));
+      }
+      if (pathname === "/api/bookmark" && req.method === "POST") {
+        const body = await readBody(req);
+        if (!body.sessionId) return sendJson(res, 400, { error: "session id is required" });
+        if (typeof actions.bookmark !== "function") return sendJson(res, 501, { error: "bookmark actions are not available" });
+        return sendJson(res, 200, await actions.bookmark(body));
       }
       if (pathname === "/api/checkpoint" && req.method === "POST") {
         const body = await readBody(req);
