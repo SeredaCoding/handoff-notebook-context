@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-29
+
+### Added
+
+- **Session lens (`session.html?project=...&id=...`)**:
+  - Select any work session by project/session pickers; shows goal/summary, decisions, open items, files/topics, runtime KPIs (tool calls/errors, compactions, cost, tokens, checklist done/open, duration, agent/model when OpenCode DB enrichment is available), related open thread(s), subtask sessions/parent link, and handoff note actions (opens in the safe note viewer).
+  - Project Recent work and History session events now link to **Open session lens** / **Session lens**.
+  - Hub build now writes 12 pages (adds `session.html`); `status` and tests updated.
+- **History modes (`timeline.html`)**:
+  - New mode tabs **Episodes / Lanes / Threads / Events** (`?mode=lanes|threads|events`; Episodes default).
+  - Episodes group filtered updates by project + day with event links and chips; Lanes plot each project's updates over the active date range; Threads list open topics with category, source, files and session lens/project links; Events keeps the previous timeline list, filters, month/week chart and Show more.
+  - Timeline thread data is embedded sanitized in `timeline-threads`; filters (project/search/month/week/status/period) apply across modes where meaningful.
+
+### Changed
+
+- `tests/hub.test.mjs` now covers 12 pages, Session lens content/actions and History modes.
+
 ## [0.3.1] - 2026-12-29
 
 ### Changed
@@ -615,6 +632,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.2
 [0.3.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.0
 [0.2.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.9

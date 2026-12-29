@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Gerar notes-data.js junto com o build do hub para o viewer de notas (v0.2.8) | Antes: build escrevia 11 paginas + global-ledger.json | Depois: written e allOutputsExist incluem notes-data.js sanitizado
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com acoes reais (v1.2.0) (Antes: sem servidor local e 9 paginas → Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs so update/archive/status → Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates) · 28-12-2026 15:24 correção — Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) (Antes: uso citava 10 paginas → Depois: 11 paginas e override do banco OpenCode documentado) · 28-12-2026 16:00 correção — Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) (Antes: motivos de update em portugues → Depois: mensagens de status/update em ingles) · 28-12-2026 16:30 melhoria — Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) (Antes: sem comando de contribuidores → Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) (Antes: serve sem /api/claim e /api/contributors → Depois: setClaimDone e syncContributorsCommand ligados ao serve)
+// @data 29-12-2026 16:45 | Tipo: melhoria | Motivo: Atualizar ajuda do CLI para 12 paginas com Session lens (v0.3.2) | Antes: usage citava 11 paginas | Depois: usage e comentarios citam 12 paginas
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com acoes reais (v1.2.0) (Antes: sem servidor local e 9 paginas → Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs so update/archive/status → Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates) · 28-12-2026 15:24 correção — Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) (Antes: uso citava 10 paginas → Depois: 11 paginas e override do banco OpenCode documentado) · 28-12-2026 16:00 correção — Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) (Antes: motivos de update em portugues → Depois: mensagens de status/update em ingles) · 28-12-2026 16:30 melhoria — Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) (Antes: sem comando de contribuidores → Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) (Antes: serve sem /api/claim e /api/contributors → Depois: setClaimDone e syncContributorsCommand ligados ao serve) · 29-12-2026 12:10 melhoria — Motivo: Gerar notes-data.js junto com o build do hub para o viewer de notas (v0.2.8) (Antes: build escrevia 11 paginas + global-ledger.json → Depois: written e allOutputsExist incluem notes-data.js sanitizado)
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -17,7 +17,7 @@
 // Outputs (defaults):
 //   <store>/global-ledger.json  aggregated global data
 //   <store>/hub-config.json     { archived, pausedAfterDays, archiveSuggestDays, displayNames }
-//   <store>/views/*.html        11 self-contained hub pages + .hub-build.json/.hub-cache.json
+//   <store>/views/*.html        12 self-contained hub pages + .hub-build.json/.hub-cache.json
 
 import fs from "node:fs";
 import path from "node:path";
@@ -78,7 +78,7 @@ function usage() {
     "  node hub.mjs contributors status [--store <dir>] [--json]",
     "",
     "Commands:",
-    "  build (default)      Build global-ledger.json and the 11 hub pages incrementally",
+    "  build (default)      Build global-ledger.json and the 12 hub pages incrementally",
     "  update               Refresh project views only for changed stores, then build the hub",
     "  archive <key>        Mark a project as archived in hub-config.json and rebuild the hub",
     "  unarchive <key>      Remove a project from archived and rebuild the hub",

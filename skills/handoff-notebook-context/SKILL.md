@@ -283,7 +283,7 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   deliveries/decisions/pending/rework. Explicit `--since/--until` renders a single custom period.
 - `ask.mjs "<query>"` — offline keyword search over notes + ledger with citations (note paths and
   session ids); same filters as timeline plus `--limit`, `--format terminal|md|json`.
-- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 11 self-contained,
+- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 12 self-contained,
   **plain-English** pages designed for non-technical readers: `index.html` (editorial Home:
   “What should I pick up next?” with actionable topic and Copy resume prompt, attention triage columns, handled recently, changed in last 7
   days, grouped project cards with pin/rename/Quick Peek/sparkline), `project.html` (hub-native
@@ -291,9 +291,12 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   open thread breakdown, History/Period Summary/Files links and recent handoff notes), native
   **Files and graph** (co-change SVG, hot files, Quick Peek, explicit empty state) and collapsed
   **How the work happened** after the main work sections with read-only OpenCode metrics/checklists
-  when available), `timeline.html` (compact client-rendered History
-  with month-by-default chart, Months/Weeks toggle, consecutive periods, full date-range labels,
-  primary project/search and collapsible More filters), `search.html` (clean start prompt, then
+  when available), `timeline.html` (History with **Episodes / Lanes / Threads / Events** modes,
+  compact client-rendered events, month-by-default chart, Months/Weeks toggle, consecutive
+  periods, full date-range labels, primary project/search and collapsible More filters),
+  `session.html` (Session lens `?project=&id=` with goal/summary, decisions, open items,
+  files/topics, runtime KPIs, related thread, subtask/parent sessions and handoff note actions),
+  `search.html` (clean start prompt, then
   highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
   and type filter, shared-file hotspots, paginated tables and noise-filtered shared items),
   `decisions.html` (with Quick Peek, compact client-paginated list and

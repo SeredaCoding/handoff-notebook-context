@@ -1,8 +1,6 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 13:31 | Tipo: criacao | Motivo: History mais leve e interativa (v1.3.0) | Antes: todos os eventos no HTML (2MB) | Depois: preview + JSON compacto, filtros por tipo/status, subtasks, mes e densidade
-// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Timeline clara com meses por padrao, semanas continuas e datas completas (v1.4.0) | Antes: rotulos W22 sem ano e apenas semanas ativas | Depois: graficos Meses/Semanas, eixo com datas, tooltips e filtros legiveis
-// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters desabilitado sem filtro ativo (v0.1.4) | Antes: botao ativo sem efeito | Depois: disabled ate existir filtro
-// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Agrupar filtros secundarios do History em More filters (v0.1.9) | Antes: 7 selects e 2 checkboxes expostos | Depois: projeto+busca na barra e secundarios recolhidos, abrindo com URL/compacto
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 16:45 | Tipo: melhoria | Motivo: Modos Episodes/Lanes/Threads/Events no History e links para o Session lens (v0.3.2) | Antes: somente lista de eventos | Depois: abas de modo com episodios por projeto/dia, lanes por projeto, threads e eventos preservados
+// @hist 28-12-2026 13:31 criação — Motivo: History mais leve e interativa (v1.3.0) (Antes: todos os eventos no HTML (2MB) → Depois: preview + JSON compacto, filtros por tipo/status, subtasks, mes e densidade) · 28-12-2026 15:24 melhoria — Motivo: Timeline clara com meses por padrao, semanas continuas e datas completas (v1.4.0) (Antes: rotulos W22 sem ano e apenas semanas ativas → Depois: graficos Meses/Semanas, eixo com datas, tooltips e filtros legiveis) · 28-12-2026 17:00 correção — Motivo: Clear filters desabilitado sem filtro ativo (v0.1.4) (Antes: botao ativo sem efeito → Depois: disabled ate existir filtro) · 28-12-2026 17:35 melhoria — Motivo: Agrupar filtros secundarios do History em More filters (v0.1.9) (Antes: 7 selects e 2 checkboxes expostos → Depois: projeto+busca na barra e secundarios recolhidos, abrindo com URL/compacto)
 
 // Plain-English History page with compact data and client-side rendering.
 
@@ -137,6 +135,7 @@ function collectEvents(gl) {
       status: s.status,
       summary: s.summary || s.goal,
       href: s.noteFile ? `../${s.project}/${s.noteFile}` : `project.html?key=${encodeURIComponent(s.project)}`,
+      sessionHref: s.id ? `session.html?project=${encodeURIComponent(s.project)}&id=${encodeURIComponent(s.id)}` : "",
       themes: s.themes || [],
       files: s.files || [],
       ...(oc
@@ -189,6 +188,7 @@ function eventCardServer(gl, e, now) {
       <a class="badge" href="project.html?key=${encodeURIComponent(e.project)}">${esc(e.projectName)}</a>
       ${taskStatusBadge(e.status)}
       <h3><a href="${esc(e.href)}">${esc(e.title)}</a></h3>
+      ${e.sessionHref ? `<a class="small" href="${esc(e.sessionHref)}">Session lens</a>` : ""}
     </div>
     ${e.summary ? `<p class="excerpt">${esc(e.summary)}</p>` : ""}
     ${chips ? `<div class="chips">${chips}</div>` : ""}
@@ -289,8 +289,37 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   const monthsDesc = [...monthCounts.keys()].sort().reverse();
   const preview = events.slice(0, 40).map((e) => eventCardServer(gl, e, now)).join("\n");
   const compactEvents = events.map(sanitizeEvent);
+  const compactThreads = (gl.threads || [])
+    .map((t) => ({
+      id: t.id,
+      gid: t.gid,
+      project: t.project,
+      projectName: scrubAbsolutePaths(t.projectName || nameFor(gl, t.project)),
+      text: scrubAbsolutePaths(t.text || ""),
+      category: t.category || "",
+      ageDays: Number(t.ageDays) || 0,
+      createdAt: Number(t.createdAt) || 0,
+      lastAt: Number(t.lastAt) || 0,
+      sourceTitle: scrubAbsolutePaths(t.sourceTitle || ""),
+      sourceNote: t.sourceNote ? scrubAbsolutePaths(String(t.sourceNote)) : "",
+      files: (t.files || []).map((f) => scrubAbsolutePaths(f)),
+      themes: (t.themes || []).map((x) => scrubAbsolutePaths(x)),
+      relatedSessionId: t.relatedSessionId || "",
+      done: Boolean(t.topicState && t.topicState.done),
+      snoozed: Boolean(t.topicState && t.topicState.snoozedUntil > now),
+      href: t.relatedSessionId
+        ? `session.html?project=${encodeURIComponent(t.project)}&id=${encodeURIComponent(t.relatedSessionId)}`
+        : `project.html?key=${encodeURIComponent(t.project)}#topics`,
+    }))
+    .sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
 
   const body = `
+<nav class="tl-modes" id="tlModes" role="tablist" aria-label="History mode">
+  <button type="button" class="tl-mode active" data-tl-mode="episodes" role="tab" aria-selected="true">Episodes</button>
+  <button type="button" class="tl-mode" data-tl-mode="lanes" role="tab" aria-selected="false">Lanes</button>
+  <button type="button" class="tl-mode" data-tl-mode="threads" role="tab" aria-selected="false">Threads <span class="tl-mode-count" id="tlThreadCount">${compactThreads.length}</span></button>
+  <button type="button" class="tl-mode" data-tl-mode="events" role="tab" aria-selected="false">Events</button>
+</nav>
 <div class="chart-panel">
   <div class="chart-head">
     <h2>Work over time by project</h2>
@@ -331,11 +360,15 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
 </form>
 <div class="filter-chips" id="tlChips" aria-label="Active filters"></div>
 
-<div id="tlList" data-now="${now}">
+<div id="tlEpisodes" class="tl-panel"></div>
+<div id="tlLanes" class="tl-panel" hidden></div>
+<div id="tlThreads" class="tl-panel" hidden></div>
+<div id="tlList" class="tl-panel" data-now="${now}" hidden>
   ${preview || '<p class="empty-state">No updates recorded yet.</p>'}
 </div>
 <div class="load-more"><button type="button" class="btn" id="tlMore" hidden>Show more</button></div>
-<script id="timeline-events" type="application/json">${safeJson(compactEvents)}</script>`;
+<script id="timeline-events" type="application/json">${safeJson(compactEvents)}</script>
+<script id="timeline-threads" type="application/json">${safeJson(compactThreads)}</script>`;
 
   const script = `
 (function () {
@@ -360,9 +393,109 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   const clearBtn = document.getElementById("tlClear");
   const more = document.getElementById("tlMore");
   const chips = document.getElementById("tlChips");
+  const episodesEl = document.getElementById("tlEpisodes");
+  const lanesEl = document.getElementById("tlLanes");
+  const threadsEl = document.getElementById("tlThreads");
+  const modeButtons = Array.from(document.querySelectorAll("[data-tl-mode]"));
+  let threads = [];
+  try { threads = JSON.parse((document.getElementById("timeline-threads") || {}).textContent || "[]"); } catch (e) { threads = []; }
   const NOW = Number(list.dataset.now) || Date.now();
   const PAGE = 40;
   let shown = PAGE;
+  let mode = qs("mode");
+  if (!["episodes", "lanes", "threads", "events"].includes(mode)) mode = "episodes";
+  function localDayKey(ms) {
+    const d = new Date(Number(ms));
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function categoryText(category) {
+    if (category === "retomar") return "Ready to pick up";
+    if (category === "parado" || category === "aguardando") return "Waiting";
+    if (category === "pergunta") return "Question";
+    if (category === "sem-retomada") return "No follow-up yet";
+    return category || "Open topic";
+  }
+  function categoryClass(category) {
+    return ["retomar", "aguardando", "pergunta", "parado"].includes(category) ? "cat-" + category : "cat-sem-retomada";
+  }
+  function episodeHtml(matched) {
+    const groups = new Map();
+    for (const e of matched) {
+      const key = e.project + "|" + localDayKey(e.date);
+      if (!groups.has(key)) groups.set(key, { project: e.project, projectName: e.projectName, date: e.date, events: [], themes: new Set(), files: new Set() });
+      const g = groups.get(key);
+      g.events.push(e);
+      for (const t of e.themes || []) g.themes.add(t);
+      for (const f of e.files || []) g.files.add(f);
+      g.date = Math.max(g.date, e.date);
+    }
+    const listItems = [...groups.values()].sort((a, b) => b.date - a.date || a.project.localeCompare(b.project));
+    if (!listItems.length) return '<p class="empty-state">No updates matched these filters. Try clearing a filter or choosing a wider time range.</p>';
+    return listItems.map((g) => {
+      const day = new Date(g.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      const rows = g.events.map((e) => {
+        const link = e.sessionHref ? ' <a class="small" href="' + escHtml(e.sessionHref) + '">Session lens</a>' : '';
+        return '<li><span class="badge ' + kindClass(e.kind) + '">' + escHtml(kindLabel(e.kind)) + '</span> <a href="' + escHtml(e.href) + '">' + escHtml(e.title) + '</a>' + link + ' <span class="small muted">' + escHtml(timeAgo(e.date)) + '</span></li>';
+      }).join("");
+      const chipsHtml = [...g.themes].slice(0, 4).map((t) => '<span class="chip">' + escHtml(t) + '</span>').concat([...g.files].slice(0, 3).map((f) => '<span class="chip mono neutral">' + escHtml(f) + '</span>')).join("");
+      return '<article class="section-card tl-episode">' +
+        '<div class="tl-ep-head"><a class="badge" href="project.html?key=' + encodeURIComponent(g.project) + '">' + escHtml(g.projectName) + '</a><span class="small muted">' + escHtml(day) + '</span><span class="small muted">' + g.events.length + ' update' + (g.events.length === 1 ? '' : 's') + '</span></div>' +
+        '<ul class="plain-list">' + rows + '</ul>' +
+        (chipsHtml ? '<div class="chips">' + chipsHtml + '</div>' : '') +
+        '</article>';
+    }).join("");
+  }
+  function lanesHtml(matched) {
+    if (!matched.length) return '<p class="empty-state">No updates matched these filters. Try clearing a filter or choosing a wider time range.</p>';
+    const groups = new Map();
+    let min = Infinity, max = -Infinity;
+    for (const e of matched) {
+      if (!groups.has(e.project)) groups.set(e.project, { project: e.project, projectName: e.projectName, events: [] });
+      groups.get(e.project).events.push(e);
+      min = Math.min(min, e.date);
+      max = Math.max(max, e.date);
+    }
+    const lanes = [...groups.values()].sort((a, b) => b.events.length - a.events.length || a.projectName.localeCompare(b.projectName));
+    const span = Math.max(1, max - min);
+    const startLabel = new Date(min).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    const endLabel = new Date(max).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return lanes.map((lane) => {
+      const dots = lane.events.map((e) => {
+        const pct = max === min ? 50 : ((e.date - min) / span) * 100;
+        return '<a class="tl-lane-dot ' + (e.kind === "manual" ? "manual" : e.kind === "subagent" ? "subagent" : "session") + '" style="left:' + Math.max(0, Math.min(100, pct)).toFixed(2) + '%" href="' + escHtml(e.href) + '" title="' + escHtml(fmtDate(e.date) + ' · ' + kindLabel(e.kind) + ' · ' + e.title) + '"></a>';
+      }).join("");
+      return '<div class="tl-lane"><div class="tl-lane-head"><a class="badge" href="project.html?key=' + encodeURIComponent(lane.project) + '">' + escHtml(lane.projectName) + '</a><span class="small muted">' + lane.events.length + ' update' + (lane.events.length === 1 ? '' : 's') + '</span></div>' +
+        '<div class="tl-lane-scroll"><div class="tl-lane-track">' + dots + '</div><div class="tl-lane-axis"><span>' + escHtml(startLabel) + '</span><span>' + escHtml(endLabel) + '</span></div></div></div>';
+    }).join("");
+  }
+  function threadsHtml(filtered) {
+    if (!filtered.length) return '<p class="empty-state">No threads matched these filters.</p>';
+    return filtered.map((t) => {
+      const state = t.done ? '<span class="badge neutral">Handled</span>' : t.snoozed ? '<span class="badge neutral">Snoozed</span>' : '';
+      const files = (t.files || []).slice(0, 4).map((f) => '<span class="chip mono neutral">' + escHtml(f) + '</span>').join("");
+      const link = t.relatedSessionId ? '<a class="btn sm" href="' + escHtml(t.href) + '">Open session lens</a>' : '';
+      return '<article class="tl-thread"><div class="meta-row"><span class="badge ' + categoryClass(t.category) + '">' + escHtml(categoryText(t.category)) + '</span><a class="badge" href="project.html?key=' + encodeURIComponent(t.project) + '">' + escHtml(t.projectName) + '</a>' + state + '<span class="small muted">' + (Number(t.ageDays) || 0) + ' day(s) old</span></div>' +
+        '<div class="thread-text">' + escHtml(t.text) + '</div>' +
+        '<div class="small muted">From: ' + escHtml(t.sourceTitle || "session") + ' · ' + escHtml(timeAgo(t.createdAt)) + '</div>' +
+        (files ? '<div class="chips">' + files + '</div>' : '') +
+        '<div class="action-row" style="margin-top:8px"><a class="btn sm" href="project.html?key=' + encodeURIComponent(t.project) + '#topics">Open project topics</a>' + link + '</div></article>';
+    }).join("");
+  }
+  function setMode(next, updateUrl) {
+    if (!["episodes", "lanes", "threads", "events"].includes(next)) next = "episodes";
+    mode = next;
+    modeButtons.forEach((b) => {
+      const on = b.dataset.tlMode === mode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    if (episodesEl) episodesEl.hidden = mode !== "episodes";
+    if (lanesEl) lanesEl.hidden = mode !== "lanes";
+    if (threadsEl) threadsEl.hidden = mode !== "threads";
+    if (list) list.hidden = mode !== "events";
+    if (updateUrl) setParam("mode", mode === "episodes" ? "" : mode);
+  }
   function isoWeek(ms) {
     const d = new Date(Number(ms));
     const day = (d.getDay() + 6) % 7;
@@ -416,6 +549,7 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
       '<a class="badge" href="project.html?key=' + encodeURIComponent(e.project) + '">' + escHtml(e.projectName) + '</a>' +
       statusHtml(e.status) +
       '<h3><a href="' + escHtml(e.href) + '">' + escHtml(e.title) + '</a></h3>' +
+      (e.sessionHref ? '<a class="small" href="' + escHtml(e.sessionHref) + '">Session lens</a>' : '') +
       '</div>' +
       (e.summary ? '<p class="excerpt">' + escHtml(e.summary) + '</p>' : '') +
       (chipsHtml ? '<div class="chips">' + chipsHtml + '</div>' : '') +
@@ -452,21 +586,52 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
       return true;
     });
     const slice = matched.slice(0, shown);
-    list.className = compact.checked ? "event-list compact" : "event-list";
-    if (!slice.length) {
-      list.innerHTML = '<p class="empty-state">No updates matched these filters. Try clearing a filter or choosing a wider time range.</p>';
-    } else {
-      let html = "";
-      let lastMonth = "";
-      for (const e of slice) {
-        const ml = monthLabel(e.date);
-        if (ml !== lastMonth) { html += '<div class="month-head">' + escHtml(ml) + '</div>'; lastMonth = ml; }
-        html += cardHtml(e);
+    const filteredThreads = threads.filter((t) => {
+      if (project && t.project !== project) return false;
+      if (month && monthKey(t.createdAt) !== month) return false;
+      if (week && isoWeek(t.createdAt) !== week) return false;
+      if (cutoff != null && t.createdAt < cutoff) return false;
+      if (status === "done" && !t.done) return false;
+      if (q) {
+        const hay = norm([t.project, t.projectName, t.text, t.sourceTitle, categoryText(t.category)].concat(t.files || [], t.themes || []).join(" "));
+        if (!hay.includes(norm(q))) return false;
       }
-      list.innerHTML = html;
+      return true;
+    });
+    if (episodesEl) episodesEl.hidden = mode !== "episodes";
+    if (lanesEl) lanesEl.hidden = mode !== "lanes";
+    if (threadsEl) threadsEl.hidden = mode !== "threads";
+    if (list) list.hidden = mode !== "events";
+    if (mode === "events") {
+      list.className = compact.checked ? "event-list compact" : "event-list";
+      if (!slice.length) {
+        list.innerHTML = '<p class="empty-state">No updates matched these filters. Try clearing a filter or choosing a wider time range.</p>';
+      } else {
+        let html = "";
+        let lastMonth = "";
+        for (const e of slice) {
+          const ml = monthLabel(e.date);
+          if (ml !== lastMonth) { html += '<div class="month-head">' + escHtml(ml) + '</div>'; lastMonth = ml; }
+          html += cardHtml(e);
+        }
+        list.innerHTML = html;
+      }
+      count.textContent = matched.length + " update(s)" + (matched.length > shown ? " (showing " + shown + ")" : "");
+      more.hidden = matched.length <= shown;
+    } else if (mode === "episodes") {
+      if (episodesEl) episodesEl.innerHTML = episodeHtml(slice);
+      count.textContent = matched.length + " update(s)" + (matched.length > shown ? " (showing " + shown + ")" : "");
+      more.hidden = matched.length <= shown;
+    } else if (mode === "lanes") {
+      if (lanesEl) lanesEl.innerHTML = lanesHtml(matched);
+      const laneCount = new Set(matched.map((e) => e.project)).size;
+      count.textContent = laneCount + " project lane(s) · " + matched.length + " update(s)";
+      more.hidden = true;
+    } else {
+      if (threadsEl) threadsEl.innerHTML = threadsHtml(filteredThreads);
+      count.textContent = filteredThreads.length + " thread(s)";
+      more.hidden = true;
     }
-    count.textContent = matched.length + " update(s)" + (matched.length > shown ? " (showing " + shown + ")" : "");
-    more.hidden = matched.length <= shown;
     renderFilterChips(chips, [
       { label: "Project", value: project, text: projectSel.options[projectSel.selectedIndex].text, clear: () => { projectSel.value = ""; apply(true); } },
       { label: "Month", value: month, text: month && monthSel && monthSel.selectedIndex >= 0 ? monthSel.options[monthSel.selectedIndex].text : month, clear: () => { if (monthSel) monthSel.value = ""; apply(true); } },
@@ -508,6 +673,8 @@ function renderTimelinePage(gl, { now = gl.now || Date.now() } = {}) {
   });
   more.addEventListener("click", () => { shown += PAGE; apply(false, true); });
   document.getElementById("timelineToolbar").addEventListener("submit", (ev) => { ev.preventDefault(); apply(true); });
+  modeButtons.forEach((btn) => btn.addEventListener("click", () => { setMode(btn.dataset.tlMode, true); apply(false, true); }));
+  setMode(mode, false);
   apply(false, true);
 })();`;
 
