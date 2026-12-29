@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] - 2026-12-29
+
+### Added
+
+- **Inbox / Review (`inbox.html`)**:
+  - Derives local **Nudges** (decision follow-up, stale pending >14d, claim expiry/expiring, branch drift >3d, unfinished sessions) respecting `nudges.prefs` and `nudges.states`; Snooze 7d / Dismiss / Restore via `POST /api/nudge` (`setNudgeState`).
+  - Sections for **Stale topics to review** (Done/Snooze actions), **Active edits** (Mark done), **Health and hygiene** and **Recently resolved** (Restore handled topics).
+  - Rail/nav and palette now include Inbox; topbar watcher chip reflects `settings.watcher` (Local only / Watcher paused).
+- **Settings (`settings.html`)**:
+  - Appearance (theme toggle note), Density (comfortable/compact), Watcher Live/Paused, Auto-close proposals, **Open with** launcher targets (enable/label/template/default), **Nudges** preferences + Restore dismissed/snoozed, **Agent bridge preview** (read-only tool list), **Local workspace note** and shortcuts.
+  - Saved to `hub-config.json` via `POST /api/settings` (`setSettings`), rebuilds the hub; density applied via `data-density="compact"` CSS.
+- Config adds `nudges` (`prefs`, `states`) and `settings` (`density`, `watcher`, `autoCloseProposals`, `workspaceNote`) with normalization; hub build now writes 15 pages.
+
+### Changed
+
+- `tests/hub.test.mjs` covers Inbox/Settings pages, nudge/settings APIs and config defaults.
+
 ## [0.3.4] - 2026-12-29
 
 ### Added
@@ -665,6 +682,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.5
 [0.3.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.4
 [0.3.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.3
 [0.3.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.2

@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:35 | Tipo: melhoria | Motivo: Acoes client de dead ends, supersessao de decisao, bookmarks e config embutida (v0.3.4) | Antes: somente launchers/checkpoints | Depois: hubMutate e handlers /api/deadend /api/decision /api/bookmark + deadEnds/bookmarks no hub-config-data
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast) · 29-12-2026 12:10 melhoria — Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) (Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho → Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map) · 29-12-2026 13:30 melhoria — Motivo: Shell workbench com rail escuro, topbar, tema e bottom nav mobile (v0.2.9) (Antes: header.top e nav.mainnav com acento teal → Depois: rail/topbar/bottom nav, tokens azuis do mockup, tema claro/escuro e estilos das abas) · 29-12-2026 14:30 melhoria — Motivo: Remover tokens/shell duplicados do HUB_CSS e usar theme.mjs compartilhado (v0.3.0) (Antes: HUB_CSS sobrescrevia BASE_CSS e duplicava rail/tema → Depois: HUB_CSS so com componentes do hub e paleta azul no Work map) · 29-12-2026 16:15 melhoria — Motivo: Marca C3 monocromatica no rail do hub sem subtitulo workbench (v0.3.1) (Antes: quadrado azul com camadas e subtitulo → Depois: wbBrandMark C3 + wordmark Handoff) · 29-12-2026 16:45 melhoria — Motivo: Estilos dos modos do History e do Session lens (v0.3.2) (Antes: sem CSS para episodes/lanes/threads e lente de sessao → Depois: tl-modes, tl-lane, tl-thread e sl-grid/kpis/panels)
+// @data 29-12-2026 17:55 | Tipo: melhoria | Motivo: Inbox/Settings na navegacao, watcher no topbar e acoes de nudge no cliente (v0.3.5) | Antes: sem inbox/settings nem acoes de nudge | Depois: nav Inbox/Settings, topbar reflete watcher paused, runHubAction /api/nudge e settings/nudges no hub-config-data
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast) · 29-12-2026 12:10 melhoria — Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) (Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho → Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map) · 29-12-2026 13:30 melhoria — Motivo: Shell workbench com rail escuro, topbar, tema e bottom nav mobile (v0.2.9) (Antes: header.top e nav.mainnav com acento teal → Depois: rail/topbar/bottom nav, tokens azuis do mockup, tema claro/escuro e estilos das abas) · 29-12-2026 14:30 melhoria — Motivo: Remover tokens/shell duplicados do HUB_CSS e usar theme.mjs compartilhado (v0.3.0) (Antes: HUB_CSS sobrescrevia BASE_CSS e duplicava rail/tema → Depois: HUB_CSS so com componentes do hub e paleta azul no Work map) · 29-12-2026 16:15 melhoria — Motivo: Marca C3 monocromatica no rail do hub sem subtitulo workbench (v0.3.1) (Antes: quadrado azul com camadas e subtitulo → Depois: wbBrandMark C3 + wordmark Handoff) · 29-12-2026 16:45 melhoria — Motivo: Estilos dos modos do History e do Session lens (v0.3.2) (Antes: sem CSS para episodes/lanes/threads e lente de sessao → Depois: tl-modes, tl-lane, tl-thread e sl-grid/kpis/panels) · 29-12-2026 17:35 melhoria — Motivo: Acoes client de dead ends, supersessao de decisao, bookmarks e config embutida (v0.3.4) (Antes: somente launchers/checkpoints → Depois: hubMutate e handlers /api/deadend /api/decision /api/bookmark + deadEnds/bookmarks no hub-config-data)
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -725,6 +725,9 @@ function runHubAction(action, payload, button) {
   else if (action === "topic-done" || action === "topic-snooze" || action === "topic-restore") {
     endpoint = "/api/topic";
     body = { gid: data.gid, action: action === "topic-done" ? "done" : action === "topic-snooze" ? "snooze" : "restore" };
+  } else if (action === "nudge-snooze" || action === "nudge-dismiss" || action === "nudge-restore") {
+    endpoint = "/api/nudge";
+    body = { id: data.id, action: action === "nudge-snooze" ? "snooze" : action === "nudge-dismiss" ? "dismiss" : "restore" };
   } else if (action === "pin" || action === "unpin") {
     endpoint = "/api/project";
     body = { key: data.key, pinned: action === "pin" };
@@ -752,6 +755,11 @@ function runHubAction(action, payload, button) {
       }
       if (action === "claim-done") {
         showToast("Edit marked done.", "success", 1400);
+        setTimeout(() => location.reload(), 500);
+        return true;
+      }
+      if (action === "nudge-snooze" || action === "nudge-dismiss" || action === "nudge-restore") {
+        showToast(action === "nudge-snooze" ? "Nudge snoozed for 7 days." : action === "nudge-dismiss" ? "Nudge dismissed." : "Nudge restored.", "success", 1400);
         setTimeout(() => location.reload(), 500);
         return true;
       }
@@ -1118,6 +1126,7 @@ document.addEventListener("click", (ev) => {
     else if (action.startsWith("topic-")) payload = { gid: actionBtn.dataset.gid || "" };
     else if (action === "archive" || action === "reactivate") payload = { key: actionBtn.dataset.key || "", name: actionBtn.dataset.name || "" };
     else if (action === "claim-done") payload = { key: actionBtn.dataset.key || "", file: actionBtn.dataset.file || "", task: actionBtn.dataset.task || "" };
+    else if (action.startsWith("nudge-")) payload = { id: actionBtn.dataset.id || "" };
     else if (action === "refresh-contributors") payload = {};
     else if (action === "rename") { renameProject(actionBtn, actionBtn.dataset.key || "", actionBtn.dataset.name || ""); return; }
     else if (action === "toggle-mode") { toggleHubMode(); return; }
@@ -1476,6 +1485,9 @@ export function buildPalette(gl, now = Date.now()) {
     ["Projects", "index.html#projects", "Jump to project cards"],
     ["History", "timeline.html", "All work sessions and handoff notes"],
     ["Search", "search.html", "Search everything"],
+    ["Inbox", "inbox.html", "Nudges, stale topics and active edits"],
+    ["Brief", "brief.html", "Pre-flight dossier for a file or topic"],
+    ["Settings", "settings.html", "Appearance, launchers, nudges and workspace note"],
     ["Connections", "relations.html", "How projects are linked"],
     ["Decisions", "decisions.html", "Decisions from earlier work"],
     ["Period Summary", "digest.html", "Week or month summary"],
@@ -1575,6 +1587,7 @@ const WB_NAV = [
   ["index.html#projects", "Projects", "projects", "nav-simple"],
   ["timeline.html", "History", "history", "nav-simple"],
   ["search.html", "Search", "search", "nav-simple"],
+  ["inbox.html", "Inbox", "inbox", "nav-simple"],
   ["help.html", "Help", "help", "nav-simple"],
   ["relations.html", "Connections", "relations", "nav-advanced"],
   ["decisions.html", "Decisions", "decisions", "nav-advanced"],
@@ -1614,16 +1627,19 @@ function buildWorkbenchRail(gl, page) {
   <div class="wb-rail-foot">
     <div class="wb-watch"><span class="wb-pulse"></span><span>${projects.length} stores · local only</span></div>
     <button type="button" class="wb-rail-foot-btn" id="wbShortcutsBtn">? Keyboard shortcuts</button>
+    <a class="wb-rail-foot-btn" href="settings.html">${wbIcon("settings")}<span>Settings</span></a>
     <a class="wb-rail-foot-btn" href="help.html">${wbIcon("help")}<span>Help and glossary</span></a>
   </div>`;
 }
 
-function buildWorkbenchTopbar(page, title) {
+function buildWorkbenchTopbar(gl, page, title) {
+  const watcherPaused = Boolean(gl && gl.config && gl.config.settings && gl.config.settings.watcher === "paused");
+  const watcherLabel = watcherPaused ? "Watcher paused" : "Local only";
   return `<button type="button" class="wb-menu-btn" id="wbMenuBtn" aria-label="Open menu" aria-controls="wbRail">${wbIcon("menu")}</button>
   <div class="wb-crumbs"><a href="index.html">Handoff</a><span class="wb-cr-sep">/</span><span class="wb-cr-current">${esc(title)}</span></div>
   <button type="button" class="wb-cmdbar" id="wbCmdBtn" aria-label="Search or jump to anything">${wbIcon("search")}<span>Search or jump to anything</span><kbd>Ctrl K</kbd></button>
   <div class="wb-top-actions">
-    <span class="wb-live-chip"><span class="wb-pulse"></span>Local only</span>
+    <span class="wb-live-chip"><span class="wb-pulse"></span>${esc(watcherLabel)}</span>
     <button type="button" class="wb-theme-btn" id="wbThemeBtn" aria-label="Switch to dark mode">Dark</button>
     <button type="button" class="btn sm mode-toggle" id="hubModeToggle" aria-pressed="false">Advanced view</button>
   </div>`;
@@ -1731,7 +1747,7 @@ export function hubPage({ page, title, subtitle, body, script = "", extraCss = "
   </div>
 </div>
 <script id="hub-palette-data" type="application/json">${safeJson(paletteData)}</script>
-<script id="hub-config-data" type="application/json">${safeJson({ launchers: gl && gl.config ? gl.config.launchers : null, checkpoints: gl && gl.config ? gl.config.checkpoints : {}, deadEnds: gl && gl.config ? gl.config.deadEnds : [], bookmarks: gl && gl.config ? gl.config.bookmarks : {} })}</script>`;
+<script id="hub-config-data" type="application/json">${safeJson({ launchers: gl && gl.config ? gl.config.launchers : null, checkpoints: gl && gl.config ? gl.config.checkpoints : {}, deadEnds: gl && gl.config ? gl.config.deadEnds : [], bookmarks: gl && gl.config ? gl.config.bookmarks : {}, settings: gl && gl.config ? gl.config.settings : null, nudges: gl && gl.config ? gl.config.nudges : null })}</script>`;
   return htmlPage({
     title,
     subtitle,
@@ -1750,7 +1766,7 @@ export function hubPage({ page, title, subtitle, body, script = "", extraCss = "
     workbench: {
       railLabel: "Main navigation",
       railHtml: buildWorkbenchRail(gl, page),
-      topbarHtml: buildWorkbenchTopbar(page, title),
+      topbarHtml: buildWorkbenchTopbar(gl, page, title),
       bottomNavHtml: buildWorkbenchBottomNav(page),
     },
   });

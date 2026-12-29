@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:36 | Tipo: melhoria | Motivo: Atualizar ajuda do CLI para 13 paginas com Brief (v0.3.4) | Antes: usage citava 12 paginas | Depois: usage e comentarios citam 13 paginas
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com acoes reais (v1.2.0) (Antes: sem servidor local e 9 paginas → Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs so update/archive/status → Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates) · 28-12-2026 15:24 correção — Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) (Antes: uso citava 10 paginas → Depois: 11 paginas e override do banco OpenCode documentado) · 28-12-2026 16:00 correção — Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) (Antes: motivos de update em portugues → Depois: mensagens de status/update em ingles) · 28-12-2026 16:30 melhoria — Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) (Antes: sem comando de contribuidores → Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) (Antes: serve sem /api/claim e /api/contributors → Depois: setClaimDone e syncContributorsCommand ligados ao serve) · 29-12-2026 12:10 melhoria — Motivo: Gerar notes-data.js junto com o build do hub para o viewer de notas (v0.2.8) (Antes: build escrevia 11 paginas + global-ledger.json → Depois: written e allOutputsExist incluem notes-data.js sanitizado) · 29-12-2026 16:45 melhoria — Motivo: Atualizar ajuda do CLI para 12 paginas com Session lens (v0.3.2) (Antes: usage citava 11 paginas → Depois: usage e comentarios citam 12 paginas) · 29-12-2026 17:10 melhoria — Motivo: Acao local /api/checkpoint e export setCheckpoint para salvar checkpoint no hub-config (v0.3.3) (Antes: sem persistencia de checkpoint → Depois: setCheckpoint valida campos, grava em checkpoints[key] e reconstroi o hub) · 29-12-2026 17:35 melhoria — Motivo: Acoes locais de dead ends, supersessao de decisao e bookmarks de sessao (v0.3.4) (Antes: hub somente leitura nesses fluxos → Depois: setDeadEnd/setDecisionState/setBookmark + /api/deadend /api/decision /api/bookmark)
+// @data 29-12-2026 17:56 | Tipo: melhoria | Motivo: Atualizar ajuda do CLI para 15 paginas com Inbox e Settings (v0.3.5) | Antes: usage citava 13 paginas | Depois: usage e comentarios citam 15 paginas
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com acoes reais (v1.2.0) (Antes: sem servidor local e 9 paginas → Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs so update/archive/status → Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates) · 28-12-2026 15:24 correção — Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) (Antes: uso citava 10 paginas → Depois: 11 paginas e override do banco OpenCode documentado) · 28-12-2026 16:00 correção — Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) (Antes: motivos de update em portugues → Depois: mensagens de status/update em ingles) · 28-12-2026 16:30 melhoria — Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) (Antes: sem comando de contribuidores → Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) (Antes: serve sem /api/claim e /api/contributors → Depois: setClaimDone e syncContributorsCommand ligados ao serve) · 29-12-2026 12:10 melhoria — Motivo: Gerar notes-data.js junto com o build do hub para o viewer de notas (v0.2.8) (Antes: build escrevia 11 paginas + global-ledger.json → Depois: written e allOutputsExist incluem notes-data.js sanitizado) · 29-12-2026 16:45 melhoria — Motivo: Atualizar ajuda do CLI para 12 paginas com Session lens (v0.3.2) (Antes: usage citava 11 paginas → Depois: usage e comentarios citam 12 paginas) · 29-12-2026 17:10 melhoria — Motivo: Acao local /api/checkpoint e export setCheckpoint para salvar checkpoint no hub-config (v0.3.3) (Antes: sem persistencia de checkpoint → Depois: setCheckpoint valida campos, grava em checkpoints[key] e reconstroi o hub) · 29-12-2026 17:35 melhoria — Motivo: Acoes locais de dead ends, supersessao de decisao e bookmarks de sessao (v0.3.4) (Antes: hub somente leitura nesses fluxos → Depois: setDeadEnd/setDecisionState/setBookmark + /api/deadend /api/decision /api/bookmark) · 29-12-2026 17:36 melhoria — Motivo: Atualizar ajuda do CLI para 13 paginas com Brief (v0.3.4) (Antes: usage citava 12 paginas → Depois: usage e comentarios citam 13 paginas) · 29-12-2026 17:55 melhoria — Motivo: Acoes locais /api/nudge e /api/settings com setNudgeState e setSettings (v0.3.5) (Antes: sem nudges nem settings persistidos → Depois: snooze/dismiss/restore de nudges e salvamento de settings/prefs/launchers)
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -17,7 +17,7 @@
 // Outputs (defaults):
 //   <store>/global-ledger.json  aggregated global data
 //   <store>/hub-config.json     { archived, pausedAfterDays, archiveSuggestDays, displayNames }
-//   <store>/views/*.html        13 self-contained hub pages + .hub-build.json/.hub-cache.json
+//   <store>/views/*.html        15 self-contained hub pages + .hub-build.json/.hub-cache.json
 
 import fs from "node:fs";
 import path from "node:path";
@@ -78,7 +78,7 @@ function usage() {
     "  node hub.mjs contributors status [--store <dir>] [--json]",
     "",
     "Commands:",
-    "  build (default)      Build global-ledger.json and the 13 hub pages incrementally",
+    "  build (default)      Build global-ledger.json and the 15 hub pages incrementally",
     "  update               Refresh project views only for changed stores, then build the hub",
     "  archive <key>        Mark a project as archived in hub-config.json and rebuild the hub",
     "  unarchive <key>      Remove a project from archived and rebuild the hub",
@@ -473,6 +473,39 @@ function setBookmark({ store, output, sessionId, action = "add", text = "", kind
   return { ok: true, command: "bookmark", sessionId: sid, action, bookmarks: config.bookmarks[sid] || [], changed: build.changed };
 }
 
+function setNudgeState({ store, output, id, action = "snooze", now = Date.now() } = {}) {
+  const nudgeId = String(id || "").trim();
+  if (!nudgeId) fail("nudge id is required", 2);
+  const config = loadHubConfig(store);
+  if (action === "snooze") config.nudges.states[nudgeId] = { snoozedUntil: now + 7 * 86400000, dismissed: false };
+  else if (action === "dismiss") config.nudges.states[nudgeId] = { snoozedUntil: 0, dismissed: true };
+  else if (action === "restore") delete config.nudges.states[nudgeId];
+  else fail(`unknown nudge action: ${action}`, 2);
+  saveHubConfig(store, config);
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return { ok: true, command: "nudge", id: nudgeId, action, state: config.nudges.states[nudgeId] || null, changed: build.changed };
+}
+
+function setSettings({ store, output, settings = null, nudgePrefs = null, launchers = null, resetNudges = false, now = Date.now() } = {}) {
+  const config = loadHubConfig(store);
+  if (settings && typeof settings === "object") {
+    if ("density" in settings) config.settings.density = settings.density === "compact" ? "compact" : "comfortable";
+    if ("watcher" in settings) config.settings.watcher = settings.watcher === "paused" ? "paused" : "live";
+    if ("autoCloseProposals" in settings) config.settings.autoCloseProposals = settings.autoCloseProposals !== false;
+    if ("workspaceNote" in settings) config.settings.workspaceNote = String(settings.workspaceNote || "").trim().slice(0, 2000);
+  }
+  if (nudgePrefs && typeof nudgePrefs === "object") {
+    for (const key of Object.keys(config.nudges.prefs)) {
+      if (key in nudgePrefs) config.nudges.prefs[key] = nudgePrefs[key] !== false;
+    }
+  }
+  if (resetNudges) config.nudges.states = {};
+  if (launchers && typeof launchers === "object") config.launchers = launchers;
+  saveHubConfig(store, config);
+  const build = buildHub({ store, output: output || path.join(store, "views"), force: false, now });
+  return { ok: true, command: "settings", settings: config.settings, nudges: config.nudges, launchers: config.launchers, changed: build.changed };
+}
+
 function setCheckpoint({ store, output, key, checkpoint, now = Date.now() } = {}) {
   const projectKey = String(key || "").trim();
   if (!projectKey) fail("project key is required", 2);
@@ -732,6 +765,8 @@ async function main() {
         deadend: (payload = {}) => setDeadEnd({ store, output, key: payload.key, action: payload.action, text: payload.text, file: payload.file, sessionId: payload.sessionId, id: payload.id, now: Date.now() }),
         decision: (payload = {}) => setDecisionState({ store, output, id: payload.id, action: payload.action, supersededBy: payload.supersededBy, now: Date.now() }),
         bookmark: (payload = {}) => setBookmark({ store, output, sessionId: payload.sessionId, action: payload.action, text: payload.text, kind: payload.kind, bookmarkId: payload.bookmarkId, now: Date.now() }),
+        nudge: (payload = {}) => setNudgeState({ store, output, id: payload.id, action: payload.action, now: Date.now() }),
+        settings: (payload = {}) => setSettings({ store, output, settings: payload.settings, nudgePrefs: payload.nudgePrefs, launchers: payload.launchers, resetNudges: Boolean(payload.resetNudges), now: Date.now() }),
         contributors: async (payload = {}) => {
           const res = await syncContributorsCommand({ store, output, repo: payload.repo ? String(payload.repo) : "", refresh: Boolean(payload.refresh), now: Date.now() });
           return { ok: true, action: res.action, repo: res.repo, totalContributors: res.totalContributors, founder: res.founder, changed: res.changed };
@@ -782,4 +817,4 @@ if (isMain) {
   });
 }
 
-export { archiveProject, setBookmark, setCheckpoint, setClaimDone, setDeadEnd, setDecisionState, setProjectSettings, setTopicState, usage };
+export { archiveProject, setBookmark, setCheckpoint, setClaimDone, setDeadEnd, setDecisionState, setNudgeState, setProjectSettings, setSettings, setTopicState, usage };

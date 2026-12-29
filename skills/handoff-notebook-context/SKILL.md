@@ -283,7 +283,7 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   deliveries/decisions/pending/rework. Explicit `--since/--until` renders a single custom period.
 - `ask.mjs "<query>"` — offline keyword search over notes + ledger with citations (note paths and
   session ids); same filters as timeline plus `--limit`, `--format terminal|md|json`.
-- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 13 self-contained,
+- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 15 self-contained,
   **plain-English** pages designed for non-technical readers: `index.html` (editorial Home:
   “What should I pick up next?” with actionable topic and Copy resume prompt, attention triage columns, handled recently, changed in last 7
   days, grouped project cards with pin/rename/Quick Peek/sparkline), `project.html` (hub-native
@@ -299,7 +299,9 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   split **Resume ▾** launcher preview/copy, checkpoint form, bookmarks and context pack),
   `brief.html` (pre-flight Brief `?project=&file=&session=` with risks/dead ends, decisions with
   supersession history, related sessions, open loops, files, checkpoint, verification commands
-  and context pack),
+  and context pack), `inbox.html` (nudges, stale topics, active edits, health and recently
+  resolved), `settings.html` (density, watcher, launchers, nudges, agent bridge preview,
+  workspace note and shortcuts),
   `search.html` (clean start prompt, then
   highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
   and type filter, shared-file hotspots, paginated tables and noise-filtered shared items),
@@ -340,9 +342,11 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   `/api/archive`, `/api/topic` done/snooze/restore, `/api/project` displayName/pinned, `/api/claim`
   (mark claim done), `/api/checkpoint` (save resume checkpoint), `/api/deadend` (add/dismiss),
   `/api/decision` (supersede/restore), `/api/bookmark` (add/remove),
+  `/api/nudge` (snooze/dismiss/restore), `/api/settings` (preferences/launchers/nudge prefs),
   `/api/contributors` (explicit contributors refresh), `/api/status`); `hub-config.json` also stores
   `launchers` (configurable resume targets/templates previewed and copied, never executed),
-  `checkpoints` per project, `deadEnds`, `decisionStates` and `bookmarks` per session;
+  `checkpoints` per project, `deadEnds`, `decisionStates`, `bookmarks` per session, `nudges` and
+  `settings`;
   static `file://` pages still work with clear fallback messages. Supports `--store`, `--output`,
   `--force`, `--json`, `--now`, `--skip-store-views` and deep links (`?project=`, `?status=`,
   `?tag=`, `?q=`, `?period=`, `?month=`, `?week=`, `?granularity=week`, `?kind=`, `?state=`,

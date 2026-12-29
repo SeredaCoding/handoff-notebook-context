@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 16:15 | Tipo: melhoria | Motivo: Marca C3 monocromatica no rail e favicon inline no head (v0.3.1) | Antes: quadrado azul com camadas e subtitulo workbench, sem favicon | Depois: setas opostas + ponto central, wordmark Handoff e favicon SVG data URI
-// @hist 29-12-2026 14:30 criação — Motivo: Fonte unica de tokens, shell workbench e JS do tema para hub e views por projeto (v0.3.0) (Antes: BASE_CSS antigo (teal) nas views por projeto e HUB_CSS sobrescrevendo tokens no hub → Depois: tema compartilhado, shell workbench em todas as paginas e override final sem conflito)
+// @data 29-12-2026 17:55 | Tipo: melhoria | Motivo: Icones Inbox/Settings, densidade compacta aplicada do config e CSS correspondente (v0.3.5) | Antes: sem esses icones/densidade | Depois: wbIcon inbox/settings, data-density=compact no shell e estilos compactos
+// @hist 29-12-2026 14:30 criação — Motivo: Fonte unica de tokens, shell workbench e JS do tema para hub e views por projeto (v0.3.0) (Antes: BASE_CSS antigo (teal) nas views por projeto e HUB_CSS sobrescrevendo tokens no hub → Depois: tema compartilhado, shell workbench em todas as paginas e override final sem conflito) · 29-12-2026 16:15 melhoria — Motivo: Marca C3 monocromatica no rail e favicon inline no head (v0.3.1) (Antes: quadrado azul com camadas e subtitulo workbench, sem favicon → Depois: setas opostas + ponto central, wordmark Handoff e favicon SVG data URI)
 
 // Shared design system for every generated view (global hub + per-project notebook).
 // Single source of truth for tokens, workbench shell, final overrides and shell JS.
@@ -199,6 +199,9 @@ html[data-theme="dark"] .wm-cell.lvl-1 { background: #1d3f5c; border-color: #244
 html[data-theme="dark"] .wm-cell.lvl-2 { background: #2a628f; border-color: #3270a2; }
 html[data-theme="dark"] .wm-cell.lvl-3 { background: #3a82bd; border-color: #4792cf; }
 html[data-theme="dark"] .wm-cell.lvl-4 { background: #3e66d4; border-color: #5b7de0; }
+html[data-density="compact"] .wb-canvas { padding-top: 16px; padding-bottom: 48px; }
+html[data-density="compact"] .card, html[data-density="compact"] .section-card { padding: 10px 12px; }
+html[data-density="compact"] h2 { margin: 14px 0 6px; }
 @media (max-width: 720px) {
   .hero-question { font-size: 21px; }
   .hero-lead-card { padding: 14px 15px; }
@@ -259,6 +262,10 @@ document.addEventListener("keydown", (ev) => {
   if (document.body.classList.contains("wb-rail-open") && ev.key === "Escape") { ev.preventDefault(); closeWbRail(); }
 });
 (function initWbShell() {
+  try {
+    var cfg = JSON.parse((document.getElementById("hub-config-data") || {}).textContent || "{}");
+    if (cfg.settings && cfg.settings.density === "compact") document.documentElement.dataset.density = "compact";
+  } catch (e) {}
   syncWbThemeBtn();
   const themeBtn = document.getElementById("wbThemeBtn");
   if (themeBtn) themeBtn.addEventListener("click", toggleWbTheme);
@@ -308,6 +315,8 @@ export function wbIcon(name) {
     menu: '<path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/>',
     more: '<circle cx="3.4" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12.6" cy="8" r="1"/>',
     file: '<path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/>',
+    inbox: '<path d="M2.5 9.5 4.4 3.5h7.2l1.9 6v3.5h-11z"/><path d="M2.5 9.5h3.2l.8 1.6h3l.8-1.6h3.2"/>',
+    settings: '<circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/>',
   };
   return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.projects}</svg>`;
 }
@@ -320,6 +329,8 @@ function wbNavIcon(href) {
   if (href.startsWith("threads.html")) return "claims";
   if (href.startsWith("digest.html")) return "digest";
   if (href.startsWith("search.html")) return "search";
+  if (href.startsWith("inbox.html")) return "inbox";
+  if (href.startsWith("settings.html")) return "settings";
   if (href.startsWith("help.html")) return "help";
   return "file";
 }
