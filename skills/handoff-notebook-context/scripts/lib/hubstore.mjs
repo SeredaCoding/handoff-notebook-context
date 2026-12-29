@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:55 | Tipo: melhoria | Motivo: Adicionar inbox/settings e config de nudges/settings (v0.3.5) | Antes: 13 paginas sem nudges/settings | Depois: 15 paginas + normalizacao de nudges (prefs/states) e settings (density/watcher/autoClose/workspaceNote)
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: somente leitura isolada por projeto → Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: nomes por chave e mensagens tecnicas em portugues → Depois: displayNames, nomes legiveis, textos humanos em ingles e tipos de busca simples) · 28-12-2026 12:07 correção — Motivo: Evitar links quebrados para projetos sem paginas geradas (Antes: cartoes ligavam para views inexistentes → Depois: hasNotebook no ledger e links condicionais) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: sem pinned/topicStates/project.html e saude alarmava projetos vazios → Depois: pinned, triagem de topicos, pagina de projeto e saude mais humana) · 28-12-2026 13:44 correção — Motivo: Evitar links para views antigas em portugues (Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads → Depois: links para project.html e timeline do hub) · 28-12-2026 14:12 correção — Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) (Antes: Agent com UUID inteiro na interface → Depois: Agent <8 hex> e limite de 38 caracteres) · 28-12-2026 14:30 correção — Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) (Antes: texto longo da decisao em negrito como titulo → Depois: titulo da nota em destaque e decisao como resumo) · 28-12-2026 15:24 melhoria — Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) (Antes: hub limitado ao ledger exportado → Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro) · 28-12-2026 16:30 melhoria — Motivo: Config e cache local de contribuidores GitHub no ledger do hub (v0.1.2) (Antes: ledger sem dados de contribuidores → Depois: config contributors, ledger contributors com avatares data URI e fingerprint no inputs hash) · 28-12-2026 17:35 melhoria — Motivo: Archive prioriza archived/paused e nao marca projetos ativos como review (v0.1.8) (Antes: ordenava por notas antigas inclusive em projetos ativos → Depois: archived > paused > active e sugestao so para archived/paused) · 29-12-2026 16:45 melhoria — Motivo: Adicionar session.html a lista de paginas do hub (v0.3.2) (Antes: 11 paginas → Depois: 12 paginas incluindo Session lens) · 29-12-2026 17:35 melhoria — Motivo: Adicionar brief.html, dead ends, decisões superseded e bookmarks na config (v0.3.4) (Antes: 12 paginas e config sem esses estados → Depois: 13 paginas e normalizacao de deadEnds/decisionStates/bookmarks) · 29-12-2026 17:36 melhoria — Motivo: Anexar ids estaveis e supersededBy nas decisoes/pending do ledger (v0.3.4) (Antes: decisoes sem id/supersessao → Depois: decision.id + supersededBy/supersededAt aplicados do config)
+// @data 29-12-2026 18:36 | Tipo: melhoria | Motivo: Incluir flags stale/dead-end, branch e href de session lens no indice de busca (v0.3.7) | Antes: itens sem branch/flags | Depois: campos branch/flags e sessoes apontando para session.html
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: somente leitura isolada por projeto → Depois: scanner global com fingerprint, saude, relacoes, claims, busca e ledger agregado) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: nomes por chave e mensagens tecnicas em portugues → Depois: displayNames, nomes legiveis, textos humanos em ingles e tipos de busca simples) · 28-12-2026 12:07 correção — Motivo: Evitar links quebrados para projetos sem paginas geradas (Antes: cartoes ligavam para views inexistentes → Depois: hasNotebook no ledger e links condicionais) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: sem pinned/topicStates/project.html e saude alarmava projetos vazios → Depois: pinned, triagem de topicos, pagina de projeto e saude mais humana) · 28-12-2026 13:44 correção — Motivo: Evitar links para views antigas em portugues (Antes: busca/decisoes/topicos apontavam para ../key/views/timeline|threads → Depois: links para project.html e timeline do hub) · 28-12-2026 14:12 correção — Motivo: Nomes legiveis menos longos para projetos agent-* (v1.3.1) (Antes: Agent com UUID inteiro na interface → Depois: Agent <8 hex> e limite de 38 caracteres) · 28-12-2026 14:30 correção — Motivo: Resultados de Decision mais legiveis no Search (v1.3.1) (Antes: texto longo da decisao em negrito como titulo → Depois: titulo da nota em destaque e decisao como resumo) · 28-12-2026 15:24 melhoria — Motivo: Enriquecimento somente leitura do OpenCode DB no hub (v1.4.0) (Antes: hub limitado ao ledger exportado → Depois: cache e ledger com agregados do opencode.db por projeto, com fallback seguro) · 28-12-2026 16:30 melhoria — Motivo: Config e cache local de contribuidores GitHub no ledger do hub (v0.1.2) (Antes: ledger sem dados de contribuidores → Depois: config contributors, ledger contributors com avatares data URI e fingerprint no inputs hash) · 28-12-2026 17:35 melhoria — Motivo: Archive prioriza archived/paused e nao marca projetos ativos como review (v0.1.8) (Antes: ordenava por notas antigas inclusive em projetos ativos → Depois: archived > paused > active e sugestao so para archived/paused) · 29-12-2026 16:45 melhoria — Motivo: Adicionar session.html a lista de paginas do hub (v0.3.2) (Antes: 11 paginas → Depois: 12 paginas incluindo Session lens) · 29-12-2026 17:35 melhoria — Motivo: Adicionar brief.html, dead ends, decisões superseded e bookmarks na config (v0.3.4) (Antes: 12 paginas e config sem esses estados → Depois: 13 paginas e normalizacao de deadEnds/decisionStates/bookmarks) · 29-12-2026 17:36 melhoria — Motivo: Anexar ids estaveis e supersededBy nas decisoes/pending do ledger (v0.3.4) (Antes: decisoes sem id/supersessao → Depois: decision.id + supersededBy/supersededAt aplicados do config) · 29-12-2026 17:55 melhoria — Motivo: Adicionar inbox/settings e config de nudges/settings (v0.3.5) (Antes: 13 paginas sem nudges/settings → Depois: 15 paginas + normalizacao de nudges (prefs/states) e settings (density/watcher/autoClose/workspaceNote)) · 29-12-2026 18:35 melhoria — Motivo: Adicionar map/onboarding e ampliar o indice de busca (v0.3.7) (Antes: 15 paginas e indice sem dead ends/arquivos/claims → Depois: 17 paginas + search index com Dead end/File/Active edit, flags e branch)
 
 // Global handoff store scanner: aggregates all project notebooks into one global ledger.
 // Zero dependencies. Reads $HANDOFF_HOME/<project-key>/ folders; never writes here (callers persist).
@@ -45,6 +45,8 @@ export const HUB_PAGE_FILES = [
   "brief.html",
   "inbox.html",
   "settings.html",
+  "map.html",
+  "onboarding.html",
   "timeline.html",
   "search.html",
   "relations.html",
@@ -1364,10 +1366,13 @@ export function buildSearchIndex(globalLedger) {
       title: scrubAbsolutePaths(oneLine(item.title || "", 220)),
       sub: scrubAbsolutePaths(oneLine(item.sub || "", 180)),
       href: item.href,
+      branch: item.branch || "",
+      flags: Array.isArray(item.flags) ? item.flags : [],
       hay,
     });
   };
   const names = globalLedger.projectNames || {};
+  const fileSeen = new Map();
   for (const s of globalLedger.sessions) {
     push({
       kind: "Work session",
@@ -1377,9 +1382,14 @@ export function buildSearchIndex(globalLedger) {
       status: s.status,
       title: s.title,
       sub: s.summary,
-      href: `project.html?key=${encodeURIComponent(s.project)}`,
+      href: s.id ? `session.html?project=${encodeURIComponent(s.project)}&id=${encodeURIComponent(s.id)}` : `project.html?key=${encodeURIComponent(s.project)}`,
       hay: [s.title, s.goal, s.summary, ...(s.decisions || []), ...(s.pending || []), ...(s.themes || []), ...(s.files || []), ...(s.skills || []), s.agent, s.id].join(" "),
     });
+    for (const f of s.files || []) {
+      const key = `${s.project}\n${f}`;
+      if (!fileSeen.has(key)) fileSeen.set(key, { project: s.project, path: f, date: s.created });
+      else fileSeen.get(key).date = Math.max(fileSeen.get(key).date, s.created);
+    }
   }
   for (const note of globalLedger.manualNotes) {
     push({
@@ -1408,6 +1418,7 @@ export function buildSearchIndex(globalLedger) {
     });
   }
   for (const thread of globalLedger.threads) {
+    const stale = (Number(thread.ageDays) || 0) >= 14 || thread.category === "sem-retomada";
     push({
       kind: "Open topic",
       project: thread.project,
@@ -1417,7 +1428,53 @@ export function buildSearchIndex(globalLedger) {
       title: thread.text,
       sub: thread.sourceTitle,
       href: thread.href,
+      flags: stale ? ["stale"] : [],
       hay: [thread.text, thread.sourceTitle, ...(thread.files || []), ...(thread.themes || [])].join(" "),
+    });
+    for (const f of thread.files || []) {
+      const key = `${thread.project}\n${f}`;
+      if (!fileSeen.has(key)) fileSeen.set(key, { project: thread.project, path: f, date: Number(thread.createdAt) || 0 });
+    }
+  }
+  for (const dead of (globalLedger.config && globalLedger.config.deadEnds) || []) {
+    push({
+      kind: "Dead end",
+      project: dead.project,
+      projectName: names[dead.project] || dead.project,
+      date: dead.createdAt || 0,
+      status: "",
+      title: dead.text,
+      sub: dead.file ? `Do not repeat · ${dead.file}` : "Do not repeat",
+      href: `brief.html?project=${encodeURIComponent(dead.project)}&file=${encodeURIComponent(dead.file || "")}`,
+      flags: ["dead-end"],
+      hay: [dead.text, dead.file, "dead end do not repeat"].join(" "),
+    });
+  }
+  for (const claim of globalLedger.claims || []) {
+    push({
+      kind: "Active edit",
+      project: claim.project,
+      projectName: claim.projectName || names[claim.project] || claim.project,
+      date: Date.parse(claim.updated_at) || Date.parse(claim.created_at) || 0,
+      status: claim.state || "",
+      title: claim.task || "(no task title)",
+      sub: [claim.branch, claim.state, claim.worktreeLabel].filter(Boolean).join(" · "),
+      href: `project.html?key=${encodeURIComponent(claim.project)}`,
+      branch: claim.branch || "",
+      hay: [claim.task, claim.branch, claim.file, claim.state, claim.session_id].join(" "),
+    });
+  }
+  for (const entry of fileSeen.values()) {
+    push({
+      kind: "File",
+      project: entry.project,
+      projectName: names[entry.project] || entry.project,
+      date: entry.date || 0,
+      status: "",
+      title: entry.path,
+      sub: `File touched in ${names[entry.project] || entry.project}`,
+      href: `project.html?key=${encodeURIComponent(entry.project)}&tab=files`,
+      hay: [entry.path, names[entry.project] || entry.project].join(" "),
     });
   }
   items.sort((a, b) => b.date - a.date);

@@ -283,7 +283,7 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   deliveries/decisions/pending/rework. Explicit `--since/--until` renders a single custom period.
 - `ask.mjs "<query>"` — offline keyword search over notes + ledger with citations (note paths and
   session ids); same filters as timeline plus `--limit`, `--format terminal|md|json`.
-- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 15 self-contained,
+- `hub.mjs` — optional cross-project hub in `$HANDOFF_HOME/views/` with 17 self-contained,
   **plain-English** pages designed for non-technical readers: `index.html` (editorial Home:
   “What should I pick up next?” with actionable topic and Copy resume prompt, attention triage columns, handled recently, changed in last 7
   days, grouped project cards with pin/rename/Quick Peek/sparkline), `project.html` (hub-native
@@ -303,8 +303,11 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   and context pack), `inbox.html` (nudges, stale topics, active edits, health and recently
   resolved), `settings.html` (density, watcher, launchers, nudges, agent bridge preview,
   workspace note and shortcuts),
-  `search.html` (clean start prompt, then
-  highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
+  `search.html` (clean start prompt, operators `project:`/`type:`/`branch:`/`is:dead-end`/`is:stale`,
+  type facets, Quick Peek preview, Load more, highlight, ↑/↓/Enter, recent searches, suggestions,
+  project filter), `map.html` (impact map of files/projects with touches, sessions, notes, threads,
+  dead ends, filters and Brief/History/Files actions), `onboarding.html` (first run and states
+  gallery), `relations.html` (Connections with hover, Quick Peek
   and type filter, shared-file hotspots, paginated tables and noise-filtered shared items),
   `decisions.html` (with Quick Peek, compact client-paginated list and
   empty state), `digest.html` (Period Summary with

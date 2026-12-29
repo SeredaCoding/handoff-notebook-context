@@ -4,6 +4,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.7] - 2026-12-29
+
+### Added
+
+- **Search operators, facets, preview and Load more**:
+  - Operators `project:`, `type:`, `branch:`, `is:dead-end`, `is:stale`; type facet chips with counts; click a result card to open a Quick Peek preview; **Load more** pagination.
+  - Search index now includes **Dead end**, **File** and **Active edit** items (with `branch` and `flags`), sessions link to Session lens, plus existing sessions/notes/decisions/topics.
+- **Impact map (`map.html`)**:
+  - File impact explorer with project badges, touches/sessions/notes/threads/dead ends, last touched, project filter, text search and **Active only** toggle; file actions **Brief me**, **Search History**, **Open Files graph**, **Copy path**; **Projects in motion** cards with sessions/notes/edits/topics.
+  - Added to advanced rail nav and command palette.
+- **Onboarding & states (`onboarding.html`)**:
+  - First-run guide (stores, resume, capture/review, launchers) and a state gallery previewing Empty hub, Offline/file://, Inbox zero, No search results, Loading and no-launcher states; linked from Home welcome and advanced nav.
+- Hub build now writes 17 pages (`map.html`, `onboarding.html` added).
+
+### Changed
+
+- Tests cover 17 pages, search operators/facets/new index kinds, Map impact and Onboarding/states; version 0.3.7.
+
 ## [0.3.6] - 2026-12-29
 
 ### Added
@@ -693,6 +711,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.7
 [0.3.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.6
 [0.3.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.5
 [0.3.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.4
