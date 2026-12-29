@@ -219,7 +219,7 @@ and `$HANDOFF_HOME/hub-config.json`:
 | Page | Contents |
 |---|---|
 | `index.html` | Home: “What should I pick up next?” hero prioritizing actionable topics, **Copy resume prompt** per selected project, triage columns (Ready to pick up / Waiting / No follow-up yet) with Snooze/Done/Restore, handled-recently list, changed in the last 7 days, project groups with pin/rename/sparkline/Quick Peek/Open project, filters/chips, daily copy summary, print overview, first-visit “Start here” |
-| `project.html` | Project page in plain English (`?key=PROJECT_KEY`): short summary, next step, open topics, open items, recent work (expandable), decisions, active edits, **Files and graph** (native per-project file co-change graph with hot files, hover/Quick Peek and empty state), collapsed **How the work happened** (read-only OpenCode metrics/checklists) and collapsible technical details; replaces old Portuguese notebook views as the main path |
+| `project.html` | Project page in plain English (`?key=PROJECT_KEY`): short summary, next step, **Work map** (12-week activity heatmap, open thread breakdown, links to History/this week's Period Summary/Files and graph, recent handoff notes), open topics, open items, recent work (expandable), decisions, active edits, **Files and graph** (native per-project file co-change graph with hot files, hover/Quick Peek and empty state), collapsed **How the work happened** (read-only OpenCode metrics/checklists) and collapsible technical details; replaces old Portuguese notebook views as the main path |
 | `timeline.html` | History: compact JSON + client-side rendering (preview of 40), **monthly chart by default with a Months/Weeks toggle** (`?granularity=week`; 12 consecutive months or 26 continuous weeks including quiet ones), readable date/month labels and range tooltips, Project + Text search with secondary filters under collapsible **More filters** (month/week/type/status/time/subtasks/compact), runtime chips on tracked sessions, month headers and Show more (`?project=`, `?month=`, `?week=`, `?kind=`, `?status=`, `?period=`, `?q=`) |
 | `search.html` | Search: starts clean with a prompt, then searches the embedded global index across Work sessions, Handoff notes, Decisions and Open topics; highlight `<mark>`, ↑/↓/Enter keyboard navigation, recent searches, suggestion chips, Project filter (`?q=`, `?kind=`, `?project=`) |
 | `relations.html` | Connections: “How projects are connected” SVG map with hover highlight, node Quick Peek and shared-items peek, **Shared files across projects** hotspots (multi-project files with project chips/search link), paginated connection/shared-item tables (8 + Show more), noise-filtered items, filter by project/type (Files/Topics/Skills/Folders) and search (`?project=`, `?type=`, `?q=`) |
@@ -243,6 +243,14 @@ Done and Restore; these preferences live in `hub-config.json` (`pinned`, `topicS
 All pages share an accessible shell: a **Skip to main content** link to `<main id="main-content">`,
 visible focus rings, `prefers-reduced-motion` support, native `details`/`summary` disclosures and
 unique element ids (including per-project anchors in `project.html`).
+
+Links to `.md` notes open in a **safe Markdown viewer modal** instead of the raw file. The build
+writes `views/notes-data.js` with pre-rendered, sanitized HTML (raw HTML escaped, `javascript:`
+links dropped, local absolute paths scrubbed) for manual handoff notes and retro session notes;
+the page loads it lazily on the first note click. The viewer supports a table of contents,
+newer/older notes in the same project, internal `.md` links, **Open project page**, `Esc`/backdrop
+close and focus restore. `views/notes-data.js` is a local output like the HTML pages and must not
+be committed.
 
 Project classification is `active`, `paused` (inactive longer than `pausedAfterDays`, default 14) or
 `archived` (listed in `hub-config.json`). Archiving only changes the hub classification — no file

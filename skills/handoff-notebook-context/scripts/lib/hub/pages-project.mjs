@@ -1,14 +1,6 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) | Antes: links abriam views antigas em portugues | Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes
-// @data 28-12-2026 13:50 | Tipo: correcao | Motivo: Ativar Quick Peek no hero da pagina de projeto | Antes: data-peek ficava em div oculta | Depois: hero usa data-peek e div oculta removida
-// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) | Antes: hero alto, 5 cartoes e decisoes longas | Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis
-// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) | Antes: projeto so mostrava ledger e notas | Depois: sessoes rastreadas, tools, tokens, custo e checklists reais
-// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Sincronizar URL do seletor de projeto (v0.1.4) | Antes: trocar o select nao atualizava ?key= | Depois: change atualiza show + setParam
-// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) | Antes: How the work happened ocupava o topo antes de topics/items | Depois: detalhes recolhidos no fim, ocultos no Simple view
-// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) | Antes: More era btn sm em linha com btn normal | Depois: todos btn na mesma altura via card-actions
-// @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) | Antes: projetos sem grafo proprio no hub | Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito
-// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) | Antes: menu More so tinha Copy summary curto | Depois: acao direta copia prompt completo com topicos e pendencias
-// @data 28-12-2026 18:45 | Tipo: correcao | Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) | Antes: todos os paineis usavam id=topics | Depois: id topics-<key> e scroll do hash para o painel ativo
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Restaurar Project lens com Work map (heatmap, threads, notes e digest) e links para o viewer (v0.2.8) | Antes: projeto sem visao de atividade e notas abriam .md bruto | Depois: secao Work map com heatmap de 12 semanas, contagem de threads, notas recentes e digest da semana
+// @hist 28-12-2026 13:31 criação — Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) (Antes: links abriam views antigas em portugues → Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes) · 28-12-2026 13:50 correção — Motivo: Ativar Quick Peek no hero da pagina de projeto (Antes: data-peek ficava em div oculta → Depois: hero usa data-peek e div oculta removida) · 28-12-2026 14:30 correção — Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) (Antes: hero alto, 5 cartoes e decisoes longas → Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis) · 28-12-2026 15:24 melhoria — Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) (Antes: projeto so mostrava ledger e notas → Depois: sessoes rastreadas, tools, tokens, custo e checklists reais) · 28-12-2026 17:00 correção — Motivo: Sincronizar URL do seletor de projeto (v0.1.4) (Antes: trocar o select nao atualizava ?key= → Depois: change atualiza show + setParam) · 28-12-2026 17:23 melhoria — Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) (Antes: How the work happened ocupava o topo antes de topics/items → Depois: detalhes recolhidos no fim, ocultos no Simple view) · 28-12-2026 17:51 melhoria — Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) (Antes: More era btn sm em linha com btn normal → Depois: todos btn na mesma altura via card-actions) · 28-12-2026 18:00 melhoria — Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) (Antes: projetos sem grafo proprio no hub → Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito) · 28-12-2026 18:15 melhoria — Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) (Antes: menu More so tinha Copy summary curto → Depois: acao direta copia prompt completo com topicos e pendencias) · 28-12-2026 18:45 correção — Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) (Antes: todos os paineis usavam id=topics → Depois: id topics-<key> e scroll do hash para o painel ativo)
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -26,6 +18,8 @@ import {
   hubPage,
   humanStatus,
   kindBadge,
+  localDateKey,
+  localIsoWeek,
   nameFor,
   openCodeForProject,
   peekData,
@@ -147,7 +141,7 @@ function buildFileGraph(gl, key, { maxNodes = 24, maxEdges = 48 } = {}) {
 
 function renderFileGraphSection(key, graph) {
   if (!graph || !graph.nodes.length) {
-    return `<section class="section-card file-graph-card" data-file-graph="${esc(key)}" style="margin-top:12px">
+    return `<section class="section-card file-graph-card" id="files-${esc(key)}" data-file-graph="${esc(key)}" style="margin-top:12px">
   <div class="hub-section-head" style="margin-top:0"><h2>Files and graph</h2></div>
   <p class="small muted" style="margin-top:0">No file paths recorded for this project yet. File graphs are built from files touched in work sessions and handoff notes.</p>
   <p class="small muted">Save a handoff note with a <span class="mono">Files:</span> line or rerun the retro import to populate this graph.</p>
@@ -156,7 +150,7 @@ function renderFileGraphSection(key, graph) {
   const hot = graph.hot
     .map((node) => `<span class="chip mono" title="${esc(`${node.path} · ${node.touches} touch(es)`)}">${esc(node.label)} · ${node.touches}</span>`)
     .join("");
-  return `<section class="section-card file-graph-card" data-file-graph="${esc(key)}" style="margin-top:12px">
+  return `<section class="section-card file-graph-card" id="files-${esc(key)}" data-file-graph="${esc(key)}" style="margin-top:12px">
   <div class="hub-section-head" style="margin-top:0"><h2>Files and graph</h2><span class="small muted">${graph.totalFiles} file(s) · ${graph.edges.length} co-change link(s)</span></div>
   <p class="small muted" style="margin-top:0">Files touched in this project's sessions and notes. Lines connect files worked on together; hover to highlight and click a node for context.</p>
   <div class="two-col file-graph-layout">
@@ -229,6 +223,104 @@ function renderOpenCodeSection(oc) {
 </details>`;
 }
 
+function buildWorkMap(gl, key, now) {
+  const DAY = 86400000;
+  const sessions = (gl.sessions || []).filter((s) => s.project === key);
+  const manuals = (gl.manualNotes || []).filter((n) => n.project === key);
+  const threads = (gl.threads || []).filter((t) => t.project === key && !t.topicState?.done && !(t.topicState?.snoozedUntil > now));
+  const counts = new Map();
+  const bump = (ms, kind) => {
+    if (!ms) return;
+    const dayKey = localDateKey(ms);
+    const cur = counts.get(dayKey) || { total: 0, sessions: 0, notes: 0 };
+    cur.total++;
+    if (kind === "note") cur.notes++;
+    else cur.sessions++;
+    counts.set(dayKey, cur);
+  };
+  for (const s of sessions) bump(s.created, "session");
+  for (const n of manuals) bump(n.date, "note");
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const mondayOffset = (today.getDay() + 6) % 7;
+  const start = new Date(today.getTime() - mondayOffset * DAY - 11 * 7 * DAY);
+  const cells = [];
+  let activeDays = 0;
+  let max = 0;
+  for (let i = 0; i < 84; i++) {
+    const d = new Date(start.getTime() + i * DAY);
+    const dayKey = localDateKey(d.getTime());
+    const future = d.getTime() > today.getTime();
+    const c = counts.get(dayKey) || { total: 0, sessions: 0, notes: 0 };
+    if (!future && c.total > 0) {
+      activeDays++;
+      max = Math.max(max, c.total);
+    }
+    cells.push({ dayKey, date: d.getTime(), future, total: c.total, sessions: c.sessions, notes: c.notes });
+  }
+  const ready = threads.filter((t) => t.category === "retomar").length;
+  const waiting = threads.filter((t) => t.category === "aguardando" || t.category === "parado").length;
+  const follow = threads.length - ready - waiting;
+  const notes = [
+    ...manuals.map((n) => ({ kind: "manual", date: n.date, title: n.title, file: n.file })),
+    ...sessions.filter((s) => s.noteFile).map((s) => ({ kind: "retro", date: s.created, title: s.title, file: s.noteFile })),
+  ].sort((a, b) => b.date - a.date || String(a.file).localeCompare(String(b.file)));
+  return {
+    cells,
+    activeDays,
+    max,
+    sessions: sessions.length,
+    totalNotes: notes.length,
+    threads: { ready, waiting, follow, total: threads.length },
+    deliveries: notes.slice(0, 5),
+  };
+}
+
+function renderWorkMapSection(key, wm, now) {
+  const cellsHtml = wm.cells
+    .map((cell) => {
+      const level = cell.future || cell.total <= 0 ? 0 : Math.min(4, Math.ceil((cell.total / Math.max(1, wm.max)) * 4));
+      const label = `${cell.dayKey} · ${cell.total} item${cell.total === 1 ? "" : "s"}`;
+      return `<span class="wm-cell lvl-${level}${cell.future ? " future" : ""}" title="${esc(label)}" aria-label="${esc(label)}"></span>`;
+    })
+    .join("");
+  const threadRows = wm.threads.total
+    ? `<ul class="wm-thread-list">
+        <li><span>${badge("Ready to pick up", "cat-retomar")}</span><strong>${wm.threads.ready}</strong></li>
+        <li><span>${badge("Waiting", "cat-aguardando")}</span><strong>${wm.threads.waiting}</strong></li>
+        <li><span>${badge("No follow-up yet", "cat-sem-retomada")}</span><strong>${wm.threads.follow}</strong></li>
+      </ul>`
+    : '<p class="small muted" style="margin:0">No open threads for this project right now.</p>';
+  const deliveriesHtml = wm.deliveries.length
+    ? `<ul class="plain-list">${wm.deliveries
+        .map((n) => `<li>${timeTag(n.date, now)} · ${kindBadge(n.kind)} <a href="../${key}/${n.file}">${esc(n.title)}</a></li>`)
+        .join("")}</ul>`
+    : '<p class="small muted" style="margin:0">No handoff notes saved yet.</p>';
+  return `<section class="section-card workmap-card" id="workmap-${esc(key)}" data-workmap="${esc(key)}">
+  <div class="hub-section-head" style="margin-top:0"><h2>Work map</h2><span class="small muted">Activity, open threads and notes at a glance</span></div>
+  <div class="workmap-grid">
+    <div class="workmap-panel">
+      <div class="wm-head"><span class="wm-title">Activity · last 12 weeks</span><span class="small muted">${wm.activeDays} active day${wm.activeDays === 1 ? "" : "s"}</span></div>
+      <div class="wm-heatmap" role="img" aria-label="Daily activity for the last 12 weeks">${cellsHtml}</div>
+      <div class="wm-legend"><span>Less</span><span class="wm-cell lvl-0"></span><span class="wm-cell lvl-1"></span><span class="wm-cell lvl-2"></span><span class="wm-cell lvl-3"></span><span class="wm-cell lvl-4"></span><span>More</span><span class="spacer"></span><span>${wm.sessions} work session(s) · ${wm.totalNotes} handoff note(s)</span></div>
+    </div>
+    <div class="workmap-panel">
+      <div class="wm-head"><span class="wm-title">Open threads</span><a class="small" href="#topics-${esc(key)}">See open topics</a></div>
+      ${threadRows}
+      <div class="action-row" style="margin-top:10px">
+        <a class="btn sm" href="timeline.html?project=${encodeURIComponent(key)}">Open History</a>
+        <a class="btn sm" href="digest.html?period=${encodeURIComponent(localIsoWeek(now))}">This week's summary</a>
+        <a class="btn sm" href="#files-${esc(key)}">Files and graph</a>
+      </div>
+    </div>
+  </div>
+  <div class="wm-deliveries">
+    <div class="wm-head"><span class="wm-title">Recent handoff notes</span><span class="small muted">${wm.totalNotes} note(s) · click to read in the viewer</span></div>
+    ${deliveriesHtml}
+  </div>
+</section>`;
+}
+
 function buildProjectSection(gl, p, now, fileGraph = null) {
   const key = p.key;
   const name = p.name || nameFor(gl, key);
@@ -283,6 +375,7 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
     : "";
   const openCodeSection = renderOpenCodeSection(openCodeForProject(gl, key));
   const fileGraphSection = renderFileGraphSection(key, fileGraph || buildFileGraph(gl, key));
+  const workMapSection = renderWorkMapSection(key, buildWorkMap(gl, key, now), now);
 
   const recentHtml = recent.length
     ? recent
@@ -292,7 +385,7 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
           if (item.decisions.length) details.push(`<p><strong>Decisions:</strong></p><ul class="plain-list">${item.decisions.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
           if (item.pending.length) details.push(`<p><strong>Still open:</strong></p><ul class="plain-list">${item.pending.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
           if (item.files.length) details.push(`<div class="chips">${item.files.slice(0, 6).map((f) => `<span class="chip mono neutral">${esc(f)}</span>`).join("")}</div>`);
-          return `<details class="fold"><summary>${timeTag(item.date, now)} · ${esc(item.kind)} · ${esc(item.title)} ${taskStatusBadge(item.status)}</summary><div>${details.join("")}${item.href ? `<p><a class="small" href="${esc(item.href)}">Open raw note</a></p>` : ""}</div></details>`;
+          return `<details class="fold"><summary>${timeTag(item.date, now)} · ${esc(item.kind)} · ${esc(item.title)} ${taskStatusBadge(item.status)}</summary><div>${details.join("")}${item.href ? `<p><a class="small" href="${esc(item.href)}">Open note</a></p>` : ""}</div></details>`;
         })
         .join("")
     : '<p class="muted">No work recorded yet.</p>';
@@ -335,6 +428,8 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
   </div>
 
   ${claimsHtml ? `<section class="section-card"><h3>Active edits ${helpTip("Someone is working in this project right now. Avoid editing the same folder or branch.")}</h3>${claimsHtml}</section>` : ""}
+
+  ${workMapSection}
 
   <div class="two-col">
     <section>

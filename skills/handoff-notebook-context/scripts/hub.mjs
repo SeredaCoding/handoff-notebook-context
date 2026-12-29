@@ -1,12 +1,7 @@
 #!/usr/bin/env node
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store
-// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com acoes reais (v1.2.0) | Antes: sem servidor local e 9 paginas | Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles
-// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: APIs so update/archive/status | Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates
-// @data 28-12-2026 15:24 | Tipo: correcao | Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) | Antes: uso citava 10 paginas | Depois: 11 paginas e override do banco OpenCode documentado
-// @data 28-12-2026 16:00 | Tipo: correcao | Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) | Antes: motivos de update em portugues | Depois: mensagens de status/update em ingles
-// @data 28-12-2026 16:30 | Tipo: melhoria | Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) | Antes: sem comando de contribuidores | Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub
-// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) | Antes: serve sem /api/claim e /api/contributors | Depois: setClaimDone e syncContributorsCommand ligados ao serve
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Gerar notes-data.js junto com o build do hub para o viewer de notas (v0.2.8) | Antes: build escrevia 11 paginas + global-ledger.json | Depois: written e allOutputsExist incluem notes-data.js sanitizado
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: CLI build/update/archive/unarchive/status com cache incremental e refresh de views por store) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com acoes reais (v1.2.0) (Antes: sem servidor local e 9 paginas → Depois: comando serve, 10 paginas com help.html, config displayNames e saida CLI em ingles) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: APIs so update/archive/status → Depois: /api/topic, /api/project, update por projeto e config pinned/topicStates) · 28-12-2026 15:24 correção — Motivo: Atualizar ajuda do CLI para 11 paginas e variavel HANDOFF_OPENCODE_DB (v1.4.0) (Antes: uso citava 10 paginas → Depois: 11 paginas e override do banco OpenCode documentado) · 28-12-2026 16:00 correção — Motivo: Traduzir motivos estaticos do CLI e alinhar serie sequencial (v0.1.1) (Antes: motivos de update em portugues → Depois: mensagens de status/update em ingles) · 28-12-2026 16:30 melhoria — Motivo: Comando contributors para sincronizar GitHub com cache local (v0.1.2) (Antes: sem comando de contribuidores → Depois: contributors [sync|status] com --repo/--refresh e rebuild do hub) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor para claim done e refresh de contribuidores (v0.2.6) (Antes: serve sem /api/claim e /api/contributors → Depois: setClaimDone e syncContributorsCommand ligados ao serve)
 
 // Cross-project global handoff hub CLI: incremental build, store view refresh,
 // archive/unarchive projects and status summary.
@@ -48,6 +43,7 @@ import {
   STORE_VIEW_FILES,
 } from "./lib/hubstore.mjs";
 import { renderHubPages } from "./lib/hubview.mjs";
+import { NOTES_DATA_FILE, renderNotesData } from "./lib/hubnotes.mjs";
 import { startHubServer } from "./lib/hubserver.mjs";
 import { contributorsCachePath, contributorsStatus, normalizeContributorsConfig, syncContributors } from "./lib/contributors.mjs";
 import { resolveProject, storeRoot } from "./projkey.mjs";
@@ -146,6 +142,7 @@ function buildStampPath(output) {
 
 function allOutputsExist(store, output) {
   if (!fs.existsSync(path.join(store, "global-ledger.json"))) return false;
+  if (!fs.existsSync(path.join(output, NOTES_DATA_FILE))) return false;
   return HUB_PAGE_FILES.every((file) => fs.existsSync(path.join(output, file)));
 }
 
@@ -176,7 +173,8 @@ export function buildHub({ store, output, force = false, now = Date.now() } = {}
     for (const file of HUB_PAGE_FILES) {
       writeFileAtomic(path.join(viewsDir, file), pages[file]);
     }
-    written = [...HUB_PAGE_FILES, "global-ledger.json"];
+    writeFileAtomic(path.join(viewsDir, NOTES_DATA_FILE), renderNotesData(globalLedger, { store }));
+    written = [...HUB_PAGE_FILES, NOTES_DATA_FILE, "global-ledger.json"];
     writeJsonAtomic(ledgerPath, globalLedger);
     writeJsonAtomic(cachePath(viewsDir), nextCache);
     writeJsonAtomic(buildStampPath(viewsDir), {
@@ -185,6 +183,7 @@ export function buildHub({ store, output, force = false, now = Date.now() } = {}
       inputsHash,
       generatedAt: new Date(now).toISOString(),
       pages: HUB_PAGE_FILES,
+      notesData: NOTES_DATA_FILE,
       totals: globalLedger.totals,
     });
   } else if (!fs.existsSync(cachePath(viewsDir))) {

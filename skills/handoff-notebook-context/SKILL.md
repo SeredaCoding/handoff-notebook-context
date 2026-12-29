@@ -287,9 +287,11 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   **plain-English** pages designed for non-technical readers: `index.html` (editorial Home:
   “What should I pick up next?” with actionable topic and Copy resume prompt, attention triage columns, handled recently, changed in last 7
   days, grouped project cards with pin/rename/Quick Peek/sparkline), `project.html` (hub-native
-  English project page `?key=<project-key>` including native **Files and graph** (co-change SVG,
-  hot files, Quick Peek, explicit empty state) and collapsed **How the work happened** after
-  the main work sections with read-only OpenCode metrics/checklists when available), `timeline.html` (compact client-rendered History
+  English project page `?key=<project-key>` including **Work map** (12-week activity heatmap,
+  open thread breakdown, History/Period Summary/Files links and recent handoff notes), native
+  **Files and graph** (co-change SVG, hot files, Quick Peek, explicit empty state) and collapsed
+  **How the work happened** after the main work sections with read-only OpenCode metrics/checklists
+  when available), `timeline.html` (compact client-rendered History
   with month-by-default chart, Months/Weeks toggle, consecutive periods, full date-range labels,
   primary project/search and collapsible More filters), `search.html` (clean start prompt, then
   highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
@@ -302,8 +304,11 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   activity summary or fallback, collapsed healthy projects, backups and technical details),
   `archive.html` (archived/paused first, paginated table, contextual confirm + Undo, mobile cards) and `help.html` (guide, glossary, FAQ, keyboard shortcuts, privacy, and
   **About this project and contributors** with cached GitHub founder/top contributors and avatars;
-  Home has a compact Created by strip). It also writes
-  `$HANDOFF_HOME/global-ledger.json` and `hub-config.json` (`archived`, `pausedAfterDays`,
+  Home has a compact Created by strip). Links to `.md` notes open in a safe Markdown viewer modal
+  (lazily loaded `views/notes-data.js` with sanitized HTML, escaped raw HTML, dropped
+  `javascript:` links, scrubbed absolute paths, TOC, newer/older notes, internal `.md` links,
+  Esc/backdrop/focus restore) instead of the raw file. It also writes
+  `$HANDOFF_HOME/views/notes-data.js`, `$HANDOFF_HOME/global-ledger.json` and `hub-config.json` (`archived`, `pausedAfterDays`,
   `archiveSuggestDays`, `displayNames`, `pinned`, `topicStates`). Readable project names come from
   `displayNames` or are derived from the project key. Simple view is the default nav (Home,
   Projects, History, Search, Help); Advanced view adds Connections, Decisions, Period Summary,

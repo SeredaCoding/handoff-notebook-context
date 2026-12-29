@@ -1,22 +1,6 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub
-// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos e status tecnicos em portugues | Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade
-// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: CSS/JS basico sem paleta, Quick Peek e triagem | Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename
-// @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Quick Peek sem duplicar JSON em decisoes | Antes: data-peek repetia o texto de cada decisao | Depois: data-peek-kind le o proprio cartao no cliente
-// @data 28-12-2026 14:12 | Tipo: correcao | Motivo: Correcao visual apos screenshots reais (v1.3.1) | Antes: titulos serifados, overflow mobile e cartoes pesados | Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos
-// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Ajuste fino mobile e tipografia apos novas capturas | Antes: grid de projetos estourava 390px e texto de triagem pesado | Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve
-// @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) | Antes: sem estilos para alternar graficos e sem formatadores compactos | Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao
-// @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) | Antes: sem estilos para avatares/ranking/founder | Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta
-// @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Correcoes de atrito do audit de UX (v0.1.4) | Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro | Depois: btn disabled, paleta busca href e falha de copia avisada
-// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) | Antes: Simple so escondia links do menu | Depois: details.tech-details oculto no modo simple
-// @data 28-12-2026 17:35 | Tipo: melhoria | Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) | Antes: sem estilo para filter-more/focus-visible | Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido
-// @data 28-12-2026 17:46 | Tipo: correcao | Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) | Antes: display:flex do body vencia o details fechado | Depois: regra :not([open]) oculta o corpo
-// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) | Antes: alturas e rodapes variados entre cards | Depois: card-actions padronizado e summary.btn alinhado em action-row
-// @data 28-12-2026 18:00 | Tipo: melhoria | Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) | Antes: sem area de grafo de arquivos no hub | Depois: file-graph-shell responsivo com dim de hover e rotulos
-// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) | Antes: apenas Copy summary curto | Depois: prompt pronto para continuar no agente
-// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) | Antes: sem grid de arquivos compartilhados | Depois: hot-files-grid e hot-file cards responsivos
-// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) | Antes: sombras e cards pesados | Depois: superficies planas, titulos mais fortes e badges mais leves
-// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) | Antes: sem botoes de manutencao no serve | Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) | Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho | Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast)
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -473,8 +457,69 @@ header.top h1 { font-size: 23px; letter-spacing: -0.02em; }
   header.top h1 { font-size: 21px; }
   .hub-section-head h2, .chart-panel h2 { font-size: 16px; }
 }
+/* v0.2.8 note viewer + project work map */
+.note-backdrop { position: fixed; inset: 0; background: rgba(20,28,33,.42); z-index: 70; }
+.note-modal { position: fixed; z-index: 71; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(940px, 94vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 24px 70px rgba(16,24,40,.28); overflow: hidden; }
+.note-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.note-head-main { min-width: 0; }
+.note-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.note-head h2 { margin: 4px 0 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.note-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; }
+.note-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.note-body-wrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); overflow: auto; flex: 1 1 auto; min-height: 0; }
+.note-toc { border-right: 1px solid var(--line); padding: 14px 12px; position: sticky; top: 0; align-self: start; max-height: 100%; overflow: auto; }
+.note-toc .toc-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+.note-toc button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; cursor: pointer; color: var(--ink-soft); font-size: 12.5px; line-height: 1.35; }
+.note-toc button:hover { background: var(--panel-2); color: var(--accent-strong); }
+.note-toc button.toc-h3 { padding-left: 16px; font-size: 12px; color: var(--muted); }
+.note-prose { padding: 16px 22px 26px; min-width: 0; font-size: 14px; line-height: 1.6; }
+.note-prose h1 { font-size: 22px; margin: 0 0 10px; line-height: 1.25; }
+.note-prose h2 { font-size: 17px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.note-prose h3 { font-size: 15px; margin: 16px 0 6px; }
+.note-prose p { margin: 8px 0; }
+.note-prose ul, .note-prose ol { margin: 8px 0; padding-left: 22px; }
+.note-prose li { margin: 4px 0; }
+.note-prose li.md-task { list-style: none; display: flex; gap: 7px; align-items: flex-start; margin-left: -18px; }
+.note-prose .md-check { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; flex: 0 0 auto; margin-top: 3px; border: 1px solid var(--line-strong); border-radius: 4px; font-size: 11px; color: var(--accent-strong); background: var(--panel-2); }
+.note-prose .md-check.checked { background: var(--accent-soft); border-color: var(--accent); }
+.note-prose pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; overflow: auto; font: 12px/1.5 var(--mono); white-space: pre-wrap; }
+.note-prose pre code { border: 0; background: transparent; padding: 0; }
+.note-prose blockquote { margin: 10px 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--panel-2); color: var(--ink-soft); border-radius: 0 8px 8px 0; }
+.note-prose hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.note-prose .md-table-wrap { overflow-x: auto; margin: 10px 0; }
+.note-prose table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.note-prose th, .note-prose td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+.note-prose th { background: var(--panel-2); }
+.note-prose a { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 2px; }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 20px; border-top: 1px solid var(--line); background: var(--panel-2); }
+.note-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .note-modal { top: 0; left: 0; transform: none; width: 100vw; max-height: none; height: 100vh; border-radius: 0; border: 0; }
+  .note-body-wrap { grid-template-columns: 1fr; }
+  .note-toc { position: static; border-right: 0; border-bottom: 1px solid var(--line); max-height: none; }
+  .note-head { padding: 12px 14px 10px; }
+  .note-prose { padding: 14px 14px 22px; }
+  .note-foot { padding: 10px 14px; }
+}
+.workmap-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; }
+.workmap-panel { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.wm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.wm-title { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.wm-heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+.wm-cell { width: 12px; height: 12px; border-radius: 3px; background: var(--bg-soft); border: 1px solid var(--line); display: inline-block; }
+.wm-cell.lvl-1 { background: #cdeae5; border-color: #b5ddd6; }
+.wm-cell.lvl-2 { background: #8fd2c8; border-color: #78c3b8; }
+.wm-cell.lvl-3 { background: #4fb0a3; border-color: #3d9d91; }
+.wm-cell.lvl-4 { background: #0f766e; border-color: #0b5a54; }
+.wm-cell.future { opacity: .25; }
+.wm-legend { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.wm-legend .spacer { flex: 1; }
+.wm-thread-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wm-thread-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.wm-deliveries { margin-top: 12px; }
+@media (max-width: 800px) { .workmap-grid { grid-template-columns: 1fr; } }
 @media print {
-  header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions, .peek-panel, .peek-backdrop, .palette-backdrop { display: none !important; }
+  header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions, .peek-panel, .peek-backdrop, .palette-backdrop, .note-backdrop, .note-modal { display: none !important; }
   body { font-size: 11pt; }
   .hub-grid { display: block; }
   .project-card, .card, .event-card, .thread-card, .result-item { box-shadow: none; break-inside: avoid; margin-bottom: 10px; }
@@ -732,7 +777,157 @@ function closePalette() {
   if (el) el.hidden = true;
   document.body.style.overflow = "";
 }
+let __hubNotesPromise = null;
+let __hubNoteCurrent = null;
+let __hubNoteReturnFocus = null;
+function loadHubNotes() {
+  if (window.HUB_NOTES) return Promise.resolve(window.HUB_NOTES);
+  if (__hubNotesPromise) return __hubNotesPromise;
+  __hubNotesPromise = new Promise(function (resolve, reject) {
+    const s = document.createElement("script");
+    s.src = "notes-data.js";
+    s.async = true;
+    s.onload = function () { resolve(window.HUB_NOTES || {}); };
+    s.onerror = function () { __hubNotesPromise = null; reject(new Error("Could not load notes-data.js")); };
+    document.head.appendChild(s);
+  });
+  return __hubNotesPromise;
+}
+function noteHrefTarget(href, base) {
+  const rawClean = String(href || "").split("#")[0].split("?")[0].trim();
+  if (!rawClean || /^(?:https?:|mailto:|data:|javascript:)/i.test(rawClean)) return null;
+  let decoded = rawClean;
+  try { decoded = decodeURIComponent(rawClean); } catch (e) {}
+  const explicitRel = /^\\.\\.?\\//.test(decoded);
+  const rawParts = decoded.replace(/\\\\/g, "/").split("/").filter(function (p) { return p && p !== "."; });
+  const parts = [];
+  for (const part of rawParts) {
+    if (part === "..") { parts.pop(); continue; }
+    parts.push(part);
+  }
+  if (!parts.length) return null;
+  if (base && base.project) {
+    const dir = base.file && base.file.indexOf("/") >= 0 ? base.file.split("/").slice(0, -1) : [];
+    if (!explicitRel || decoded.indexOf("./") === 0) return { project: base.project, file: dir.concat(parts).join("/") };
+    if (parts.length >= 2) return { project: parts[0], file: parts.slice(1).join("/") };
+    return { project: base.project, file: parts[0] };
+  }
+  if (parts.length >= 2) return { project: parts[0], file: parts.slice(1).join("/") };
+  return null;
+}
+function trapNoteFocus(ev, modal) {
+  const focusables = Array.prototype.slice.call(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')).filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+  else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+}
+function closeHubNote() {
+  const modal = document.getElementById("noteModal");
+  const backdrop = document.getElementById("noteBackdrop");
+  if (modal) modal.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  __hubNoteCurrent = null;
+  document.body.style.overflow = "";
+  if (__hubNoteReturnFocus && __hubNoteReturnFocus.focus) { try { __hubNoteReturnFocus.focus(); } catch (e) {} }
+  __hubNoteReturnFocus = null;
+}
+function renderHubNote(note) {
+  const modal = document.getElementById("noteModal");
+  const backdrop = document.getElementById("noteBackdrop");
+  const body = document.getElementById("noteBody");
+  const tocEl = document.getElementById("noteToc");
+  const metaEl = document.getElementById("noteMeta");
+  const titleEl = document.getElementById("noteTitle");
+  const actionsEl = document.getElementById("noteActions");
+  const navEl = document.getElementById("noteNav");
+  if (!modal || !body || !note) return;
+  if (!__hubNoteReturnFocus) __hubNoteReturnFocus = document.activeElement;
+  __hubNoteCurrent = { project: note.project, file: note.file };
+  if (metaEl) metaEl.textContent = [note.kind === "manual" ? "Handoff note" : "Session summary", note.projectName || note.project, note.date ? fmtDate(note.date) : ""].filter(Boolean).join(" · ");
+  if (titleEl) titleEl.textContent = note.title || note.file || "Note";
+  body.innerHTML = note.html || '<p class="muted">This note is empty.</p>';
+  const headings = Array.prototype.slice.call(body.querySelectorAll("h2, h3"));
+  const toc = [];
+  headings.forEach(function (h, i) {
+    const id = "note-h-" + (i + 1);
+    h.id = id;
+    toc.push({ id: id, text: h.textContent || "", level: h.tagName.toLowerCase() });
+  });
+  if (tocEl) {
+    if (toc.length >= 2) {
+      tocEl.hidden = false;
+      tocEl.innerHTML = '<div class="toc-title">On this note</div>' + toc.map(function (t) {
+        return '<button type="button" class="toc-' + t.level + '" data-note-toc="' + escHtml(t.id) + '">' + escHtml(t.text) + '</button>';
+      }).join("");
+    } else {
+      tocEl.hidden = true;
+      tocEl.innerHTML = "";
+    }
+  }
+  if (actionsEl) actionsEl.innerHTML = '<a class="btn sm" href="project.html?key=' + encodeURIComponent(note.project) + '">Open project page</a>';
+  if (navEl) {
+    const all = window.HUB_NOTES || {};
+    const siblings = Object.keys(all).filter(function (k) { return all[k] && all[k].project === note.project; }).map(function (k) { return all[k]; }).sort(function (a, b) { return (Number(b.date) || 0) - (Number(a.date) || 0) || String(a.file).localeCompare(String(b.file)); });
+    const idx = siblings.findIndex(function (n) { return n.file === note.file; });
+    const nav = [];
+    if (idx > 0) nav.push('<button type="button" class="btn sm" data-note-project="' + escHtml(siblings[idx - 1].project) + '" data-note-file="' + escHtml(siblings[idx - 1].file) + '">Newer note</button>');
+    if (idx >= 0 && idx < siblings.length - 1) nav.push('<button type="button" class="btn sm" data-note-project="' + escHtml(siblings[idx + 1].project) + '" data-note-file="' + escHtml(siblings[idx + 1].file) + '">Older note</button>');
+    navEl.innerHTML = nav.join("");
+  }
+  modal.hidden = false;
+  if (backdrop) backdrop.hidden = false;
+  document.body.style.overflow = "hidden";
+  const closeBtn = document.getElementById("noteClose");
+  if (closeBtn) closeBtn.focus({ preventScroll: true });
+}
+function openHubNote(project, file) {
+  const modal = document.getElementById("noteModal");
+  if (!modal) return;
+  if (typeof closePeek === "function") closePeek();
+  if (!__hubNoteReturnFocus) __hubNoteReturnFocus = document.activeElement;
+  const missing = function (message) {
+    renderHubNote({ project: project, projectName: project, file: file, title: String(file || "Note").replace(/\\.md$/i, ""), date: 0, kind: "retro", html: '<p>' + message + '</p>' });
+  };
+  loadHubNotes().then(function (notes) {
+    const note = notes && notes[project + "/" + file];
+    if (note) { renderHubNote(note); return; }
+    missing('This note could not be found in the generated notes data. Run <span class="mono">node hub.mjs build</span> to refresh the hub.');
+  }).catch(function () {
+    missing('Notes data could not be loaded. Keep <span class="mono">notes-data.js</span> next to the hub pages and run <span class="mono">node hub.mjs build</span> again.');
+  });
+}
+function openHubNoteFromHref(href, base) {
+  const target = noteHrefTarget(href, base);
+  if (!target) return;
+  openHubNote(target.project, target.file);
+}
 document.addEventListener("click", (ev) => {
+  const tocBtn = ev.target.closest ? ev.target.closest("[data-note-toc]") : null;
+  if (tocBtn) {
+    ev.preventDefault();
+    const heading = document.getElementById(tocBtn.dataset.noteToc || "");
+    if (heading) heading.scrollIntoView({ block: "start" });
+    return;
+  }
+  const noteOpenBtn = ev.target.closest ? ev.target.closest("[data-note-project][data-note-file]") : null;
+  if (noteOpenBtn) {
+    ev.preventDefault();
+    openHubNote(noteOpenBtn.dataset.noteProject || "", noteOpenBtn.dataset.noteFile || "");
+    return;
+  }
+  const noteLink = ev.target.closest ? ev.target.closest("a[href]") : null;
+  if (noteLink) {
+    const rawHref = noteLink.getAttribute("href") || "";
+    const pathPart = rawHref.split("#")[0].split("?")[0];
+    if (/\\.md$/i.test(pathPart) && !/^(?:https?:|mailto:)/i.test(rawHref)) {
+      ev.preventDefault();
+      const insideNote = Boolean(noteLink.closest("#noteBody"));
+      openHubNoteFromHref(rawHref, insideNote ? __hubNoteCurrent : null);
+      return;
+    }
+  }
   const copyBtn = ev.target.closest ? ev.target.closest("[data-copy]") : null;
   if (copyBtn) { ev.preventDefault(); copyWithButton(copyBtn, copyBtn.dataset.copy || ""); return; }
   const printBtn = ev.target.closest ? ev.target.closest("[data-print]") : null;
@@ -770,7 +965,7 @@ document.addEventListener("click", (ev) => {
       openPeek({
         title: text,
         subtitle: meta,
-        bodyHtml: '<div class="peek-section"><h4>Decision</h4><p>' + escHtml(text) + '</p></div><div class="peek-section"><h4>Source</h4><p class="small">' + escHtml(meta) + '</p></div><div class="action-row" style="margin-top:12px">' + (href ? '<a class="btn primary" href="' + escHtml(href) + '">Open original note</a>' : "") + '</div>',
+        bodyHtml: '<div class="peek-section"><h4>Decision</h4><p>' + escHtml(text) + '</p></div><div class="peek-section"><h4>Source</h4><p class="small">' + escHtml(meta) + '</p></div><div class="action-row" style="margin-top:12px">' + (href ? '<a class="btn primary" href="' + escHtml(href) + '">Open note</a>' : "") + '</div>',
       });
     } else {
       try { openPeek(JSON.parse(peekEl.dataset.peek)); } catch (e) {}
@@ -779,6 +974,11 @@ document.addEventListener("click", (ev) => {
   }
 });
 document.addEventListener("keydown", (ev) => {
+  const noteModal = document.getElementById("noteModal");
+  if (noteModal && !noteModal.hidden) {
+    if (ev.key === "Escape") { ev.preventDefault(); closeHubNote(); return; }
+    if (ev.key === "Tab") { trapNoteFocus(ev, noteModal); return; }
+  }
   const palette = document.getElementById("hubPalette");
   if (palette && !palette.hidden) return;
   const target = ev.target;
@@ -816,6 +1016,10 @@ document.addEventListener("keydown", (ev) => {
   if (peekClose) peekClose.addEventListener("click", closePeek);
   const peekBackdrop = document.getElementById("peekBackdrop");
   if (peekBackdrop) peekBackdrop.addEventListener("click", closePeek);
+  const noteClose = document.getElementById("noteClose");
+  if (noteClose) noteClose.addEventListener("click", closeHubNote);
+  const noteBackdrop = document.getElementById("noteBackdrop");
+  if (noteBackdrop) noteBackdrop.addEventListener("click", closeHubNote);
   const palette = document.getElementById("hubPalette");
   if (palette) {
     const input = document.getElementById("hubPaletteInput");
@@ -1198,6 +1402,27 @@ export function hubPage({ page, title, subtitle, body, script = "", extraCss = "
   <button type="button" class="btn sm peek-close" id="peekClose">Close</button>
   <div id="peekBody"></div>
 </aside>
+<div id="noteBackdrop" class="note-backdrop" hidden></div>
+<div id="noteModal" class="note-modal" role="dialog" aria-modal="true" aria-labelledby="noteTitle" hidden>
+  <div class="note-head">
+    <div class="note-head-main">
+      <div class="note-kicker" id="noteMeta"></div>
+      <h2 id="noteTitle"></h2>
+    </div>
+    <div class="note-head-actions">
+      <div id="noteActions" class="note-actions"></div>
+      <button type="button" class="btn sm note-close" id="noteClose">Close</button>
+    </div>
+  </div>
+  <div class="note-body-wrap">
+    <aside class="note-toc" id="noteToc" aria-label="On this note" hidden></aside>
+    <article class="note-prose" id="noteBody"></article>
+  </div>
+  <div class="note-foot">
+    <div class="note-nav" id="noteNav"></div>
+    <span class="small muted">Read-only note · rendered locally</span>
+  </div>
+</div>
 <div id="hubPalette" class="palette-backdrop" hidden>
   <div class="palette-box" role="dialog" aria-modal="true" aria-label="Quick jump">
     <div class="palette-head">

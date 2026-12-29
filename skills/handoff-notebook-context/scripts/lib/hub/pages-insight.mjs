@@ -1,9 +1,6 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Tipo: criacao | Motivo: Hub global entre projetos (v1.1.0) | Antes: inexistente | Depois: paginas de relacoes, decisoes globais e retrospectiva global
-// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples para leigos (v1.2.0) | Antes: textos tecnicos em portugues | Depois: Connections explicado, Decisions e Period Summary em ingles simples com chips e nomes legiveis
-// @data 28-12-2026 13:31 | Tipo: melhoria | Motivo: Hub interativo artesanal (v1.3.0) | Antes: Connections estatico, Decisions sem peek e Digest textual | Depois: hover/peek/filtro por tipo, peek em decisoes e destaques/comparativo/mini-grafico no Digest
-// @data 28-12-2026 13:48 | Tipo: melhoria | Motivo: Evitar HTML gigante em Decisions | Antes: data-peek com JSON completo por decisao (3.1MB) | Depois: data-peek-kind le o proprio cartao no cliente
+// @author Mateus Sereda - https://github.com/SeredaCoding
 // @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Melhorar leitura visual de Connections e Period Summary (v1.3.1) | Antes: grafo minúsculo/espalhado e select de periodo cortado | Depois: elipse larga com 12 nos e select de 370px
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: paginas de relacoes, decisoes globais e retrospectiva global) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos tecnicos em portugues → Depois: Connections explicado, Decisions e Period Summary em ingles simples com chips e nomes legiveis) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: Connections estatico, Decisions sem peek e Digest textual → Depois: hover/peek/filtro por tipo, peek em decisoes e destaques/comparativo/mini-grafico no Digest) · 28-12-2026 13:48 melhoria — Motivo: Evitar HTML gigante em Decisions (Antes: data-peek com JSON completo por decisao (3.1MB) → Depois: data-peek-kind le o proprio cartao no cliente)
 
 // @data 28-12-2026 15:24 | Tipo: melhoria | Motivo: Period Summary com custo, tokens, tools e checklists reais do OpenCode (v1.4.0) | Antes: resumo so com ledger e notas | Depois: destaque e detalhes agregados por periodo a partir do opencode.db
 // @data 28-12-2026 17:00 | Tipo: correcao | Motivo: Clear filters disabled e empty state em Decisions (v0.1.4) | Antes: botoes no-op e busca sem mensagem de zero resultados | Depois: estado disabled e aviso de nenhum resultado
@@ -11,6 +8,7 @@
 // @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Connections enxuta com tabelas paginadas e ruido filtrado (v0.1.6) | Antes: 80+38 linhas e 26k px no mobile | Depois: 8 linhas + Show more em cada tabela e itens none recorded removidos
 // @data 28-12-2026 17:35 | Tipo: correcao | Motivo: Distinguir OpenCode runs de work sessions no Period Summary (v0.1.8) | Antes: ambas metricas chamadas sessions | Depois: OpenCode runs nos cards/destaques/detalhes
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Secao de arquivos compartilhados entre projetos em Connections (v0.2.4) | Antes: relacoes so por projeto/linhas | Depois: hotspots de arquivos compartilhados com projetos, toques e busca
+// @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Rotulo Open note para abrir notas no viewer do hub (v0.2.8) | Antes: Open original note/open note | Depois: Open note consistente em Decisions e Digest
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -386,7 +384,7 @@ function decisionCardServer(gl, d, now) {
     <span class="small muted">${esc(d.title)}</span>
   </div>
   <div class="thread-text">${esc(d.text)}</div>
-  <a class="small" href="${esc(d.link)}">Open original note</a>
+  <a class="small" href="${esc(d.link)}">Open note</a>
 </article>`;
 }
 
@@ -465,7 +463,7 @@ function renderDecisionsPage(gl, { now = gl.now || Date.now() } = {}) {
       '<span class="badge ' + badgeCls + '">' + escHtml(badgeText) + '</span>' +
       '<span class="small muted">' + escHtml(d.title) + '</span></div>' +
       '<div class="thread-text">' + escHtml(d.text) + '</div>' +
-      '<a class="small" href="' + escHtml(d.link) + '">Open original note</a>' +
+      '<a class="small" href="' + escHtml(d.link) + '">Open note</a>' +
       '</article>';
   }
   function apply(updateUrl, keepPage) {
@@ -629,12 +627,12 @@ function buildDigestSection(gl, entry, now, previous = null) {
   );
   const decisionList = capList(
     decisions,
-    (d) => `<li>${timeTag(d.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a> ${esc(d.text)} <a class="small" href="${esc(d.link)}">open note</a></li>`,
+    (d) => `<li>${timeTag(d.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(d.project)}">${esc(d.projectName || nameFor(gl, d.project))}</a> ${esc(d.text)} <a class="small" href="${esc(d.link)}">Open note</a></li>`,
     30
   );
   const pendingList = capList(
     pending,
-    (p) => `<li>${timeTag(p.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(p.project)}">${esc(p.projectName || nameFor(gl, p.project))}</a> ${esc(p.text)} <a class="small" href="${esc(p.link)}">open note</a></li>`,
+    (p) => `<li>${timeTag(p.date, now)} · <a class="badge" href="index.html?project=${encodeURIComponent(p.project)}">${esc(p.projectName || nameFor(gl, p.project))}</a> ${esc(p.text)} <a class="small" href="${esc(p.link)}">Open note</a></li>`,
     30
   );
   const reworkList = capList(
