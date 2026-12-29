@@ -310,7 +310,11 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   Esc/backdrop/focus restore) instead of the raw file. It also writes
   `$HANDOFF_HOME/views/notes-data.js`, `$HANDOFF_HOME/global-ledger.json` and `hub-config.json` (`archived`, `pausedAfterDays`,
   `archiveSuggestDays`, `displayNames`, `pinned`, `topicStates`). Readable project names come from
-  `displayNames` or are derived from the project key. Simple view is the default nav (Home,
+  `displayNames` or are derived from the project key. Pages use the **workbench shell**: dark
+  left rail with page/project navigation, sticky topbar with breadcrumb, search/jump button and
+  theme toggle (`?theme=dark`, stored in localStorage), mobile bottom nav with rail drawer, and
+  `project.html` tabs (Overview / Work map / Files and graph / Decisions / Runs; `?tab=`).
+  Simple view is the default nav (Home,
   Projects, History, Search, Help); Advanced view adds Connections, Decisions, Period Summary,
   Active Edits, Health and Archive (`?mode=advanced`, stored in localStorage). Global shortcuts:
   `Ctrl/Cmd+K` or `/` opens the quick-jump palette; `?` shows shortcut help; `Esc` closes panels.

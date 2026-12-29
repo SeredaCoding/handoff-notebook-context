@@ -232,9 +232,9 @@ const NAV_ITEMS = [
   ["digest.html", "Digest"],
 ];
 
-// @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao do hub global | Antes: somente NAV_ITEMS por projeto | Depois: exporta HUB_NAV_ITEMS para as 9 paginas globais
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
 // @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com modo Simple/Advanced (v1.2.0) | Antes: rotulos tecnicos em portugues | Depois: navegacao em ingles simples com grupos nav-simple/nav-advanced e pagina Help
+// @hist 28-12-2026 11:10 melhoria — Motivo: Suportar navegacao do hub global (Antes: somente NAV_ITEMS por projeto → Depois: exporta HUB_NAV_ITEMS para as 9 paginas globais)
 export const HUB_NAV_ITEMS = [
   ["index.html", "Home", "nav-simple"],
   ["index.html#projects", "Projects", "nav-simple"],
@@ -253,10 +253,9 @@ const DEFAULT_FOOTER_LEFT =
   'Caderno local gerado a partir de <span class="mono">ledger.json</span> — nenhum dado foi enviado.';
 const DEFAULT_FOOTER_RIGHT = "Tema claro · HTML autocontido";
 
-// @alteracao Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 11:10 | Tipo: melhoria | Motivo: Suportar navegacao e rodape do hub global | Antes: htmlPage fixo em NAV_ITEMS e rodape padrao | Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis
-// @data 28-12-2026 11:44 | Tipo: melhoria | Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) | Antes: html fixo em pt-BR sem classes de nav/acoes | Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis
-// @data 28-12-2026 18:45 | Tipo: melhoria | Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) | Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion | Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 13:30 | Tipo: melhoria | Motivo: Layout workbench com rail, topbar e bottom nav para o hub (v0.2.9) | Antes: shell unico com header.top e nav principal | Depois: opcao workbench retrocompativel com rail escuro, topbar e bottom nav mobile
+// @hist 28-12-2026 11:10 melhoria — Motivo: Suportar navegacao e rodape do hub global (Antes: htmlPage fixo em NAV_ITEMS e rodape padrao → Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) (Antes: html fixo em pt-BR sem classes de nav/acoes → Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis) · 28-12-2026 18:45 melhoria — Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) (Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion → Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion)
 export function htmlPage({
   title,
   subtitle = "",
@@ -272,7 +271,45 @@ export function htmlPage({
   lang = "pt-BR",
   headScript = "",
   headerExtra = "",
+  workbench = null,
 }) {
+  if (workbench) {
+    return `<!doctype html>
+<html lang="${escapeHtml(lang)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>${escapeHtml(title)}</title>
+${headScript ? `<script>${headScript}</script>` : ""}
+<style>${BASE_CSS}${extraCss}</style>
+</head>
+<body class="wb-body" data-page="${escapeHtml(active)}">
+<a class="skip-link" href="#main-content">${escapeHtml(lang.toLowerCase().startsWith("pt") ? "Pular para o conte\u00fado" : "Skip to main content")}</a>
+<div class="wb-app">
+  <aside class="wb-rail" id="wbRail" aria-label="${escapeHtml(workbench.railLabel || "Main navigation")}">
+    ${workbench.railHtml || ""}
+  </aside>
+  <div class="wb-rail-backdrop" id="wbRailBackdrop" hidden></div>
+  <div class="wb-workspace">
+    <header class="wb-topbar">
+      ${workbench.topbarHtml || ""}
+    </header>
+    <main id="main-content" tabindex="-1"><div class="wb-canvas"><div class="wb-page">${body}</div></div></main>
+    <footer class="foot wb-foot">
+      <div class="wb-foot-inner">
+        <span>${footerLeft || DEFAULT_FOOTER_LEFT}</span>
+        <span>${footerRight || DEFAULT_FOOTER_RIGHT}</span>
+      </div>
+    </footer>
+  </div>
+</div>
+${workbench.bottomNavHtml || ""}
+<script>${script}</script>
+</body>
+</html>
+`;
+  }
   const nav = navItems
     .map(([href, label, extraClass = ""]) => {
       const classes = [extraClass, href === active ? "active" : ""].filter(Boolean).join(" ");

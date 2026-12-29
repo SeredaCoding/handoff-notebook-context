@@ -240,6 +240,13 @@ quick-jump palette; `?` shows shortcut help; click project cards, open topics or
 **Quick Peek** without leaving the page. Pin and rename projects or triage topics with Snooze,
 Done and Restore; these preferences live in `hub-config.json` (`pinned`, `topicStates`).
 
+All pages share the **workbench shell**: a dark left rail (brand, Home/Projects/History/Search/Help,
+Advanced pages, active projects and local-only footer), a sticky topbar with breadcrumb,
+search/jump button and Simple/Advanced toggle, a light/dark theme toggle, and a mobile bottom nav
+with slide-in rail drawer. The visual tokens follow the approved workbench mockup (blue accent,
+dot-grid canvas, flat cards, compact tabs). `project.html` groups its content into **Overview /
+Work map / Files and graph / Decisions / Runs** tabs (`?tab=`).
+
 All pages share an accessible shell: a **Skip to main content** link to `<main id="main-content">`,
 visible focus rings, `prefers-reduced-motion` support, native `details`/`summary` disclosures and
 unique element ids (including per-project anchors in `project.html`).

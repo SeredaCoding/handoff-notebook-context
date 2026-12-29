@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.9] - 2026-12-29
+
+### Changed
+
+- **Workbench shell aligned with the approved mockup**:
+  - The local hub now uses a dark fixed **rail** (brand, Home/Projects/History/Search/Help, Advanced pages, active project shortcuts, local-only footer), a sticky **topbar** with breadcrumb, search/jump button (`Ctrl/Cmd+K`) and Simple/Advanced toggle, and a mobile **bottom nav** with a slide-in rail drawer.
+  - Light/dark theme toggle in the topbar (persisted in localStorage, `?theme=dark` deep link, applied before paint).
+  - Workbench design tokens: blue accent, dot-grid canvas, flatter cards, compact 5px buttons/tabs, Bahnschrift/Segoe UI display typography and tag-style badges.
+  - `project.html` now groups sections into **Overview / Work map / Files and graph / Decisions / Runs** tabs with counts, preserving deep links (`#topics`, `#files-<key>`, `?tab=`).
+
+### Added
+
+- `htmlPage` supports an optional `workbench` layout; older per-project notebook views keep the original shell.
+- Hub tests now assert the workbench rail/topbar/bottom nav, theme bootstrap and project tabs (30 checks).
+
 ## [0.2.8] - 2026-12-29
 
 ### Added
@@ -580,6 +595,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.2.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.9
 [0.2.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.8
 [0.2.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.7
 [0.2.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.6

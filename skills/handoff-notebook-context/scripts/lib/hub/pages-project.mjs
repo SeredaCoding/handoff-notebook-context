@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Restaurar Project lens com Work map (heatmap, threads, notes e digest) e links para o viewer (v0.2.8) | Antes: projeto sem visao de atividade e notas abriam .md bruto | Depois: secao Work map com heatmap de 12 semanas, contagem de threads, notas recentes e digest da semana
-// @hist 28-12-2026 13:31 criação — Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) (Antes: links abriam views antigas em portugues → Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes) · 28-12-2026 13:50 correção — Motivo: Ativar Quick Peek no hero da pagina de projeto (Antes: data-peek ficava em div oculta → Depois: hero usa data-peek e div oculta removida) · 28-12-2026 14:30 correção — Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) (Antes: hero alto, 5 cartoes e decisoes longas → Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis) · 28-12-2026 15:24 melhoria — Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) (Antes: projeto so mostrava ledger e notas → Depois: sessoes rastreadas, tools, tokens, custo e checklists reais) · 28-12-2026 17:00 correção — Motivo: Sincronizar URL do seletor de projeto (v0.1.4) (Antes: trocar o select nao atualizava ?key= → Depois: change atualiza show + setParam) · 28-12-2026 17:23 melhoria — Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) (Antes: How the work happened ocupava o topo antes de topics/items → Depois: detalhes recolhidos no fim, ocultos no Simple view) · 28-12-2026 17:51 melhoria — Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) (Antes: More era btn sm em linha com btn normal → Depois: todos btn na mesma altura via card-actions) · 28-12-2026 18:00 melhoria — Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) (Antes: projetos sem grafo proprio no hub → Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito) · 28-12-2026 18:15 melhoria — Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) (Antes: menu More so tinha Copy summary curto → Depois: acao direta copia prompt completo com topicos e pendencias) · 28-12-2026 18:45 correção — Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) (Antes: todos os paineis usavam id=topics → Depois: id topics-<key> e scroll do hash para o painel ativo)
+// @data 29-12-2026 13:30 | Tipo: melhoria | Motivo: Abas Overview/Work map/Files/Decisions/Runs no projeto com deep links (v0.2.9) | Antes: todas as secoes empilhadas na pagina | Depois: wb-tabs com contadores, paineis ocultos por aba e suporte a ?tab=/#files-/#topics
+// @hist 28-12-2026 13:31 criação — Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) (Antes: links abriam views antigas em portugues → Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes) · 28-12-2026 13:50 correção — Motivo: Ativar Quick Peek no hero da pagina de projeto (Antes: data-peek ficava em div oculta → Depois: hero usa data-peek e div oculta removida) · 28-12-2026 14:30 correção — Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) (Antes: hero alto, 5 cartoes e decisoes longas → Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis) · 28-12-2026 15:24 melhoria — Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) (Antes: projeto so mostrava ledger e notas → Depois: sessoes rastreadas, tools, tokens, custo e checklists reais) · 28-12-2026 17:00 correção — Motivo: Sincronizar URL do seletor de projeto (v0.1.4) (Antes: trocar o select nao atualizava ?key= → Depois: change atualiza show + setParam) · 28-12-2026 17:23 melhoria — Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) (Antes: How the work happened ocupava o topo antes de topics/items → Depois: detalhes recolhidos no fim, ocultos no Simple view) · 28-12-2026 17:51 melhoria — Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) (Antes: More era btn sm em linha com btn normal → Depois: todos btn na mesma altura via card-actions) · 28-12-2026 18:00 melhoria — Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) (Antes: projetos sem grafo proprio no hub → Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito) · 28-12-2026 18:15 melhoria — Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) (Antes: menu More so tinha Copy summary curto → Depois: acao direta copia prompt completo com topicos e pendencias) · 28-12-2026 18:45 correção — Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) (Antes: todos os paineis usavam id=topics → Depois: id topics-<key> e scroll do hash para o painel ativo) · 29-12-2026 12:10 melhoria — Motivo: Restaurar Project lens com Work map (heatmap, threads, notes e digest) e links para o viewer (v0.2.8) (Antes: projeto sem visao de atividade e notas abriam .md bruto → Depois: secao Work map com heatmap de 12 semanas, contagem de threads, notas recentes e digest da semana)
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -373,8 +373,10 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
         .map((c) => `<li>${badge(c.state === "open" ? "Active" : c.state, c.state === "open" ? "level-ok" : "")} ${esc(c.task || "(no task title)")} ${c.branch ? `· branch <span class="mono">${esc(c.branch)}</span>` : ""}</li>`)
         .join("")}</ul>`
     : "";
-  const openCodeSection = renderOpenCodeSection(openCodeForProject(gl, key));
-  const fileGraphSection = renderFileGraphSection(key, fileGraph || buildFileGraph(gl, key));
+  const oc = openCodeForProject(gl, key);
+  const openCodeSection = renderOpenCodeSection(oc);
+  const graph = fileGraph || buildFileGraph(gl, key);
+  const fileGraphSection = renderFileGraphSection(key, graph);
   const workMapSection = renderWorkMapSection(key, buildWorkMap(gl, key, now), now);
 
   const recentHtml = recent.length
@@ -419,44 +421,55 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
     ${last ? `<div class="resume" style="margin-top:10px"><div class="r-label">Pick up where you left off</div><div class="r-text"><a href="${esc(last.href)}">${esc(last.title)}</a></div><div class="small muted">${timeTag(last.date, now)} · ${kindBadge(last.kind)}</div></div>` : ""}
   </div>
 
-  <div class="kv-grid" style="margin-bottom:12px">
-    <div class="kv"><div class="n">${p.counts.sessions}</div><div class="l">work sessions</div></div>
-    <div class="kv"><div class="n">${p.counts.notes}</div><div class="l">handoff notes</div></div>
-    <div class="kv"><div class="n">${p.counts.pending}</div><div class="l">open items</div></div>
-    <div class="kv"><div class="n">${threads.length}</div><div class="l">open topics</div></div>
-    <div class="kv"><div class="n">${claims.length}</div><div class="l">active edits</div></div>
+  <nav class="wb-tabs" role="tablist" aria-label="Project sections">
+    <button type="button" class="wb-tab active" data-wb-tab="overview" role="tab" aria-selected="true">Overview</button>
+    <button type="button" class="wb-tab" data-wb-tab="workmap" role="tab" aria-selected="false">Work map</button>
+    <button type="button" class="wb-tab" data-wb-tab="files" role="tab" aria-selected="false">Files and graph <span class="wb-tab-count">${graph.nodes.length}</span></button>
+    <button type="button" class="wb-tab" data-wb-tab="decisions" role="tab" aria-selected="false">Decisions <span class="wb-tab-count">${p.counts.decisions || decisions.length}</span></button>
+    <button type="button" class="wb-tab" data-wb-tab="runs" role="tab" aria-selected="false">Runs${oc && oc.sessions ? ` <span class="wb-tab-count">${oc.sessions}</span>` : ""}</button>
+  </nav>
+
+  <div class="wb-panel" data-wb-panel="overview" role="tabpanel">
+    <div class="kv-grid" style="margin-bottom:12px">
+      <div class="kv"><div class="n">${p.counts.sessions}</div><div class="l">work sessions</div></div>
+      <div class="kv"><div class="n">${p.counts.notes}</div><div class="l">handoff notes</div></div>
+      <div class="kv"><div class="n">${p.counts.pending}</div><div class="l">open items</div></div>
+      <div class="kv"><div class="n">${threads.length}</div><div class="l">open topics</div></div>
+      <div class="kv"><div class="n">${claims.length}</div><div class="l">active edits</div></div>
+    </div>
+    ${claimsHtml ? `<section class="section-card"><h3>Active edits ${helpTip("Someone is working in this project right now. Avoid editing the same folder or branch.")}</h3>${claimsHtml}</section>` : ""}
+    <div class="two-col" style="margin-top:12px">
+      <section>
+        <div class="hub-section-head"><h2 id="topics-${esc(key)}">Open topics</h2><span class="small muted">${threads.length} open topic(s)</span></div>
+        <div class="section-card">${topicsHtml}</div>
+        <div class="hub-section-head"><h2>Open items</h2><span class="small muted">${pending.length} shown</span></div>
+        <div class="section-card">${pendingHtml}</div>
+        <div class="hub-section-head"><h2>Recent work</h2><span class="small muted">Expand any row for details</span></div>
+        ${recentHtml}
+      </section>
+      <aside>
+        <div class="hub-section-head"><h2>Topics</h2></div>
+        <div class="section-card">${themeChips((p.themesTop || []).map((t) => t.name)) || '<span class="muted small">No topics yet.</span>'}</div>
+        <details class="tech-details"><summary>Technical details</summary><div>
+          <p class="small muted">Project ID: <span class="mono">${esc(key)}</span></p>
+          <p class="small muted">${p.rootsAvailable === false ? "The project folder was not found on this computer." : "Project folder is available."} ${p.workspaces && p.workspaces.length ? `Folder: ${esc(p.workspaces.join(", "))}` : ""}</p>
+          ${(() => {
+            const book = (gl.projects || []).find((x) => x.key === key);
+            return book && book.hasNotebook !== false ? `<p class="small"><a href="../${encodeURIComponent(key)}/views/index.html">Open full project notebook (older pages)</a></p>` : "";
+          })()}
+        </div></details>
+      </aside>
+    </div>
   </div>
 
-  ${claimsHtml ? `<section class="section-card"><h3>Active edits ${helpTip("Someone is working in this project right now. Avoid editing the same folder or branch.")}</h3>${claimsHtml}</section>` : ""}
-
-  ${workMapSection}
-
-  <div class="two-col">
-    <section>
-      <div class="hub-section-head"><h2 id="topics-${esc(key)}">Open topics</h2><span class="small muted">${threads.length} open topic(s)</span></div>
-      <div class="section-card">${topicsHtml}</div>
-      <div class="hub-section-head"><h2>Open items</h2><span class="small muted">${pending.length} shown</span></div>
-      <div class="section-card">${pendingHtml}</div>
-      <div class="hub-section-head"><h2>Recent work</h2><span class="small muted">Expand any row for details</span></div>
-      ${recentHtml}
-    </section>
-    <aside>
-      <div class="hub-section-head"><h2>Decisions</h2></div>
-      <div class="section-card">${decisionsHtml}</div>
-      <div class="hub-section-head"><h2>Topics</h2></div>
-      <div class="section-card">${themeChips((p.themesTop || []).map((t) => t.name)) || '<span class="muted small">No topics yet.</span>'}</div>
-      <details class="tech-details"><summary>Technical details</summary><div>
-        <p class="small muted">Project ID: <span class="mono">${esc(key)}</span></p>
-        <p class="small muted">${p.rootsAvailable === false ? "The project folder was not found on this computer." : "Project folder is available."} ${p.workspaces && p.workspaces.length ? `Folder: ${esc(p.workspaces.join(", "))}` : ""}</p>
-        ${(() => {
-          const book = (gl.projects || []).find((x) => x.key === key);
-          return book && book.hasNotebook !== false ? `<p class="small"><a href="../${encodeURIComponent(key)}/views/index.html">Open full project notebook (older pages)</a></p>` : "";
-        })()}
-      </div></details>
-    </aside>
+  <div class="wb-panel" data-wb-panel="workmap" role="tabpanel" hidden>${workMapSection}</div>
+  <div class="wb-panel" data-wb-panel="files" role="tabpanel" hidden>${fileGraphSection}</div>
+  <div class="wb-panel" data-wb-panel="decisions" role="tabpanel" hidden>
+    <div class="section-card">${decisionsHtml}</div>
   </div>
-  ${fileGraphSection}
-  ${openCodeSection}
+  <div class="wb-panel" data-wb-panel="runs" role="tabpanel" hidden>
+    ${openCodeSection || '<div class="section-card"><p class="muted" style="margin:0">No OpenCode activity recorded for this project yet.</p></div>'}
+  </div>
 </section>`;
 }
 
@@ -565,17 +578,58 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
       });
     }
   }
+  function setTab(section, tab) {
+    if (!section) return;
+    const buttons = Array.from(section.querySelectorAll("[data-wb-tab]"));
+    if (!buttons.some((b) => b.dataset.wbTab === tab)) tab = "overview";
+    buttons.forEach((b) => {
+      const on = b.dataset.wbTab === tab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    section.querySelectorAll("[data-wb-panel]").forEach((panel) => { panel.hidden = panel.dataset.wbPanel !== tab; });
+    if (tab === "files") renderFileGraph(section.dataset.projectView);
+  }
+  if (wrap) {
+    wrap.addEventListener("click", (ev) => {
+      const btn = ev.target.closest ? ev.target.closest("[data-wb-tab]") : null;
+      if (btn) {
+        const section = btn.closest("[data-project-view]");
+        setTab(section, btn.dataset.wbTab);
+        setParam("tab", btn.dataset.wbTab === "overview" ? "" : btn.dataset.wbTab);
+        return;
+      }
+      const anchor = ev.target.closest ? ev.target.closest('a[href^="#files-"], a[href^="#workmap-"]') : null;
+      if (anchor) {
+        ev.preventDefault();
+        const section = anchor.closest("[data-project-view]");
+        const targetId = (anchor.getAttribute("href") || "").slice(1);
+        setTab(section, targetId.indexOf("files-") === 0 ? "files" : "workmap");
+        const target = section ? Array.from(section.querySelectorAll("[id]")).find((el) => el.id === targetId) : null;
+        if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+      }
+    });
+  }
   function show(key) {
     if (!keys.includes(key)) key = keys.includes(FALLBACK) ? FALLBACK : keys[0] || "";
     sections.forEach((s) => { s.hidden = s.dataset.projectView !== key; });
     if (select) select.value = key;
     renderFileGraph(key);
     const active = sections.find((s) => s.dataset.projectView === key);
+    document.querySelectorAll("[data-project-key]").forEach((a) => a.classList.toggle("is-current", a.dataset.projectKey === key));
     const title = active ? active.querySelector(".lead-title") : null;
     if (title && title.textContent) document.title = title.textContent + " · Handoff Hub";
+    const wantedTab = qs("tab");
+    if (active && wantedTab) setTab(active, wantedTab);
     if (location.hash === "#topics" && active) {
+      setTab(active, "overview");
       const topicsHead = active.querySelector("h2[id^='topics-']");
       if (topicsHead) requestAnimationFrame(() => topicsHead.scrollIntoView({ block: "start" }));
+    }
+    if (location.hash && location.hash.indexOf("#files-") === 0 && active) {
+      setTab(active, "files");
+      const target = Array.from(active.querySelectorAll("[id]")).find((el) => el.id === location.hash.slice(1));
+      if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     }
   }
   show(qs("key"));
