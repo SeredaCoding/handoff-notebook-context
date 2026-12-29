@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.6] - 2026-12-29
+
+### Added
+
+- **Capture composer (global modal)**:
+  - Topbar **+ Capture** button, mobile bottom-nav **Capture**, and shortcut **C** open a modal with Project, Type (Quick note / Decision / Pending / Handoff draft), Title and Text; supports `#topic` and `@file` tokens, draft restore via localStorage, Copy Markdown and **Save capture** via `POST /api/capture`.
+  - `setCapture()` writes a new manual handoff note `.md` in the project store (unique timestamped filename, header Project/Source session, sections by type, Topics and Touched Artifacts from tokens), rebuilds the hub and returns the created file.
+- **Auto-draft handoff**: Session lens **Draft handoff** builds Markdown from the session (goal, summary, decisions, pending, files, bookmarks, source session) and opens it in the Capture composer (handoff kind) to review/edit and save.
+- **Focus-style Home**: **Since your last visit** strip (localStorage `hubLastVisit` + embedded `home-activity`, fallback Last 7 days), **Live activity** list and an Inbox nudge count link in the hero.
+- Tests assert capture modal/buttons on all pages, Home Focus elements, Draft handoff, `/api/capture` (note creation, tokens, validation). Version 0.3.6; docs updated.
+
 ## [0.3.5] - 2026-12-29
 
 ### Added
@@ -682,6 +693,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.6]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.6
 [0.3.5]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.5
 [0.3.4]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.4
 [0.3.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.3

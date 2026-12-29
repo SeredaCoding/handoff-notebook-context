@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:55 | Tipo: melhoria | Motivo: Inbox/Settings na navegacao, watcher no topbar e acoes de nudge no cliente (v0.3.5) | Antes: sem inbox/settings nem acoes de nudge | Depois: nav Inbox/Settings, topbar reflete watcher paused, runHubAction /api/nudge e settings/nudges no hub-config-data
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast) · 29-12-2026 12:10 melhoria — Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) (Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho → Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map) · 29-12-2026 13:30 melhoria — Motivo: Shell workbench com rail escuro, topbar, tema e bottom nav mobile (v0.2.9) (Antes: header.top e nav.mainnav com acento teal → Depois: rail/topbar/bottom nav, tokens azuis do mockup, tema claro/escuro e estilos das abas) · 29-12-2026 14:30 melhoria — Motivo: Remover tokens/shell duplicados do HUB_CSS e usar theme.mjs compartilhado (v0.3.0) (Antes: HUB_CSS sobrescrevia BASE_CSS e duplicava rail/tema → Depois: HUB_CSS so com componentes do hub e paleta azul no Work map) · 29-12-2026 16:15 melhoria — Motivo: Marca C3 monocromatica no rail do hub sem subtitulo workbench (v0.3.1) (Antes: quadrado azul com camadas e subtitulo → Depois: wbBrandMark C3 + wordmark Handoff) · 29-12-2026 16:45 melhoria — Motivo: Estilos dos modos do History e do Session lens (v0.3.2) (Antes: sem CSS para episodes/lanes/threads e lente de sessao → Depois: tl-modes, tl-lane, tl-thread e sl-grid/kpis/panels) · 29-12-2026 17:35 melhoria — Motivo: Acoes client de dead ends, supersessao de decisao, bookmarks e config embutida (v0.3.4) (Antes: somente launchers/checkpoints → Depois: hubMutate e handlers /api/deadend /api/decision /api/bookmark + deadEnds/bookmarks no hub-config-data)
+// @data 29-12-2026 18:15 | Tipo: melhoria | Motivo: Capture composer global com botoes topbar/mobile, atalho C, draft restore e /api/capture (v0.3.6) | Antes: sem captura no hub | Depois: modal capture, CSS, openCaptureModal/submitCapture e wiring
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast) · 29-12-2026 12:10 melhoria — Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) (Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho → Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map) · 29-12-2026 13:30 melhoria — Motivo: Shell workbench com rail escuro, topbar, tema e bottom nav mobile (v0.2.9) (Antes: header.top e nav.mainnav com acento teal → Depois: rail/topbar/bottom nav, tokens azuis do mockup, tema claro/escuro e estilos das abas) · 29-12-2026 14:30 melhoria — Motivo: Remover tokens/shell duplicados do HUB_CSS e usar theme.mjs compartilhado (v0.3.0) (Antes: HUB_CSS sobrescrevia BASE_CSS e duplicava rail/tema → Depois: HUB_CSS so com componentes do hub e paleta azul no Work map) · 29-12-2026 16:15 melhoria — Motivo: Marca C3 monocromatica no rail do hub sem subtitulo workbench (v0.3.1) (Antes: quadrado azul com camadas e subtitulo → Depois: wbBrandMark C3 + wordmark Handoff) · 29-12-2026 16:45 melhoria — Motivo: Estilos dos modos do History e do Session lens (v0.3.2) (Antes: sem CSS para episodes/lanes/threads e lente de sessao → Depois: tl-modes, tl-lane, tl-thread e sl-grid/kpis/panels) · 29-12-2026 17:35 melhoria — Motivo: Acoes client de dead ends, supersessao de decisao, bookmarks e config embutida (v0.3.4) (Antes: somente launchers/checkpoints → Depois: hubMutate e handlers /api/deadend /api/decision /api/bookmark + deadEnds/bookmarks no hub-config-data) · 29-12-2026 17:55 melhoria — Motivo: Inbox/Settings na navegacao, watcher no topbar e acoes de nudge no cliente (v0.3.5) (Antes: sem inbox/settings nem acoes de nudge → Depois: nav Inbox/Settings, topbar reflete watcher paused, runHubAction /api/nudge e settings/nudges no hub-config-data)
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -569,6 +569,22 @@ header.top h1 { font-size: 23px; letter-spacing: -0.02em; }
 .cp-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); font-weight: 600; }
 .cp-form input { width: 100%; }
 .checkpoint-panel .hub-section-head { margin-bottom: 4px; }
+/* v0.3.6 Capture composer */
+.capture-modal { position: fixed; z-index: 72; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(640px, 94vw); max-height: 88vh; overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 9px; box-shadow: 0 24px 70px rgba(16,24,40,.28); padding: 16px 18px; }
+.capture-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.capture-head h2 { margin: 0; font-size: 19px; }
+.capture-modal textarea { width: 100%; font: 13px/1.5 var(--font); color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 5px; padding: 8px 10px; }
+.wb-capture-btn { min-height: 30px; padding: 0 10px; font-size: 11.5px; }
+.wb-bottom-capture { color: var(--accent-strong) !important; font-weight: 700 !important; }
+.since-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; }
+.since-strip .since-title { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.activity-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.activity-list li { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.activity-list li:last-child { border-bottom: 0; }
+@media (max-width: 760px) {
+  .capture-modal { top: 0; left: 0; transform: none; width: 100vw; height: 100vh; max-height: none; border-radius: 0; border: 0; }
+  .wb-bottom-nav a, .wb-bottom-nav button { font-size: 9.5px; }
+}
 `;
 
 export const CLIENT_COMMON = `
@@ -1015,6 +1031,90 @@ function saveCheckpointForm(btn) {
     showToast("Could not save checkpoint: " + (error && error.message ? error.message : error), "error", 5200);
   });
 }
+let __captureReturnFocus = null;
+function captureEl(id) { return document.getElementById(id); }
+function saveCaptureDraft() {
+  try {
+    const data = { project: captureEl("captureProject") ? captureEl("captureProject").value : "", kind: captureEl("captureKind") ? captureEl("captureKind").value : "note", title: captureEl("captureTitleInput") ? captureEl("captureTitleInput").value : "", text: captureEl("captureText") ? captureEl("captureText").value : "", sessionId: captureEl("captureSession") ? captureEl("captureSession").value : "" };
+    localStorage.setItem("hubCaptureDraft", JSON.stringify(data));
+  } catch (e) {}
+}
+function restoreCaptureDraft() {
+  try {
+    const raw = localStorage.getItem("hubCaptureDraft");
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return false;
+    if (d.project && captureEl("captureProject")) captureEl("captureProject").value = d.project;
+    if (d.kind && captureEl("captureKind")) captureEl("captureKind").value = d.kind;
+    if (d.title && captureEl("captureTitleInput")) captureEl("captureTitleInput").value = d.title;
+    if (d.text && captureEl("captureText")) captureEl("captureText").value = d.text;
+    if (d.sessionId && captureEl("captureSession")) captureEl("captureSession").value = d.sessionId;
+    return true;
+  } catch (e) { return false; }
+}
+function openCaptureModal(prefill) {
+  const modal = captureEl("captureModal");
+  const backdrop = captureEl("captureBackdrop");
+  if (!modal) return;
+  if (!__captureReturnFocus) __captureReturnFocus = document.activeElement;
+  if (prefill && typeof prefill === "object") {
+    if (prefill.project && captureEl("captureProject")) captureEl("captureProject").value = prefill.project;
+    if (prefill.kind && captureEl("captureKind")) captureEl("captureKind").value = prefill.kind;
+    if (captureEl("captureTitleInput")) captureEl("captureTitleInput").value = prefill.title || "";
+    if (captureEl("captureText")) captureEl("captureText").value = prefill.text || "";
+    if (captureEl("captureSession")) captureEl("captureSession").value = prefill.sessionId || "";
+  } else {
+    restoreCaptureDraft();
+  }
+  modal.hidden = false;
+  if (backdrop) backdrop.hidden = false;
+  document.body.style.overflow = "hidden";
+  const focusEl = captureEl("captureTitleInput") || captureEl("captureText");
+  if (focusEl) focusEl.focus();
+}
+function closeCaptureModal() {
+  const modal = captureEl("captureModal");
+  const backdrop = captureEl("captureBackdrop");
+  if (modal) modal.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  document.body.style.overflow = "";
+  if (__captureReturnFocus && __captureReturnFocus.focus) { try { __captureReturnFocus.focus(); } catch (e) {} }
+  __captureReturnFocus = null;
+}
+function captureMarkdown() {
+  const project = captureEl("captureProject") ? captureEl("captureProject").value : "";
+  const kind = captureEl("captureKind") ? captureEl("captureKind").value : "note";
+  const title = (captureEl("captureTitleInput") ? captureEl("captureTitleInput").value.trim() : "") || "Quick capture";
+  const text = captureEl("captureText") ? captureEl("captureText").value.trim() : "";
+  const lines = ["# Handoff — " + title, "", "- Project: " + project, "- Status: in progress", "", "## Goal", title, ""];
+  if (kind === "decision") lines.push("## Decisions", "- " + text, "");
+  else if (kind === "pending") lines.push("## Pending", "- " + text, "");
+  else lines.push("## Summary", text, "");
+  return lines.join("\\n");
+}
+function submitCapture(btn) {
+  if (!canUseServerActions()) { showToast("Saving a capture needs the local hub. Start it with: node hub.mjs serve", "", 5200); return; }
+  const payload = {
+    key: captureEl("captureProject") ? captureEl("captureProject").value : "",
+    kind: captureEl("captureKind") ? captureEl("captureKind").value : "note",
+    title: captureEl("captureTitleInput") ? captureEl("captureTitleInput").value.trim() : "",
+    text: captureEl("captureText") ? captureEl("captureText").value.trim() : "",
+    sessionId: captureEl("captureSession") ? captureEl("captureSession").value : "",
+  };
+  if (!payload.key) { showToast("Choose a project.", "error", 3200); return; }
+  if (!payload.text) { showToast("Write something to capture.", "error", 3200); return; }
+  const old = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+  hubPost("/api/capture", payload).then(function () {
+    try { localStorage.removeItem("hubCaptureDraft"); } catch (e) {}
+    showToast("Capture saved as a handoff note.", "success", 1400);
+    setTimeout(function () { location.reload(); }, 550);
+  }).catch(function (error) {
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+    showToast("Could not save capture: " + (error && error.message ? error.message : error), "error", 5200);
+  });
+}
 function hubMutate(endpoint, payload, btn, okMessage) {
   if (!canUseServerActions()) { showToast("This action needs the local hub. Start it with: node hub.mjs serve", "", 5200); return; }
   const old = btn ? btn.textContent : "";
@@ -1164,6 +1264,13 @@ document.addEventListener("keydown", (ev) => {
   if (noteModal && !noteModal.hidden) {
     if (ev.key === "Escape") { ev.preventDefault(); closeHubNote(); return; }
     if (ev.key === "Tab") { trapNoteFocus(ev, noteModal); return; }
+    return;
+  }
+  const captureModal = document.getElementById("captureModal");
+  if (captureModal && !captureModal.hidden) {
+    if (ev.key === "Escape") { ev.preventDefault(); closeCaptureModal(); return; }
+    if (ev.key === "Tab") { trapNoteFocus(ev, captureModal); return; }
+    return;
   }
   const palette = document.getElementById("hubPalette");
   if (palette && !palette.hidden) return;
@@ -1172,6 +1279,7 @@ document.addEventListener("keydown", (ev) => {
   if (typing) return;
   if ((ev.key === "k" || ev.key === "K") && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); openPalette(); return; }
   if (ev.key === "/") { ev.preventDefault(); openPalette(); return; }
+  if ((ev.key === "c" || ev.key === "C") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); openCaptureModal(); return; }
   if (ev.key === "?" ) { ev.preventDefault(); showToast("Shortcuts: Ctrl/Cmd + K or / quick jump · ? this help · Esc close panels", "", 5200); return; }
   if (ev.key === "Escape") { closePeek(); }
 });
@@ -1180,6 +1288,24 @@ document.addEventListener("keydown", (ev) => {
   if (modeBtn) {
     syncModeButton();
     modeBtn.addEventListener("click", toggleHubMode);
+  }
+  const captureBtn = document.getElementById("wbCaptureBtn");
+  if (captureBtn) captureBtn.addEventListener("click", function () { openCaptureModal(); });
+  const captureBottom = document.getElementById("wbBottomCapture");
+  if (captureBottom) captureBottom.addEventListener("click", function () { openCaptureModal(); });
+  const captureClose = document.getElementById("captureClose");
+  if (captureClose) captureClose.addEventListener("click", closeCaptureModal);
+  const captureBackdrop = document.getElementById("captureBackdrop");
+  if (captureBackdrop) captureBackdrop.addEventListener("click", closeCaptureModal);
+  const captureSave = document.getElementById("captureSave");
+  if (captureSave) captureSave.addEventListener("click", function () { submitCapture(captureSave); });
+  const captureCopy = document.getElementById("captureCopy");
+  if (captureCopy) captureCopy.addEventListener("click", function () { copyWithButton(captureCopy, captureMarkdown()); });
+  for (const id of ["captureProject", "captureKind", "captureTitleInput", "captureText"]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.addEventListener("input", saveCaptureDraft);
+    el.addEventListener("change", saveCaptureDraft);
   }
   for (const el of document.querySelectorAll(".updated-at[data-ts]")) {
     const ts = Number(el.dataset.ts);
@@ -1640,22 +1766,23 @@ function buildWorkbenchTopbar(gl, page, title) {
   <button type="button" class="wb-cmdbar" id="wbCmdBtn" aria-label="Search or jump to anything">${wbIcon("search")}<span>Search or jump to anything</span><kbd>Ctrl K</kbd></button>
   <div class="wb-top-actions">
     <span class="wb-live-chip"><span class="wb-pulse"></span>${esc(watcherLabel)}</span>
+    <button type="button" class="btn primary sm wb-capture-btn" id="wbCaptureBtn">+ Capture</button>
     <button type="button" class="wb-theme-btn" id="wbThemeBtn" aria-label="Switch to dark mode">Dark</button>
     <button type="button" class="btn sm mode-toggle" id="hubModeToggle" aria-pressed="false">Advanced view</button>
   </div>`;
 }
 
 function buildWorkbenchBottomNav(page) {
-  const items = [
+  const left = [
     ["index.html", "Home", "home"],
     ["index.html#projects", "Projects", "projects"],
+  ];
+  const right = [
     ["timeline.html", "History", "history"],
     ["search.html", "Search", "search"],
   ];
-  const links = items
-    .map(([href, label, icon]) => `<a href="${href}"${href === page ? ' class="active"' : ""}>${wbIcon(icon)}<span>${label}</span></a>`)
-    .join("");
-  return `<nav class="wb-bottom-nav" aria-label="Mobile navigation">${links}<button type="button" id="wbBottomMenu">${wbIcon("more")}<span>More</span></button></nav>`;
+  const links = (list) => list.map(([href, label, icon]) => `<a href="${href}"${href === page ? ' class="active"' : ""}>${wbIcon(icon)}<span>${label}</span></a>`).join("");
+  return `<nav class="wb-bottom-nav" aria-label="Mobile navigation">${links(left)}<button type="button" id="wbBottomCapture" class="wb-bottom-capture">${wbIcon("inbox")}<span>Capture</span></button>${links(right)}<button type="button" id="wbBottomMenu">${wbIcon("more")}<span>More</span></button></nav>`;
 }
 
 export function launcherMenu(gl, ctx = {}, { label = "Resume" } = {}) {
@@ -1714,6 +1841,20 @@ export function hubPage({ page, title, subtitle, body, script = "", extraCss = "
   <button type="button" class="btn sm peek-close" id="peekClose">Close</button>
   <div id="peekBody"></div>
 </aside>
+<div id="captureBackdrop" class="note-backdrop" hidden></div>
+<div id="captureModal" class="capture-modal" role="dialog" aria-modal="true" aria-labelledby="captureTitle" hidden>
+  <div class="capture-head"><h2 id="captureTitle">Capture</h2><button type="button" class="btn sm" id="captureClose">Close</button></div>
+  <form id="captureForm" class="cp-form" onsubmit="return false">
+    <div class="row2">
+      <label>Project<select id="captureProject">${(gl && Array.isArray(gl.projects) ? gl.projects : []).map((p) => `<option value="${esc(p.key)}">${esc(p.name || nameFor(gl, p.key))}</option>`).join("")}</select></label>
+      <label>Type<select id="captureKind"><option value="note">Quick note</option><option value="decision">Decision</option><option value="pending">Pending</option><option value="handoff">Handoff draft</option></select></label>
+    </div>
+    <label>Title<input type="text" id="captureTitleInput" placeholder="Short title"></label>
+    <label>Text<textarea id="captureText" rows="6" placeholder="Write the note, decision or pending item. Use #topic and @file tokens."></textarea></label>
+    <input type="hidden" id="captureSession" value="">
+    <div class="action-row"><button type="button" class="btn primary" id="captureSave">Save capture</button><button type="button" class="btn" id="captureCopy">Copy Markdown</button><span class="small muted">Saving needs the local hub (<span class="mono">node hub.mjs serve</span>).</span></div>
+  </form>
+</div>
 <div id="noteBackdrop" class="note-backdrop" hidden></div>
 <div id="noteModal" class="note-modal" role="dialog" aria-modal="true" aria-labelledby="noteTitle" hidden>
   <div class="note-head">

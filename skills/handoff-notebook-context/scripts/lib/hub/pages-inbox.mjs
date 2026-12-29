@@ -1,5 +1,6 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 29-12-2026 17:55 | Tipo: criacao | Motivo: Pagina Inbox com nudges locais, topicos obsoletos, claims, saude e resolvidos (v0.3.5) | Antes: sem inbox unificado | Depois: inbox.html com derivacao de nudges e acoes dismiss/snooze/restore via /api/nudge
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 18:15 | Tipo: melhoria | Motivo: Exportar buildNudges para a Home mostrar contagem de nudges (v0.3.6) | Antes: funcao privada | Depois: export buildNudges
+// @hist 29-12-2026 17:55 criação — Motivo: Pagina Inbox com nudges locais, topicos obsoletos, claims, saude e resolvidos (v0.3.5) (Antes: sem inbox unificado → Depois: inbox.html com derivacao de nudges e acoes dismiss/snooze/restore via /api/nudge)
 
 // Hub-native Inbox / Review page: local nudges, stale topics, active edits, health and recently resolved.
 
@@ -125,3 +126,5 @@ ${serverNote()}
     gl,
   });
 }
+
+export { buildNudges };

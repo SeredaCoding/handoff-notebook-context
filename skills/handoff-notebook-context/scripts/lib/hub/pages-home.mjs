@@ -1,15 +1,12 @@
-// @author Mateus Sereda - Dev Guimepa - https://github.com/SeredaCoding
-// @data 28-12-2026 13:31 | Tipo: criacao | Motivo: Home editorial e interativa do hub (v1.3.0) | Antes: renderIndexPage em pages-core | Depois: hero de decisao unica, triagem de atencao, grupos de projetos, fichas com Quick Peek, pin/rename e sparkline
-// @data 28-12-2026 14:30 | Tipo: correcao | Motivo: Correcao visual da Home apos screenshots reais (v1.3.1) | Antes: hero gigante, triagem em 3 colunas e cartoes pesados | Depois: hero truncado, triagem em abas compacta, cartoes simplificados e grupos recolhiveis
-// @data 28-12-2026 16:46 | Tipo: melhoria | Motivo: Faixa compacta de contribuidores na Home (v0.1.3) | Antes: Home sem founder/contribuidores | Depois: faixa com founder, mini avatares e link para o Help
-// @data 28-12-2026 17:23 | Tipo: melhoria | Motivo: Compactar acoes de manutencao da Home em uma unica linha (v0.1.7) | Antes: tres cards grandes de manutencao | Depois: barra unica de botoes, menos altura e ruido visual
-// @data 28-12-2026 17:51 | Tipo: melhoria | Motivo: Aplicar card-actions nos cards e barra de manutencao da Home (v0.2.1) | Antes: actions sem contrato de alinhamento | Depois: classes card-actions em project card e maintenance row
-// @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Home prioriza topico acionavel no hero e adiciona Copy resume prompt (v0.2.3) | Antes: hero mostrava so a ultima nota | Depois: topico de atencao primeiro com fallback para nota e botao de prompt
+// @author Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 18:15 | Tipo: melhoria | Motivo: Home estilo Focus com since-last-visit, Live activity e atalho de nudges (v0.3.6) | Antes: sem faixa since-last-visit nem atividade recente | Depois: sinceStrip por localStorage + home-activity, Live activity e Inbox link
+// @hist 28-12-2026 13:31 criação — Motivo: Home editorial e interativa do hub (v1.3.0) (Antes: renderIndexPage em pages-core → Depois: hero de decisao unica, triagem de atencao, grupos de projetos, fichas com Quick Peek, pin/rename e sparkline) · 28-12-2026 14:30 correção — Motivo: Correcao visual da Home apos screenshots reais (v1.3.1) (Antes: hero gigante, triagem em 3 colunas e cartoes pesados → Depois: hero truncado, triagem em abas compacta, cartoes simplificados e grupos recolhiveis) · 28-12-2026 16:46 melhoria — Motivo: Faixa compacta de contribuidores na Home (v0.1.3) (Antes: Home sem founder/contribuidores → Depois: faixa com founder, mini avatares e link para o Help) · 28-12-2026 17:23 melhoria — Motivo: Compactar acoes de manutencao da Home em uma unica linha (v0.1.7) (Antes: tres cards grandes de manutencao → Depois: barra unica de botoes, menos altura e ruido visual) · 28-12-2026 17:51 melhoria — Motivo: Aplicar card-actions nos cards e barra de manutencao da Home (v0.2.1) (Antes: actions sem contrato de alinhamento → Depois: classes card-actions em project card e maintenance row) · 28-12-2026 18:15 melhoria — Motivo: Home prioriza topico acionavel no hero e adiciona Copy resume prompt (v0.2.3) (Antes: hero mostrava so a ultima nota → Depois: topico de atencao primeiro com fallback para nota e botao de prompt)
 
 // Plain-English Home: one clear next step, attention triage, projects and latest notes.
 
-import { buildResumePrompt, DAY_MS, badge, categoryLabel, esc, helpTip, hubPage, humanStatus, kindBadge, kindLabel, localDateKey, nameFor, nowStamp, peekData, projectPageHref, serverNote, sparkline, statusBadge, taskStatusBadge, themeChips, timeTag } from "./base.mjs";
+import { buildResumePrompt, DAY_MS, badge, categoryLabel, esc, helpTip, hubPage, humanStatus, kindBadge, kindLabel, localDateKey, nameFor, nowStamp, peekData, projectPageHref, safeJson, serverNote, sparkline, statusBadge, taskStatusBadge, themeChips, timeTag } from "./base.mjs";
 import { renderContributorsStrip } from "./contributors-view.mjs";
+import { buildNudges } from "./pages-inbox.mjs";
 
 function recentHandoffs(gl, limit = 10) {
   const items = [];
@@ -81,6 +78,14 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
   const recentSessions = gl.sessions.filter((s) => s.created >= since7);
   const recentNotes = gl.manualNotes.filter((n) => n.date >= since7);
   const recentDecisions = gl.decisions.filter((d) => d.date >= since7);
+  const nudges = buildNudges(gl, now);
+  const homeActivity = [
+    ...gl.sessions.slice(0, 40).map((s) => ({ date: s.created, kind: "session", title: s.title, href: s.id ? `session.html?project=${encodeURIComponent(s.project)}&id=${encodeURIComponent(s.id)}` : projectPageHref(s.project), project: s.project })),
+    ...gl.manualNotes.slice(0, 30).map((n) => ({ date: n.date, kind: "note", title: n.title, href: `../${n.project}/${n.file}`, project: n.project })),
+    ...gl.decisions.slice(0, 20).map((d) => ({ date: d.date, kind: "decision", title: d.text, href: d.link || projectPageHref(d.project), project: d.project })),
+  ].sort((a, b) => b.date - a.date).slice(0, 40);
+  const liveItems = homeActivity.slice(0, 8);
+  const liveActivityBlock = `<div class="section-card"><div class="hub-section-head" style="margin-top:0"><h2>Live activity</h2><a class="small" href="timeline.html">Full timeline</a></div><ul class="activity-list">${liveItems.length ? liveItems.map((item) => `<li>${timeTag(item.date, now)} ${badge(item.kind === "session" ? "Work session" : item.kind === "note" ? "Handoff note" : "Decision")} <a href="${esc(item.href)}">${esc(clip(item.title, 120))}</a></li>`).join("") : '<li class="muted">No activity yet.</li>'}</ul></div>`;
   const projects = gl.projects || [];
   const attention = gl.attention || [];
   const handled = gl.handledTopics || [];
@@ -154,6 +159,7 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
     ${resumeHref ? `<a class="btn primary" href="${esc(resumeHref)}">Open this</a>` : ""}
     ${resumeProjectKey ? `<a class="btn" href="${projectPageHref(resumeProjectKey)}">Open project page</a>` : ""}
     ${resumePrompt ? `<button type="button" class="btn" data-copy="${esc(resumePrompt)}">Copy resume prompt</button>` : ""}
+    <a class="btn" href="inbox.html">Inbox · ${nudges.length} nudge${nudges.length === 1 ? "" : "s"}</a>
     <span class="small muted">${recentSessions.length} work sessions · ${recentNotes.length} handoff notes in the last 7 days</span>
   </div>
 </section>`;
@@ -291,6 +297,7 @@ function renderIndexPage(gl, { now = gl.now || Date.now() } = {}) {
 
   const body = `
 ${welcome}
+<div id="sinceStrip" class="section-card since-strip" hidden></div>
 ${hero}
 
 ${triage}
@@ -315,6 +322,7 @@ ${triage}
     ${kpis}
   </aside>
 </div>
+${liveActivityBlock}
 
 <details class="tech-details"><summary>Latest handoff notes</summary><div style="margin-top:8px">${handoffHtml}</div></details>
 <p class="small muted">Press <span class="mono">Ctrl/Cmd + K</span> or <span class="mono">/</span> to jump to a project, page, or action.</p>
@@ -329,10 +337,27 @@ ${triage}
 ${serverNote()}
 
 ${renderContributorsStrip(gl)}
-<details class="tech-details"><summary>Technical details</summary><div><p class="small muted">Commands for advanced users:</p><pre>node hub.mjs update\nnode hub.mjs build --force\nnode hub.mjs serve\nnode hub.mjs contributors</pre><p class="small muted">Data is stored locally in <span class="mono">global-ledger.json</span> and <span class="mono">hub-config.json</span>.</p></div></details>`;
+<details class="tech-details"><summary>Technical details</summary><div><p class="small muted">Commands for advanced users:</p><pre>node hub.mjs update\nnode hub.mjs build --force\nnode hub.mjs serve\nnode hub.mjs contributors</pre><p class="small muted">Data is stored locally in <span class="mono">global-ledger.json</span> and <span class="mono">hub-config.json</span>.</p></div></details>
+<script id="home-activity" type="application/json">${safeJson(homeActivity)}</script>`;
 
   const script = `
 (function () {
+  const sinceEl = document.getElementById("sinceStrip");
+  if (sinceEl) {
+    let activity = [];
+    try { activity = JSON.parse((document.getElementById("home-activity") || {}).textContent || "[]"); } catch (e) { activity = []; }
+    const NOW = ${now};
+    let last = 0;
+    try { last = Number(localStorage.getItem("hubLastVisit")) || 0; } catch (e) {}
+    const since = last || (NOW - 7 * 86400000);
+    const items = activity.filter((x) => Number(x.date) > since);
+    const counts = { session: 0, note: 0, decision: 0 };
+    for (const item of items) counts[item.kind] = (counts[item.kind] || 0) + 1;
+    const label = last ? "Since your last visit" : "Last 7 days";
+    sinceEl.hidden = false;
+    sinceEl.innerHTML = '<span class="since-title">' + escHtml(label) + '</span><span class="small">' + counts.session + ' session(s) · ' + counts.note + ' note(s) · ' + counts.decision + ' decision(s)</span><span class="spacer" style="flex:1"></span><a class="btn sm" href="timeline.html">Open History</a>';
+    try { localStorage.setItem("hubLastVisit", String(NOW)); } catch (e) {}
+  }
   const triageTabs = Array.from(document.querySelectorAll("[data-triage-tab]"));
   const triagePanels = Array.from(document.querySelectorAll("[data-triage-panel]"));
   triageTabs.forEach((tab) => tab.addEventListener("click", () => {

@@ -296,7 +296,8 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   periods, full date-range labels, primary project/search and collapsible More filters),
   `session.html` (Session lens `?project=&id=` with goal/summary, decisions, open items,
   files/topics, runtime KPIs, related thread, subtask/parent sessions, handoff note actions,
-  split **Resume ▾** launcher preview/copy, checkpoint form, bookmarks and context pack),
+  split **Resume ▾** launcher preview/copy, checkpoint form, bookmarks, context pack and
+  **Draft handoff** into the Capture composer),
   `brief.html` (pre-flight Brief `?project=&file=&session=` with risks/dead ends, decisions with
   supersession history, related sessions, open loops, files, checkpoint, verification commands
   and context pack), `inbox.html` (nudges, stale topics, active edits, health and recently
@@ -331,7 +332,9 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   Simple view is the default nav (Home,
   Projects, History, Search, Help); Advanced view adds Connections, Decisions, Period Summary,
   Active Edits, Health and Archive (`?mode=advanced`, stored in localStorage). Global shortcuts:
-  `Ctrl/Cmd+K` or `/` opens the quick-jump palette; `?` shows shortcut help; `Esc` closes panels.
+  `Ctrl/Cmd+K` or `/` opens the quick-jump palette; `C` opens the Capture composer (saves notes
+  via `/api/capture`); `?` shows shortcut help; `Esc` closes panels. Home includes a since-last-visit
+  strip and Live activity.
   Quick Peek opens from project cards, open topics, decision cards and connection nodes; topic
   triage supports Snooze 7 days, Done and Restore. `build` is incremental (per-project fingerprints
   in `views/.hub-cache.json`; unchanged inputs skip rendering via `views/.hub-build.json`);

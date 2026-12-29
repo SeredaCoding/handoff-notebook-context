@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 17:35 | Tipo: melhoria | Motivo: Bookmark panel, Copy context pack e link Brief me no Session lens (v0.3.4) | Antes: sem bookmarks nem dossier | Depois: bookmarks add/remove, context pack e atalho para brief.html
-// @hist 29-12-2026 16:20 correção — Motivo: Evitar repetir summary quando igual ao goal no Session lens (Antes: Goal e summary duplicados → Depois: summary so aparece quando difere do goal) · 29-12-2026 16:45 criação — Motivo: Pagina Session lens com dados reais da sessao, runtime, arquivos, thread e nota (v0.3.2) (Antes: sessoes so apareciam em listas e Work map → Depois: session.html?project=&id= com resumo, decisoes, pendencias, runtime, subtasks e nota)
+// @data 29-12-2026 18:15 | Tipo: melhoria | Motivo: Draft handoff a partir da sessao abre o Capture composer pre-preenchido (v0.3.6) | Antes: sem rascunho automatico | Depois: botao Draft handoff gera Markdown da sessao no composer
+// @hist 29-12-2026 16:20 correção — Motivo: Evitar repetir summary quando igual ao goal no Session lens (Antes: Goal e summary duplicados → Depois: summary so aparece quando difere do goal) · 29-12-2026 16:45 criação — Motivo: Pagina Session lens com dados reais da sessao, runtime, arquivos, thread e nota (v0.3.2) (Antes: sessoes so apareciam em listas e Work map → Depois: session.html?project=&id= com resumo, decisoes, pendencias, runtime, subtasks e nota) · 29-12-2026 17:35 melhoria — Motivo: Bookmark panel, Copy context pack e link Brief me no Session lens (v0.3.4) (Antes: sem bookmarks nem dossier → Depois: bookmarks add/remove, context pack e atalho para brief.html)
 
 // Hub-native Session lens page (session.html?project=...&id=...).
 
@@ -145,6 +145,7 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
   const projectLink = document.getElementById("slProjectPage");
   let sessions = [];
   try { sessions = JSON.parse((document.getElementById("session-data") || {}).textContent || "[]"); } catch (e) { sessions = []; }
+  let activeSession = null;
   const NOW = Number(root && root.dataset.now) || Date.now();
   function statusHtml(status) {
     if (!status || status === "unknown") return '';
@@ -199,6 +200,7 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
     return list;
   }
   function renderSession(s) {
+    activeSession = s || null;
     if (!s) {
       root.innerHTML = '<p class="empty-state">Session not found. Choose another session or open a project page.</p>';
       return;
@@ -249,7 +251,7 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
       '<h2 class="lead-title" style="margin-top:8px">' + escHtml(s.title) + '</h2>' +
       '<p class="lead-meta">' + escHtml(fmtDate(s.created)) + (s.updated && s.updated !== s.created ? ' · updated ' + escHtml(fmtDate(s.updated)) : '') + (s.agent ? ' · agent ' + escHtml(s.agent) : '') + (rt && rt.model ? ' · model ' + escHtml(rt.model) : '') + '</p>' +
       parentHtml +
-      '<div class="action-row card-actions" style="margin-top:10px"><a class="btn" href="' + escHtml(s.noteHref || ('project.html?key=' + encodeURIComponent(s.project))) + '">' + (s.noteHref ? 'Open note' : 'Open project page') + '</a>' + launchMenu + '<a class="btn" href="brief.html?project=' + encodeURIComponent(s.project) + '&file=' + encodeURIComponent((s.files && s.files[0]) || '') + '&session=' + encodeURIComponent(s.id) + '">Brief me</a><button type="button" class="btn copy-btn" data-copy="' + escHtml(packText) + '">Copy context pack</button><button type="button" class="btn copy-btn" data-copy="' + escHtml(promptText) + '">Copy resume prompt</button></div></div>' +
+      '<div class="action-row card-actions" style="margin-top:10px"><a class="btn" href="' + escHtml(s.noteHref || ('project.html?key=' + encodeURIComponent(s.project))) + '">' + (s.noteHref ? 'Open note' : 'Open project page') + '</a>' + launchMenu + '<a class="btn" href="brief.html?project=' + encodeURIComponent(s.project) + '&file=' + encodeURIComponent((s.files && s.files[0]) || '') + '&session=' + encodeURIComponent(s.id) + '">Brief me</a><button type="button" class="btn" data-draft-handoff>Draft handoff</button><button type="button" class="btn copy-btn" data-copy="' + escHtml(packText) + '">Copy context pack</button><button type="button" class="btn copy-btn" data-copy="' + escHtml(promptText) + '">Copy resume prompt</button></div></div>' +
       '<div class="sl-grid"><div>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Goal and summary</h2></div>' + (s.goal ? '<p style="margin:4px 0"><strong>Goal:</strong> ' + escHtml(s.goal) + '</p>' : '') + (s.summary && s.summary !== s.goal ? '<p style="margin:4px 0">' + escHtml(s.summary) + '</p>' : '') + (!s.goal && !s.summary ? '<p class="sl-empty">No goal or summary recorded.</p>' : '') + '</section>' +
       checkpointPanel(s) +
@@ -278,6 +280,19 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
   fillSessions(initialProject, initialId);
   projectSel.addEventListener("change", () => { fillSessions(projectSel.value, ""); pick(true); });
   sessionSel.addEventListener("change", () => pick(true));
+  root.addEventListener("click", (ev) => {
+    const btn = ev.target.closest ? ev.target.closest("[data-draft-handoff]") : null;
+    if (!btn || !activeSession) return;
+    ev.preventDefault();
+    const s = activeSession;
+    const lines = ["# Handoff — " + s.title, "", "- Project: " + s.project + " | " + s.projectName, "- Source session: " + s.id, "- Status: " + (s.status || "unknown"), "", "## Goal", s.goal || s.title, ""];
+    if (s.summary && s.summary !== s.goal) lines.push("## Summary", s.summary, "");
+    if (s.decisions.length) lines.push("## Decisions", ...s.decisions.map((x) => "- " + x), "");
+    if (s.pending.length) lines.push("## Pending", ...s.pending.map((x) => "- " + x), "");
+    if (s.files.length) lines.push("## Touched Artifacts", "- Files: " + s.files.join(", "), "");
+    if (s.bookmarks.length) lines.push("## Bookmarks", ...s.bookmarks.map((b) => "- [" + b.kind + "] " + b.text), "");
+    openCaptureModal({ project: s.project, kind: "handoff", title: s.title, text: lines.join("\\n"), sessionId: s.id });
+  });
   document.getElementById("sessionPicker").addEventListener("submit", (ev) => { ev.preventDefault(); fillSessions(projectSel.value, sessionSel.value); pick(true); });
   pick(false);
 })();`;
