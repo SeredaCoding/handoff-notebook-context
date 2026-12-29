@@ -1,3 +1,5 @@
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Cores do grafo e legenda na paleta azul/violeta do tema workbench (v0.3.0) | Antes: teal #0f766e e azuis antigos | Depois: paleta do tema e texto ink atualizado
 // Interactive light-theme constellation graph HTML for graph.mjs.
 
 import { escapeHtml, oneLine } from "./common.mjs";
@@ -58,11 +60,11 @@ export function renderGraphHtml(graph, ctx) {
     </div>
     <div class="card flat" style="margin-top:12px">
       <div class="chips" style="margin:0">
-        <span class="badge"><span class="legend-dot" style="background:#0f766e"></span>sessão raiz</span>
-        <span class="badge"><span class="legend-dot" style="background:#0284c7"></span>subagente</span>
-        <span class="badge"><span class="legend-dot" style="background:#2563eb"></span>arquivo</span>
-        <span class="badge"><span class="legend-dot" style="background:#7c3aed"></span>spec/doc</span>
-        <span class="badge"><span class="legend-dot" style="background:#b45309"></span>skill</span>
+        <span class="badge"><span class="legend-dot" style="background:#1f4fd8"></span>sessão raiz</span>
+        <span class="badge"><span class="legend-dot" style="background:#0ea5e9"></span>subagente</span>
+        <span class="badge"><span class="legend-dot" style="background:#6a3fc7"></span>arquivo</span>
+        <span class="badge"><span class="legend-dot" style="background:#9a5b06"></span>spec/doc</span>
+        <span class="badge"><span class="legend-dot" style="background:#147a4b"></span>skill</span>
         <span class="badge neutral">linha tracejada = continuação inferida</span>
       </div>
       ${graph.truncatedFiles ? `<p class="small muted" style="margin:8px 0 0">Mostrando os ${fileNodes} arquivos/specs mais tocados de ${graph.totalFiles}. Use <code>--all-files</code> no script para incluir todos.</p>` : ""}
@@ -84,7 +86,7 @@ export function renderGraphHtml(graph, ctx) {
   const countEl = document.getElementById('count');
   const statNodes = document.getElementById('statNodes');
   const statEdges = document.getElementById('statEdges');
-  const COLORS = { root:'#0f766e', subagent:'#0284c7', file:'#2563eb', spec:'#7c3aed', skill:'#b45309' };
+  const COLORS = { root:'#1f4fd8', subagent:'#0ea5e9', file:'#6a3fc7', spec:'#9a5b06', skill:'#147a4b' };
   const DEFAULTS = { root:true, subagent:false, file:true, spec:true, skill:false };
   const H = 660;
   const W = () => Math.max(320, canvas.clientWidth || 960);
@@ -232,7 +234,7 @@ export function renderGraphHtml(graph, ctx) {
     countEl.textContent = nodes.length + ' nó(s) · ' + edges.length + ' conexão(ões)';
   }
   function edgeColor(e, hot) {
-    if (hot) return e.type === 'maybe_continuation' ? '#b45309' : '#0f766e';
+    if (hot) return e.type === 'maybe_continuation' ? '#9a5b06' : '#1f4fd8';
     if (e.type === 'maybe_continuation') return 'rgba(180,83,9,0.65)';
     if (e.type === 'fork') return 'rgba(109,40,217,0.42)';
     return 'rgba(104,116,125,0.22)';
@@ -293,11 +295,11 @@ export function renderGraphHtml(graph, ctx) {
       ctx.globalAlpha = dim ? 0.16 : 1;
       ctx.beginPath();
       ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS[n.kind] || '#68747d';
+      ctx.fillStyle = COLORS[n.kind] || '#66757f';
       ctx.fill();
       if (isSel || isHover) {
         ctx.lineWidth = 2.2 / Math.max(0.4, state.view.k);
-        ctx.strokeStyle = '#1b2429';
+        ctx.strokeStyle = '#141b21';
         ctx.stroke();
       }
       const labeled = showAllLabels || isSel || isHover || (q && match) || hubs.has(n.id);
@@ -313,7 +315,7 @@ export function renderGraphHtml(graph, ctx) {
           ctx.lineWidth = 3.5 / Math.max(0.5, state.view.k);
           ctx.strokeStyle = 'rgba(255,254,251,0.95)';
           ctx.strokeText(text, lx, ly);
-          ctx.fillStyle = '#1b2429';
+          ctx.fillStyle = '#141b21';
           ctx.fillText(text, lx, ly);
         }
       }

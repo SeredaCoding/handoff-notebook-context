@@ -1,13 +1,13 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 28-12-2026 16:46 | Tipo: criacao | Motivo: Exibir founder, ranking e avatares locais dos contribuidores no hub (v0.1.3) | Antes: dados de contribuidores so no ledger | Depois: secao About this project and contributors no Help e faixa compacta na Home
-// @data 28-12-2026 18:25 | Tipo: melhoria | Motivo: Botao Refresh/Load from GitHub no Help via /api/contributors (v0.2.6) | Antes: sync so pelo CLI | Depois: botao de refresh com fallback em file://
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Alinhar cores de fallback dos avatares a paleta do tema (v0.3.0) | Antes: sync so pelo CLI | Depois: botao de refresh com fallback em file://
+// @hist 28-12-2026 16:46 criação — Motivo: Exibir founder, ranking e avatares locais dos contribuidores no hub (v0.1.3) (Antes: dados de contribuidores so no ledger → Depois: secao About this project and contributors no Help e faixa compacta na Home) · 28-12-2026 18:25 melhoria — Motivo: Botao Refresh/Load from GitHub no Help via /api/contributors (v0.2.6)
 
 // Shared HTML helpers for cached GitHub contributors (offline, data-URI avatars).
 
 import { escapeHtml } from "../common.mjs";
 import { badge, esc, fmt } from "./base.mjs";
 
-const AVATAR_COLORS = ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
+const AVATAR_COLORS = ["#1f4fd8", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
 
 function initialsFor(person) {
   const source = String((person && (person.name || person.login)) || "?").trim();

@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-29
+
+### Changed
+
+- **One shared workbench design system for hub and per-project notebook views**:
+  - New `scripts/lib/theme.mjs` is the single source of truth for light/dark tokens, workbench shell CSS, final component overrides and shell JS (rail drawer, theme toggle, mobile nav, icons).
+  - `htmlPage` now always renders the workbench layout (dark rail, sticky topbar, page head with `h1` + subtitle, mobile bottom nav, footer pinned to the bottom via flex). Per-project views (`overview`, `timeline`, `graph`, `heatmap`, `threads`, `digest`) inherit the same shell/tokens instead of the old teal/beige `BASE_CSS` header.
+  - Removed duplicated token/workbench overrides from `HUB_CSS` and the old `header.top`/`nav.mainnav` shell from `BASE_CSS`; project-view charts/graphs now use the blue/violet/amber/green palette instead of hardcoded teal.
+  - Project view UI stays pt-BR and hub UI stays English, with localized theme/menu labels.
+  - Fixed footer floating mid-page on short pages, restored visible page title/subtitle (`h1`) on every page, prevented topbar overflow at 320px, improved dark-mode heatmap contrast and added `aria-controls`/`aria-labelledby` to project tabs.
+
 ## [0.2.9] - 2026-12-29
 
 ### Changed
@@ -595,6 +606,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.0
 [0.2.9]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.9
 [0.2.8]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.8
 [0.2.7]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.2.7

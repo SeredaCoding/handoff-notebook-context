@@ -1,3 +1,5 @@
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Barras de intensidade na paleta do tema workbench (v0.3.0) | Antes: teal/azul/laranja antigos hardcoded | Depois: azul, violeta e ambar do tema
 // Light-theme timeline HTML with SVG charts, intensity strip, filters and detail drawer.
 
 import { escapeHtml, formatLocal, formatLocalWithOffset, localDateKey, localIsoWeek, oneLine } from "./common.mjs";
@@ -72,9 +74,9 @@ function renderSessionCard(r, { child = false, ledger, max } = {}) {
   if (!child) {
     parts.push(
       `<div class="intensity">` +
-        `<span class="bar-label">Duração ${escapeHtml(humanDuration(dur))} ${miniBar(dur, max.duration, "#0f766e", `Duração: ${humanDuration(dur)}`)}</span>` +
-        `<span class="bar-label">Arquivos ${filesCount} ${miniBar(filesCount, max.files, "#2563eb", `Arquivos tocados: ${filesCount}`)}</span>` +
-        `<span class="bar-label">Pendências ${pending.length} ${miniBar(pending.length, Math.max(1, max.pending), "#b45309", `Pendências: ${pending.length}`)}</span>` +
+        `<span class="bar-label">Duração ${escapeHtml(humanDuration(dur))} ${miniBar(dur, max.duration, "#1f4fd8", `Duração: ${humanDuration(dur)}`)}</span>` +
+        `<span class="bar-label">Arquivos ${filesCount} ${miniBar(filesCount, max.files, "#6a3fc7", `Arquivos tocados: ${filesCount}`)}</span>` +
+        `<span class="bar-label">Pendências ${pending.length} ${miniBar(pending.length, Math.max(1, max.pending), "#9a5b06", `Pendências: ${pending.length}`)}</span>` +
         `</div>`
     );
   }

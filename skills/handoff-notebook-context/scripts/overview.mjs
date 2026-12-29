@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Alinhar grafico de atividade a paleta azul do tema workbench (v0.3.0) | Antes: serie raiz teal #0f766e | Depois: azul #1f4fd8 e subagente #93b4f5
 // overview.mjs — landing page (views/index.html) with summary, attention list, global search and activity chart.
 //
 // Usage:
@@ -104,7 +106,7 @@ export function renderOverviewHtml(ledger, ctx, data) {
   const activity = data.activity.length
     ? stackedBars({
         rows: data.activity.map((r) => ({ key: r.key, label: r.label, values: { roots: r.roots, subagents: r.subagents }, href: `timeline.html?week=${encodeURIComponent(r.key)}`, title: `${r.key} · ${r.roots} raiz, ${r.subagents} subagente(s) — clique para ver a semana` })),
-        series: [{ key: "roots", label: "Sessões raiz", color: "#0f766e" }, { key: "subagents", label: "Subagentes", color: "#93c5fd" }],
+        series: [{ key: "roots", label: "Sessões raiz", color: "#1f4fd8" }, { key: "subagents", label: "Subagentes", color: "#93b4f5" }],
         width: 900, height: 180, ariaLabel: "Atividade nas últimas 8 semanas", legend: true,
       })
     : '<p class="small muted">Sem atividade.</p>';

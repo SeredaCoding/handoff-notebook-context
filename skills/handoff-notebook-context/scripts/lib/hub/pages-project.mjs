@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 13:30 | Tipo: melhoria | Motivo: Abas Overview/Work map/Files/Decisions/Runs no projeto com deep links (v0.2.9) | Antes: todas as secoes empilhadas na pagina | Depois: wb-tabs com contadores, paineis ocultos por aba e suporte a ?tab=/#files-/#topics
-// @hist 28-12-2026 13:31 criação — Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) (Antes: links abriam views antigas em portugues → Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes) · 28-12-2026 13:50 correção — Motivo: Ativar Quick Peek no hero da pagina de projeto (Antes: data-peek ficava em div oculta → Depois: hero usa data-peek e div oculta removida) · 28-12-2026 14:30 correção — Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) (Antes: hero alto, 5 cartoes e decisoes longas → Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis) · 28-12-2026 15:24 melhoria — Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) (Antes: projeto so mostrava ledger e notas → Depois: sessoes rastreadas, tools, tokens, custo e checklists reais) · 28-12-2026 17:00 correção — Motivo: Sincronizar URL do seletor de projeto (v0.1.4) (Antes: trocar o select nao atualizava ?key= → Depois: change atualiza show + setParam) · 28-12-2026 17:23 melhoria — Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) (Antes: How the work happened ocupava o topo antes de topics/items → Depois: detalhes recolhidos no fim, ocultos no Simple view) · 28-12-2026 17:51 melhoria — Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) (Antes: More era btn sm em linha com btn normal → Depois: todos btn na mesma altura via card-actions) · 28-12-2026 18:00 melhoria — Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) (Antes: projetos sem grafo proprio no hub → Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito) · 28-12-2026 18:15 melhoria — Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) (Antes: menu More so tinha Copy summary curto → Depois: acao direta copia prompt completo com topicos e pendencias) · 28-12-2026 18:45 correção — Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) (Antes: todos os paineis usavam id=topics → Depois: id topics-<key> e scroll do hash para o painel ativo) · 29-12-2026 12:10 melhoria — Motivo: Restaurar Project lens com Work map (heatmap, threads, notes e digest) e links para o viewer (v0.2.8) (Antes: projeto sem visao de atividade e notas abriam .md bruto → Depois: secao Work map com heatmap de 12 semanas, contagem de threads, notas recentes e digest da semana)
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Acessibilidade das abas com aria-controls/aria-labelledby e paleta azul no grafo (v0.3.0) | Antes: abas sem vinculo ARIA e cores teal hardcoded | Depois: ids/aria ligando aba e painel e paleta do tema
+// @hist 28-12-2026 13:31 criação — Motivo: Pagina de projeto em ingles dentro do hub (v1.3.0) (Antes: links abriam views antigas em portugues → Depois: project.html com resumo, trabalho recente, topicos, pendencias e detalhes) · 28-12-2026 13:50 correção — Motivo: Ativar Quick Peek no hero da pagina de projeto (Antes: data-peek ficava em div oculta → Depois: hero usa data-peek e div oculta removida) · 28-12-2026 14:30 correção — Motivo: Simplificar pagina de projeto apos screenshots (v1.3.1) (Antes: hero alto, 5 cartoes e decisoes longas → Depois: hero compacto, KPIs em faixa, menu More e decisoes recolhiveis) · 28-12-2026 15:24 melhoria — Motivo: Secao How the work happened com metricas reais do OpenCode (v1.4.0) (Antes: projeto so mostrava ledger e notas → Depois: sessoes rastreadas, tools, tokens, custo e checklists reais) · 28-12-2026 17:00 correção — Motivo: Sincronizar URL do seletor de projeto (v0.1.4) (Antes: trocar o select nao atualizava ?key= → Depois: change atualiza show + setParam) · 28-12-2026 17:23 melhoria — Motivo: Mover telemetria OpenCode para details recolhido apos o conteudo principal (v0.1.7) (Antes: How the work happened ocupava o topo antes de topics/items → Depois: detalhes recolhidos no fim, ocultos no Simple view) · 28-12-2026 17:51 melhoria — Motivo: Alinhar botoes do hero do projeto com card-actions (v0.2.1) (Antes: More era btn sm em linha com btn normal → Depois: todos btn na mesma altura via card-actions) · 28-12-2026 18:00 melhoria — Motivo: Grafo nativo de arquivos por projeto com co-ocorrencia e Quick Peek (v0.2.2) (Antes: projetos sem grafo proprio no hub → Depois: Files and graph com SVG client-side, hot files, hover e estado vazio explicito) · 28-12-2026 18:15 melhoria — Motivo: Botao Copy resume prompt no hero do projeto (v0.2.3) (Antes: menu More so tinha Copy summary curto → Depois: acao direta copia prompt completo com topicos e pendencias) · 28-12-2026 18:45 correção — Motivo: Evitar ids duplicados de topics entre paineis de projeto (v0.2.7) (Antes: todos os paineis usavam id=topics → Depois: id topics-<key> e scroll do hash para o painel ativo) · 29-12-2026 12:10 melhoria — Motivo: Restaurar Project lens com Work map (heatmap, threads, notes e digest) e links para o viewer (v0.2.8) (Antes: projeto sem visao de atividade e notas abriam .md bruto → Depois: secao Work map com heatmap de 12 semanas, contagem de threads, notas recentes e digest da semana) · 29-12-2026 13:30 melhoria — Motivo: Abas Overview/Work map/Files/Decisions/Runs no projeto com deep links (v0.2.9) (Antes: todas as secoes empilhadas na pagina → Depois: wb-tabs com contadores, paineis ocultos por aba e suporte a ?tab=/#files-/#topics)
 
 // Hub-native plain-English project page (project.html?key=...).
 
@@ -35,7 +35,7 @@ function safeCopyButton(gl, text, label = "Copy summary") {
   return `<button type="button" class="btn sm copy-btn" data-copy="${esc(text)}">${esc(label)}</button>`;
 }
 
-const FILE_PALETTE = ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
+const FILE_PALETTE = ["#1f4fd8", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
 
 function fileLabel(raw) {
   let value = String(raw || "").trim().replace(/\\/g, "/");
@@ -422,14 +422,14 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
   </div>
 
   <nav class="wb-tabs" role="tablist" aria-label="Project sections">
-    <button type="button" class="wb-tab active" data-wb-tab="overview" role="tab" aria-selected="true">Overview</button>
-    <button type="button" class="wb-tab" data-wb-tab="workmap" role="tab" aria-selected="false">Work map</button>
-    <button type="button" class="wb-tab" data-wb-tab="files" role="tab" aria-selected="false">Files and graph <span class="wb-tab-count">${graph.nodes.length}</span></button>
-    <button type="button" class="wb-tab" data-wb-tab="decisions" role="tab" aria-selected="false">Decisions <span class="wb-tab-count">${p.counts.decisions || decisions.length}</span></button>
-    <button type="button" class="wb-tab" data-wb-tab="runs" role="tab" aria-selected="false">Runs${oc && oc.sessions ? ` <span class="wb-tab-count">${oc.sessions}</span>` : ""}</button>
+    <button type="button" class="wb-tab active" id="wb-tab-overview-${esc(key)}" data-wb-tab="overview" role="tab" aria-selected="true" aria-controls="wb-panel-overview-${esc(key)}">Overview</button>
+    <button type="button" class="wb-tab" id="wb-tab-workmap-${esc(key)}" data-wb-tab="workmap" role="tab" aria-selected="false" aria-controls="wb-panel-workmap-${esc(key)}">Work map</button>
+    <button type="button" class="wb-tab" id="wb-tab-files-${esc(key)}" data-wb-tab="files" role="tab" aria-selected="false" aria-controls="wb-panel-files-${esc(key)}">Files and graph <span class="wb-tab-count">${graph.nodes.length}</span></button>
+    <button type="button" class="wb-tab" id="wb-tab-decisions-${esc(key)}" data-wb-tab="decisions" role="tab" aria-selected="false" aria-controls="wb-panel-decisions-${esc(key)}">Decisions <span class="wb-tab-count">${p.counts.decisions || decisions.length}</span></button>
+    <button type="button" class="wb-tab" id="wb-tab-runs-${esc(key)}" data-wb-tab="runs" role="tab" aria-selected="false" aria-controls="wb-panel-runs-${esc(key)}">Runs${oc && oc.sessions ? ` <span class="wb-tab-count">${oc.sessions}</span>` : ""}</button>
   </nav>
 
-  <div class="wb-panel" data-wb-panel="overview" role="tabpanel">
+  <div class="wb-panel" id="wb-panel-overview-${esc(key)}" data-wb-panel="overview" role="tabpanel" aria-labelledby="wb-tab-overview-${esc(key)}">
     <div class="kv-grid" style="margin-bottom:12px">
       <div class="kv"><div class="n">${p.counts.sessions}</div><div class="l">work sessions</div></div>
       <div class="kv"><div class="n">${p.counts.notes}</div><div class="l">handoff notes</div></div>
@@ -462,12 +462,12 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
     </div>
   </div>
 
-  <div class="wb-panel" data-wb-panel="workmap" role="tabpanel" hidden>${workMapSection}</div>
-  <div class="wb-panel" data-wb-panel="files" role="tabpanel" hidden>${fileGraphSection}</div>
-  <div class="wb-panel" data-wb-panel="decisions" role="tabpanel" hidden>
+  <div class="wb-panel" id="wb-panel-workmap-${esc(key)}" data-wb-panel="workmap" role="tabpanel" aria-labelledby="wb-tab-workmap-${esc(key)}" hidden>${workMapSection}</div>
+  <div class="wb-panel" id="wb-panel-files-${esc(key)}" data-wb-panel="files" role="tabpanel" aria-labelledby="wb-tab-files-${esc(key)}" hidden>${fileGraphSection}</div>
+  <div class="wb-panel" id="wb-panel-decisions-${esc(key)}" data-wb-panel="decisions" role="tabpanel" aria-labelledby="wb-tab-decisions-${esc(key)}" hidden>
     <div class="section-card">${decisionsHtml}</div>
   </div>
-  <div class="wb-panel" data-wb-panel="runs" role="tabpanel" hidden>
+  <div class="wb-panel" id="wb-panel-runs-${esc(key)}" data-wb-panel="runs" role="tabpanel" aria-labelledby="wb-tab-runs-${esc(key)}" hidden>
     ${openCodeSection || '<div class="section-card"><p class="muted" style="margin:0">No OpenCode activity recorded for this project yet.</p></div>'}
   </div>
 </section>`;
@@ -530,14 +530,14 @@ export function renderProjectPage(gl, { now = gl.now || Date.now() } = {}) {
       if (!a || !b) return "";
       const width = (1 + (Number(edge.weight) / maxWeight) * 3).toFixed(1);
       const opacity = (0.22 + 0.5 * (Number(edge.weight) / maxWeight)).toFixed(2);
-      return '<line class="file-edge" data-a="' + escHtml(edge.a) + '" data-b="' + escHtml(edge.b) + '" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="#0f766e" stroke-opacity="' + opacity + '" stroke-width="' + width + '"><title>' + escHtml(edge.a + " + " + edge.b + " · " + edge.weight + " shared session(s)") + '</title></line>';
+      return '<line class="file-edge" data-a="' + escHtml(edge.a) + '" data-b="' + escHtml(edge.b) + '" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="#1f4fd8" stroke-opacity="' + opacity + '" stroke-width="' + width + '"><title>' + escHtml(edge.a + " + " + edge.b + " · " + edge.weight + " shared session(s)") + '</title></line>';
     }).join("");
     const nodeSvg = nodes.map((node) => {
       const p = pos[node.id];
       const r = 5 + Math.round(((Number(node.touches) || 1) / maxTouches) * 8);
       const anchor = p.x >= cx ? "start" : "end";
       const lx = p.x + (p.x >= cx ? r + 6 : -r - 6);
-      return '<g class="file-node" data-node="' + escHtml(node.id) + '" style="cursor:pointer"><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + escHtml(node.color || "#0f766e") + '" stroke="#fffefb" stroke-width="2"><title>' + escHtml(node.path + " · " + node.touches + " touch(es)") + '</title></circle><text class="file-label" x="' + lx.toFixed(1) + '" y="' + (p.y + 3.5).toFixed(1) + '" text-anchor="' + anchor + '">' + escHtml(node.label) + '</text></g>';
+      return '<g class="file-node" data-node="' + escHtml(node.id) + '" style="cursor:pointer"><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + escHtml(node.color || "#1f4fd8") + '" stroke="#fffefb" stroke-width="2"><title>' + escHtml(node.path + " · " + node.touches + " touch(es)") + '</title></circle><text class="file-label" x="' + lx.toFixed(1) + '" y="' + (p.y + 3.5).toFixed(1) + '" text-anchor="' + anchor + '">' + escHtml(node.label) + '</text></g>';
     }).join("");
     holder.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="File graph for this project"><g>' + edgeSvg + nodeSvg + '</g></svg>';
     const svg = holder.querySelector("svg");

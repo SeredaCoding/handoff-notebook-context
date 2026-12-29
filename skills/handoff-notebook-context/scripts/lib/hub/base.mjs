@@ -1,6 +1,6 @@
 // @author Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 13:30 | Tipo: melhoria | Motivo: Shell workbench com rail escuro, topbar, tema e bottom nav mobile (v0.2.9) | Antes: header.top e nav.mainnav com acento teal | Depois: rail/topbar/bottom nav, tokens azuis do mockup, tema claro/escuro e estilos das abas
-// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast) · 29-12-2026 12:10 melhoria — Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) (Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho → Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map)
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Remover tokens/shell duplicados do HUB_CSS e usar theme.mjs compartilhado (v0.3.0) | Antes: HUB_CSS sobrescrevia BASE_CSS e duplicava rail/tema | Depois: HUB_CSS so com componentes do hub e paleta azul no Work map
+// @hist 28-12-2026 11:10 criação — Motivo: Hub global entre projetos (v1.1.0) (Antes: inexistente → Depois: helpers, CSS, sanitizacao de caminhos e utilitarios client das paginas do hub) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples para leigos (v1.2.0) (Antes: textos e status tecnicos em portugues → Depois: helpers humanos em ingles, modo Simple/Advanced, chips, toast, acoes do servidor e acessibilidade) · 28-12-2026 13:31 melhoria — Motivo: Hub interativo artesanal (v1.3.0) (Antes: CSS/JS basico sem paleta, Quick Peek e triagem → Depois: CSS editorial, paleta Ctrl/Cmd+K, Quick Peek, toast com Undo, acoes topic/pin/rename) · 28-12-2026 13:48 melhoria — Motivo: Quick Peek sem duplicar JSON em decisoes (Antes: data-peek repetia o texto de cada decisao → Depois: data-peek-kind le o proprio cartao no cliente) · 28-12-2026 14:12 correção — Motivo: Correcao visual apos screenshots reais (v1.3.1) (Antes: titulos serifados, overflow mobile e cartoes pesados → Depois: reset visual sans, overflow-wrap, cartoes compactos e nomes UUID curtos) · 28-12-2026 14:30 correção — Motivo: Ajuste fino mobile e tipografia apos novas capturas (Antes: grid de projetos estourava 390px e texto de triagem pesado → Depois: min-width 0 no grid/cartoes, coluna unica mobile e texto de triagem mais leve) · 28-12-2026 15:24 melhoria — Motivo: Controles de granularidade e formatadores de metricas OpenCode (v1.4.0) (Antes: sem estilos para alternar graficos e sem formatadores compactos → Depois: chart-head, tl-chart e formatadores de tokens/custo/duracao) · 28-12-2026 16:46 melhoria — Motivo: Estilos da secao de contribuidores e faixa da Home (v0.1.3) (Antes: sem estilos para avatares/ranking/founder → Depois: cards, avatar fallback com iniciais, ranking com barras e faixa compacta) · 28-12-2026 17:00 correção — Motivo: Correcoes de atrito do audit de UX (v0.1.4) (Antes: botoes clear ativos sem filtro, paleta sem href e copy sem toast de erro → Depois: btn disabled, paleta busca href e falha de copia avisada) · 28-12-2026 17:23 melhoria — Motivo: Simple view oculta detalhes tecnicos recolhidos (v0.1.7) (Antes: Simple so escondia links do menu → Depois: details.tech-details oculto no modo simple) · 28-12-2026 17:35 melhoria — Motivo: Polimento de filtros agrupados, foco visivel e reduced motion (v0.1.9) (Antes: sem estilo para filter-more/focus-visible → Depois: bloco de filtros recolhivel, foco acessivel e motion reduzido) · 28-12-2026 17:46 correção — Motivo: Garantir que More filters fechado esconda o corpo e consolidar UX (v0.2.0) (Antes: display:flex do body vencia o details fechado → Depois: regra :not([open]) oculta o corpo) · 28-12-2026 17:51 melhoria — Motivo: Contrato unico de card-actions e alinhamento de botoes/summary (v0.2.1) (Antes: alturas e rodapes variados entre cards → Depois: card-actions padronizado e summary.btn alinhado em action-row) · 28-12-2026 18:00 melhoria — Motivo: Estilos do grafo nativo de arquivos por projeto (v0.2.2) (Antes: sem area de grafo de arquivos no hub → Depois: file-graph-shell responsivo com dim de hover e rotulos) · 28-12-2026 18:15 melhoria — Motivo: Helper de Copy resume prompt com projeto/topico/pendencias (v0.2.3) (Antes: apenas Copy summary curto → Depois: prompt pronto para continuar no agente) · 28-12-2026 18:15 melhoria — Motivo: Estilos dos hotspots de arquivos compartilhados (v0.2.4) (Antes: sem grid de arquivos compartilhados → Depois: hot-files-grid e hot-file cards responsivos) · 28-12-2026 18:25 melhoria — Motivo: Polimento visual workbench com superficies mais planas e hierarquia (v0.2.5) (Antes: sombras e cards pesados → Depois: superficies planas, titulos mais fortes e badges mais leves) · 28-12-2026 18:25 melhoria — Motivo: Acoes de servidor claim-done e refresh-contributors no cliente (v0.2.6) (Antes: sem botoes de manutencao no serve → Depois: runHubAction suporta /api/claim e /api/contributors com confirm/toast) · 29-12-2026 12:10 melhoria — Motivo: Modal global de notas Markdown com carregamento sob demanda e Work map no projeto (v0.2.8) (Antes: links .md abriam arquivo bruto e projeto sem mapa de trabalho → Depois: viewer seguro notes-data.js com TOC/prev-next/foco e estilos do Work map) · 29-12-2026 13:30 melhoria — Motivo: Shell workbench com rail escuro, topbar, tema e bottom nav mobile (v0.2.9) (Antes: header.top e nav.mainnav com acento teal → Depois: rail/topbar/bottom nav, tokens azuis do mockup, tema claro/escuro e estilos das abas)
 
 // Shared helpers, CSS and client-side utilities for the plain-English global hub pages.
 
@@ -13,10 +13,11 @@ import {
   scrubAbsolutePaths,
 } from "../common.mjs";
 import { htmlPage, HUB_NAV_ITEMS } from "../html.mjs";
+import { wbIcon } from "../theme.mjs";
 
 export const DAY_MS = 86400000;
-export const STATUS_COLORS = { active: "#0f766e", paused: "#b45309", archived: "#64748b" };
-export const PALETTE = ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
+export const STATUS_COLORS = { active: "#1f4fd8", paused: "#b45309", archived: "#64748b" };
+export const PALETTE = ["#1f4fd8", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
 
 const HUB_CSS = `
 .top-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -150,7 +151,7 @@ details.card-menu > summary::marker { content: ""; }
 .filter-chip .x { color: var(--muted); margin-left: 4px; }
 .hub-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 80; background: #1b2429; color: #fff; padding: 11px 16px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.22); max-width: min(620px, 92vw); font-size: 13.5px; line-height: 1.4; }
 .hub-toast.error { background: #8f1d14; }
-.hub-toast.success { background: #0b5a54; }
+.hub-toast.success { background: #173fa8; }
 .welcome-panel { background: var(--panel); border: 1px solid var(--accent); border-left: 5px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 18px; }
 .welcome-panel h2 { margin: 0 0 4px; }
 .welcome-panel .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -175,7 +176,6 @@ details.tech-details > div { margin-top: 8px; }
   .toolbar .field { min-width: 140px; flex: 1 1 140px; }
 }
 /* Artisanal editorial layer: serif headings, quiet seals, tactile controls */
-:root { --hub-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 header.top h1, h2, h3 { font-family: var(--hub-display); letter-spacing: -0.015em; }
 header.top h1 { font-size: 28px; }
 h2 { font-size: 21px; }
@@ -507,10 +507,10 @@ header.top h1 { font-size: 23px; letter-spacing: -0.02em; }
 .wm-title { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 .wm-heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; overflow-x: auto; padding-bottom: 2px; }
 .wm-cell { width: 12px; height: 12px; border-radius: 3px; background: var(--bg-soft); border: 1px solid var(--line); display: inline-block; }
-.wm-cell.lvl-1 { background: #cdeae5; border-color: #b5ddd6; }
-.wm-cell.lvl-2 { background: #8fd2c8; border-color: #78c3b8; }
-.wm-cell.lvl-3 { background: #4fb0a3; border-color: #3d9d91; }
-.wm-cell.lvl-4 { background: #0f766e; border-color: #0b5a54; }
+.wm-cell.lvl-1 { background: #dbe4fb; border-color: #c2d1f8; }
+.wm-cell.lvl-2 { background: #b9c8f5; border-color: #a3b7ef; }
+.wm-cell.lvl-3 { background: #7f9ef0; border-color: #688ae8; }
+.wm-cell.lvl-4 { background: #1f4fd8; border-color: #173fa8; }
 .wm-cell.future { opacity: .25; }
 .wm-legend { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: var(--muted); }
 .wm-legend .spacer { flex: 1; }
@@ -518,194 +518,6 @@ header.top h1 { font-size: 23px; letter-spacing: -0.02em; }
 .wm-thread-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .wm-deliveries { margin-top: 12px; }
 @media (max-width: 800px) { .workmap-grid { grid-template-columns: 1fr; } }
-/* v0.2.9 workbench shell: rail escuro, topbar, tokens do mockup aprovado */
-:root {
-  --ink: #141b21; --ink-soft: #394750; --muted: #66757f;
-  --bg: #edf1f2; --bg-soft: #e9eff1; --panel: #fdfefe; --panel-2: #f4f7f8;
-  --line: #d5dde0; --line-strong: #b8c5cb;
-  --accent: #1f4fd8; --accent-strong: #173fa8; --accent-soft: #e4eafc; --accent-line: #b9c8f5;
-  --blue: #1f4fd8; --blue-soft: #e4eafc;
-  --violet: #6a3fc7; --violet-soft: #eee8fb;
-  --amber: #9a5b06; --amber-soft: #fbf0dd;
-  --red: #b9372d; --red-soft: #f9e5e2;
-  --green: #147a4b; --green-soft: #e2f3ea;
-  --radius: 8px; --radius-sm: 6px;
-  --shadow: 0 1px 2px rgba(9,18,24,.04);
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
-  --hub-display: "Bahnschrift", "Aptos Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  --rail: #12191f; --rail-2: #1b252d; --rail-ink: #e9eff2; --rail-muted: #93a3ad;
-  --shadow-pop: 0 18px 48px -24px rgba(9,18,24,.45);
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #e9eff2; --ink-soft: #b9c6cc; --muted: #8d9da6;
-  --bg: #0f151a; --bg-soft: #22303a; --panel: #151d23; --panel-2: #1b252d;
-  --line: #28343d; --line-strong: #3b4a55;
-  --accent: #3e66d4; --accent-strong: #9ab3ff; --accent-soft: #1b2947; --accent-line: #2c4170;
-  --blue: #3e66d4; --blue-soft: #1b2947;
-  --violet: #b095f0; --violet-soft: #2b2144;
-  --amber: #e0a85a; --amber-soft: #34270f;
-  --red: #ef8a80; --red-soft: #3a1c1a;
-  --green: #52c08c; --green-soft: #143326;
-  --rail: #0a1015; --rail-2: #131d24; --rail-muted: #8394a0;
-  --shadow-pop: 0 20px 54px -20px rgba(0,0,0,.7);
-}
-body.wb-body {
-  background-color: var(--bg);
-  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 0);
-  background-size: 22px 22px;
-  font: 13.5px/1.5 var(--font);
-  color: var(--ink);
-}
-.wb-app { min-height: 100vh; }
-.wb-rail { position: fixed; inset: 0 auto 0 0; width: 226px; z-index: 40; display: flex; flex-direction: column; background: var(--rail); color: var(--rail-ink); border-right: 1px solid rgba(255,255,255,.06); overflow-y: auto; }
-.wb-rail-top { padding: 16px 14px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.wb-brand { display: flex; align-items: center; gap: 10px; color: var(--rail-ink); text-decoration: none; }
-.wb-brand:hover { text-decoration: none; }
-.wb-brand-mark { width: 29px; height: 29px; border-radius: 5px; background: var(--accent); display: grid; place-items: center; flex: 0 0 auto; color: #fff; }
-.wb-brand-mark svg { width: 17px; height: 17px; }
-.wb-brand-name { font-family: var(--hub-display); font-size: 16px; font-weight: 600; line-height: 1.1; letter-spacing: .02em; }
-.wb-brand-sub { display: block; font-size: 10.5px; color: var(--rail-muted); line-height: 1.25; }
-.wb-rail-close { display: none; align-items: center; justify-content: center; background: transparent; border: 0; color: var(--rail-muted); padding: 6px; border-radius: 4px; font-size: 18px; line-height: 1; cursor: pointer; }
-.wb-rail-close:hover { color: var(--rail-ink); background: rgba(255,255,255,.08); }
-.wb-rail-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
-.wb-rail-link { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 9px; border-radius: 5px; color: var(--rail-muted); font-size: 13px; font-weight: 500; text-decoration: none; position: relative; }
-.wb-rail-link svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.wb-rail-link:hover { color: var(--rail-ink); background: rgba(255,255,255,.06); text-decoration: none; }
-.wb-rail-link.active, .wb-rail-link[aria-current="page"] { color: var(--rail-ink); background: rgba(255,255,255,.1); font-weight: 600; }
-.wb-rail-link.active::before, .wb-rail-link[aria-current="page"]::before { content: ""; position: absolute; left: -10px; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-.wb-rail-count { margin-left: auto; min-width: 19px; height: 19px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 4px; font: 11px/1 var(--mono); background: rgba(255,255,255,.09); color: var(--rail-muted); }
-.wb-rail-link.active .wb-rail-count, .wb-rail-link[aria-current="page"] .wb-rail-count { background: var(--accent); color: #fff; }
-.wb-rail-count.alert { background: var(--red); color: #fff; }
-.wb-rail-section { padding: 14px 10px 6px; border-top: 1px solid rgba(255,255,255,.07); margin-top: 8px; }
-.wb-rail-section-title { display: flex; align-items: center; justify-content: space-between; padding: 0 9px 6px; font-size: 11px; font-weight: 600; color: var(--rail-muted); letter-spacing: .02em; }
-.wb-rail-projects { display: flex; flex-direction: column; gap: 1px; }
-.wb-rail-project { display: flex; align-items: center; gap: 8px; min-height: 31px; padding: 0 9px; border-radius: 5px; color: var(--rail-muted); font-size: 12.5px; text-decoration: none; }
-.wb-rail-project:hover { color: var(--rail-ink); background: rgba(255,255,255,.06); text-decoration: none; }
-.wb-rail-project.is-current { color: var(--rail-ink); background: rgba(255,255,255,.07); }
-.wb-project-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--green); }
-.wb-project-dot.paused { background: var(--amber); opacity: .75; }
-.wb-project-dot.archived { background: var(--rail-muted); opacity: .55; }
-.wb-rail-project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.wb-rail-project .wb-rail-count { min-width: 18px; height: 17px; font-size: 10px; }
-.wb-rail-more { display: block; padding: 5px 9px 0; font-size: 11.5px; color: var(--rail-muted); text-decoration: none; }
-.wb-rail-more:hover { color: var(--rail-ink); text-decoration: none; }
-.wb-rail-foot { margin-top: auto; padding: 12px 10px 14px; border-top: 1px solid rgba(255,255,255,.07); display: flex; flex-direction: column; gap: 4px; }
-.wb-watch { display: flex; align-items: center; gap: 8px; padding: 4px 9px 10px; font-size: 11.5px; color: var(--rail-muted); }
-.wb-pulse { width: 7px; height: 7px; border-radius: 50%; background: #4ecb8b; box-shadow: 0 0 0 3px rgba(78,203,139,.18); flex: 0 0 auto; }
-.wb-rail-foot-btn { display: flex; align-items: center; gap: 9px; border: 0; background: transparent; color: var(--rail-muted); min-height: 31px; padding: 0 9px; border-radius: 5px; text-align: left; font-size: 12.5px; text-decoration: none; cursor: pointer; }
-.wb-rail-foot-btn:hover { color: var(--rail-ink); background: rgba(255,255,255,.06); text-decoration: none; }
-.wb-rail-foot-btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
-.wb-workspace { margin-left: 226px; min-width: 0; }
-.wb-rail-backdrop { position: fixed; inset: 0; z-index: 35; background: rgba(9,15,20,.42); }
-.wb-topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 24px; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.wb-menu-btn { display: none; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--line); background: var(--panel); border-radius: 5px; color: var(--ink-soft); cursor: pointer; flex: 0 0 auto; }
-.wb-menu-btn svg { width: 18px; height: 18px; }
-.wb-crumbs { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); min-width: 0; white-space: nowrap; }
-.wb-crumbs a { color: var(--muted); text-decoration: none; }
-.wb-crumbs a:hover { color: var(--ink); text-decoration: none; }
-.wb-crumbs .wb-cr-sep { color: var(--line-strong); }
-.wb-crumbs .wb-cr-current { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
-.wb-cmdbar { margin: 0 auto; flex: 0 1 420px; min-width: 0; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--muted); font-size: 12.5px; text-align: left; cursor: pointer; }
-.wb-cmdbar:hover { border-color: var(--line-strong); color: var(--ink-soft); }
-.wb-cmdbar svg { width: 15px; height: 15px; flex: 0 0 auto; }
-.wb-cmdbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.wb-cmdbar kbd { font: 11px/1 var(--mono); padding: 3px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); color: var(--muted); white-space: nowrap; }
-.wb-top-actions { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
-.wb-live-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-.wb-theme-btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft); border-radius: 5px; min-height: 30px; padding: 0 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
-.wb-theme-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
-.wb-topbar .mode-toggle { min-height: 30px; padding: 0 10px; font-size: 11.5px; border-radius: 5px; }
-main { padding: 0; }
-.wb-canvas { padding: 26px 30px 72px; }
-.wb-page { max-width: 1200px; margin: 0 auto; }
-.wb-foot { border-top: 1px solid var(--line); background: var(--panel); padding: 13px 24px; color: var(--muted); font-size: 11.5px; }
-.wb-foot-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.wb-bottom-nav { display: none; }
-@media (max-width: 860px) {
-  .wb-rail { transform: translateX(-100%); transition: transform .18s ease; box-shadow: var(--shadow-pop); }
-  body.wb-rail-open .wb-rail { transform: none; }
-  body.wb-rail-open .wb-rail-backdrop { display: block; }
-  .wb-rail-close { display: inline-flex; }
-  .wb-workspace { margin-left: 0; }
-  .wb-menu-btn { display: inline-flex; }
-  .wb-topbar { padding: 0 12px; gap: 8px; }
-  .wb-cmdbar { flex: 1 1 auto; margin: 0; }
-  .wb-cmdbar span { display: none; }
-  .wb-live-chip { display: none; }
-  .wb-crumbs .wb-cr-sep, .wb-crumbs a { display: none; }
-  .wb-canvas { padding: 16px 12px 84px; }
-  .wb-foot { padding: 12px 12px 70px; }
-  .wb-bottom-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 38; background: var(--panel); border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); justify-content: space-around; }
-  .wb-bottom-nav a, .wb-bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border: 0; background: transparent; color: var(--muted); font-size: 10px; font-weight: 600; text-decoration: none; cursor: pointer; }
-  .wb-bottom-nav a.active { color: var(--accent-strong); }
-  .wb-bottom-nav svg { width: 18px; height: 18px; }
-}
-/* Workbench visual polish over the existing hub components */
-h1, h2, h3, .hero-question, .hero-lead-card .lead-title, .group-head h3, .month-head, .peek-panel h2, .note-head h2 { font-family: var(--hub-display); font-weight: 600; letter-spacing: .005em; }
-h2 { font-size: 16px; margin: 20px 0 8px; }
-h3 { font-size: 14px; }
-.hero-question { font-size: 25px; line-height: 1.15; letter-spacing: -.01em; font-weight: 600; }
-.hero-lead-card { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 9px; box-shadow: none; padding: 18px 20px; margin-bottom: 14px; }
-.hero-lead-card .lead-title { font-size: 20px; line-height: 1.25; margin: 6px 0; }
-.hero-lead-card .lead-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
-.hero-lead-card .lead-meta { font-size: 12.5px; }
-.card, .section-card, .event-card, .result-item, .claim-card, .health-store, .triage-panel, .welcome-panel, .project-card, .thread-card { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: none; }
-.section-card { padding: 14px 16px; }
-.card { padding: 14px 16px; }
-.hub-section-head { margin: 20px 0 8px; }
-.hub-section-head h2, .chart-panel h2 { font-size: 15px; font-weight: 600; }
-.btn { min-height: 34px; padding: 0 12px; border-radius: 5px; border-color: var(--line-strong); background: var(--panel); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
-.btn:hover { border-color: var(--accent); color: var(--accent-strong); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
-.btn.sm { min-height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 4px; }
-.action-row .btn { min-height: 34px; }
-.action-row .btn.sm, .card-actions .btn.sm { min-height: 28px; }
-.card-menu > summary.btn { min-height: 34px; padding: 0 12px; }
-.card-menu > summary.btn.sm { min-height: 28px; padding: 0 9px; }
-.badge { border-radius: 4px; font-size: 11px; font-weight: 600; padding: 2px 7px; background: var(--panel-2); border-color: var(--line); color: var(--muted); }
-.badge.status-active, .badge.status-paused, .badge.status-archived { border-radius: 4px; font-size: 11px; padding: 2px 7px; }
-.chip { border-radius: 4px; font-size: 11px; border-color: var(--line); background: var(--panel-2); color: var(--ink-soft); }
-.chip.neutral { background: var(--panel-2); color: var(--muted); border-color: var(--line); }
-.kv { background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
-.kv .n { font-family: var(--hub-display); font-size: 18px; font-weight: 600; }
-.kv .l { font-size: 10px; letter-spacing: .04em; }
-.hub-toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: none; padding: 10px 14px; }
-input[type="search"], input[type="text"], select { border-radius: 5px; border-color: var(--line-strong); background: var(--panel); }
-.toolbar .check, .filter-more { background: var(--panel-2); border-color: var(--line); border-radius: 5px; }
-.filter-chip, .suggestion-chips button, .recent-searches button, .triage-tab { border-radius: 5px; }
-.triage-tab.active { background: var(--accent); border-color: var(--accent); }
-.thread-card, .event-card, .result-item, .claim-card, .health-store { border-radius: 9px; }
-.thread-card .thread-text, .attention-item .thread-text { font-weight: 600; }
-details.fold { border-top: 1px solid var(--line); padding-top: 7px; }
-details.fold > summary { color: var(--ink-soft); }
-.code, code { border-radius: 4px; }
-.peek-panel, .palette-box, .note-modal { border-radius: 9px; }
-.hub-toast { border-radius: 6px; }
-/* Project workbench tabs */
-.wb-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 12px 0 14px; }
-.wb-tab { border: 0; background: transparent; padding: 8px 10px; border-bottom: 2px solid transparent; border-radius: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.wb-tab:hover { color: var(--ink); }
-.wb-tab.active { color: var(--accent-strong); border-bottom-color: var(--accent); }
-.wb-tab-count { font: 10.5px/1 var(--mono); background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; color: var(--muted); }
-.wb-tab.active .wb-tab-count { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-strong); }
-.wb-panel[hidden] { display: none !important; }
-.wb-panel > .hub-section-head:first-child { margin-top: 0; }
-@media (max-width: 720px) {
-  .hero-question { font-size: 21px; }
-  .hero-lead-card { padding: 14px 15px; }
-  .hero-lead-card .lead-title { font-size: 17px; }
-  .wb-page .two-col { grid-template-columns: 1fr; }
-}
-@media print {
-  header.top, footer.foot, .toolbar, .filter-chips, .load-more, .mode-toggle, .actions, .briefing-actions, .peek-panel, .peek-backdrop, .palette-backdrop, .note-backdrop, .note-modal, .wb-rail, .wb-topbar, .wb-bottom-nav, .wb-rail-backdrop { display: none !important; }
-  body { font-size: 11pt; }
-  .hub-grid { display: block; }
-  .project-card, .card, .event-card, .thread-card, .result-item { box-shadow: none; break-inside: avoid; margin-bottom: 10px; }
-  .welcome-panel, .server-note, .hub-toast { display: none !important; }
-}
 `;
 
 export const CLIENT_COMMON = `
@@ -826,32 +638,6 @@ function toggleHubMode() {
   try { localStorage.setItem("hubMode", next); } catch (e) {}
   setParam("mode", next === "advanced" ? "advanced" : "");
   syncModeButton();
-}
-function openWbRail() {
-  document.body.classList.add("wb-rail-open");
-  const b = document.getElementById("wbRailBackdrop");
-  if (b) b.hidden = false;
-}
-function closeWbRail() {
-  document.body.classList.remove("wb-rail-open");
-  const b = document.getElementById("wbRailBackdrop");
-  if (b) b.hidden = true;
-}
-function syncWbThemeBtn() {
-  const btn = document.getElementById("wbThemeBtn");
-  if (!btn) return;
-  const dark = document.documentElement.dataset.theme === "dark";
-  btn.textContent = dark ? "Light" : "Dark";
-  btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-  btn.title = dark ? "Switch to light mode" : "Switch to dark mode";
-}
-function toggleWbTheme() {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  if (next === "dark") document.documentElement.dataset.theme = "dark";
-  else document.documentElement.removeAttribute("data-theme");
-  try { localStorage.setItem("hubTheme", next); } catch (e) {}
-  setParam("theme", next === "dark" ? "dark" : "");
-  syncWbThemeBtn();
 }
 function syncModeButton() {
   const modeBtn = document.getElementById("hubModeToggle");
@@ -1181,7 +967,6 @@ document.addEventListener("click", (ev) => {
   }
 });
 document.addEventListener("keydown", (ev) => {
-  if (document.body.classList.contains("wb-rail-open") && ev.key === "Escape") { ev.preventDefault(); closeWbRail(); return; }
   const noteModal = document.getElementById("noteModal");
   if (noteModal && !noteModal.hidden) {
     if (ev.key === "Escape") { ev.preventDefault(); closeHubNote(); return; }
@@ -1203,23 +988,6 @@ document.addEventListener("keydown", (ev) => {
     syncModeButton();
     modeBtn.addEventListener("click", toggleHubMode);
   }
-  syncWbThemeBtn();
-  const themeBtn = document.getElementById("wbThemeBtn");
-  if (themeBtn) themeBtn.addEventListener("click", toggleWbTheme);
-  const wbCmd = document.getElementById("wbCmdBtn");
-  if (wbCmd) wbCmd.addEventListener("click", openPalette);
-  const wbMenu = document.getElementById("wbMenuBtn");
-  if (wbMenu) wbMenu.addEventListener("click", openWbRail);
-  const wbBottomMenu = document.getElementById("wbBottomMenu");
-  if (wbBottomMenu) wbBottomMenu.addEventListener("click", openWbRail);
-  const wbRailClose = document.getElementById("wbRailClose");
-  if (wbRailClose) wbRailClose.addEventListener("click", closeWbRail);
-  const wbRailBackdrop = document.getElementById("wbRailBackdrop");
-  if (wbRailBackdrop) wbRailBackdrop.addEventListener("click", closeWbRail);
-  const wbShortcuts = document.getElementById("wbShortcutsBtn");
-  if (wbShortcuts) wbShortcuts.addEventListener("click", () => showToast("Shortcuts: Ctrl/Cmd + K or / quick jump · ? this help · Esc close panels", "", 5200));
-  const wbRail = document.getElementById("wbRail");
-  if (wbRail) wbRail.addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("a")) closeWbRail(); });
   for (const el of document.querySelectorAll(".updated-at[data-ts]")) {
     const ts = Number(el.dataset.ts);
     if (ts) el.textContent = timeAgo(ts);
@@ -1616,26 +1384,6 @@ export function buildResumePrompt(gl, key, { topic = null, now = (gl && gl.now) 
   }
   lines.push("Verify current git status, relevant notes, and branch claims before editing.");
   return lines.join("\n");
-}
-
-function wbIcon(name) {
-  const paths = {
-    home: '<path d="M2.5 8.2 8 3.2l5.5 5V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/><path d="M6.2 13.8V9.4h3.6v4.4"/>',
-    projects: '<rect x="2.5" y="3" width="11" height="10" rx="1.2"/><path d="M5.2 6.2h5.6M5.2 8.8h5.6M5.2 11.2h3.2"/>',
-    history: '<path d="M2.8 8a5.2 5.2 0 1 0 1.6-3.8"/><path d="M2.5 3.2v2.9h2.9"/><path d="M8 5.2v3l2 1.2"/>',
-    search: '<circle cx="7" cy="7" r="3.8"/><path d="m10 10 3.3 3.3"/>',
-    help: '<circle cx="8" cy="8" r="5.4"/><path d="M6.2 6.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.6-.8 1.2"/><circle cx="8" cy="11.4" r=".5" fill="currentColor" stroke="none"/>',
-    relations: '<circle cx="4" cy="4.2" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="8" cy="12" r="1.6"/><path d="m5.4 4.5 5 .4M4.7 5.7l2.4 4.8M11.3 6.3l-2.4 4.2"/>',
-    decisions: '<path d="m3.2 8.4 2.6 2.6 6.6-6.8"/>',
-    digest: '<rect x="2.5" y="3.2" width="11" height="10" rx="1.2"/><path d="M2.5 6.4h11M5.4 2.2v2.2M10.6 2.2v2.2M5.2 9h5.6M5.2 11.2h3.4"/>',
-    claims: '<path d="M8 2.4 13 4.6v3.2c0 2.8-1.9 4.7-5 5.8-3.1-1.1-5-3-5-5.8V4.6z"/><path d="m5.8 8 1.6 1.6 2.8-3"/>',
-    health: '<path d="M1.8 8h2.6l1.3-3.4 2 6.8 1.5-4.2 1 1.4h3.8"/>',
-    archive: '<rect x="2.2" y="3" width="11.6" height="3" rx=".8"/><path d="M3.2 6v6.2a.8.8 0 0 0 .8.8h8a.8.8 0 0 0 .8-.8V6M6.4 8.8h3.2"/>',
-    layers: '<path d="m8 2.2 5.6 2.8L8 7.8 2.4 5z"/><path d="m2.4 8 5.6 2.8L13.6 8"/><path d="m2.4 11 5.6 2.8L13.6 11"/>',
-    menu: '<path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/>',
-    more: '<circle cx="3.4" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12.6" cy="8" r="1"/>',
-  };
-  return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.projects}</svg>`;
 }
 
 const WB_NAV = [

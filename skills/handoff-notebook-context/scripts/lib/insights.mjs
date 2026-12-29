@@ -1,3 +1,5 @@
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Series de temas e atividade na paleta do tema workbench (v0.3.0) | Antes: teal #0f766e e azul claro antigo | Depois: azul #1f4fd8 e #93b4f5
 // Shared query, thread and rework helpers for the notebook views.
 
 import {
@@ -420,7 +422,7 @@ export function timelineCharts(records, { topThemes = 5 } = {}) {
   const totals = new Map();
   for (const row of rows) for (const [t, n] of Object.entries(row.themes)) totals.set(t, (totals.get(t) || 0) + n);
   const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, topThemes).map(([t]) => t);
-  const themeSeries = top.map((t, i) => ({ key: t, label: t, color: ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d"][i % 5] }));
+  const themeSeries = top.map((t, i) => ({ key: t, label: t, color: ["#1f4fd8", "#2563eb", "#7c3aed", "#b45309", "#be185d"][i % 5] }));
   themeSeries.push({ key: "__other", label: "Outros", color: "#94a3b8" });
   const themeRows = rows.map((row) => {
     const values = {};
@@ -430,7 +432,7 @@ export function timelineCharts(records, { topThemes = 5 } = {}) {
   });
   return {
     activityRows: rows.map((r) => ({ key: r.key, label: r.label, values: { roots: r.roots, subagents: r.subagents }, title: r.key + " · " + r.roots + " raiz, " + r.subagents + " subagente(s)" })),
-    activitySeries: [{ key: "roots", label: "Sessões raiz", color: "#0f766e" }, { key: "subagents", label: "Subagentes", color: "#93c5fd" }],
+    activitySeries: [{ key: "roots", label: "Sessões raiz", color: "#1f4fd8" }, { key: "subagents", label: "Subagentes", color: "#93b4f5" }],
     themeRows,
     themeSeries,
     themes: top,

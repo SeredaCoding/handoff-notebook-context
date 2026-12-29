@@ -247,6 +247,12 @@ with slide-in rail drawer. The visual tokens follow the approved workbench mocku
 dot-grid canvas, flat cards, compact tabs). `project.html` groups its content into **Overview /
 Work map / Files and graph / Decisions / Runs** tabs (`?tab=`).
 
+The same workbench shell and theme (`scripts/lib/theme.mjs`) are used by the per-project notebook
+views (`overview`, `timeline`, `graph`, `heatmap`, `threads`, `digest`): they keep pt-BR content and
+navigation labels but share the rail/topbar/bottom nav, light/dark theme, page head (`h1` +
+subtitle) and footer pinned to the bottom. Hub pages stay in English. There is no legacy teal/beige
+theme or separate `header.top` shell anymore.
+
 All pages share an accessible shell: a **Skip to main content** link to `<main id="main-content">`,
 visible focus rings, `prefers-reduced-motion` support, native `details`/`summary` disclosures and
 unique element ids (including per-project anchors in `project.html`).

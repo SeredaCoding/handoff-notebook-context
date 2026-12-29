@@ -314,6 +314,9 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   left rail with page/project navigation, sticky topbar with breadcrumb, search/jump button and
   theme toggle (`?theme=dark`, stored in localStorage), mobile bottom nav with rail drawer, and
   `project.html` tabs (Overview / Work map / Files and graph / Decisions / Runs; `?tab=`).
+  The per-project notebook views (`overview`, `timeline`, `graph`, `heatmap`, `threads`, `digest`)
+  use the same workbench shell/tokens from `lib/theme.mjs` (pt-BR labels, same light/dark theme,
+  rail/topbar/bottom nav, page head `h1` + subtitle and footer pinned to the bottom).
   Simple view is the default nav (Home,
   Projects, History, Search, Help); Advanced view adds Connections, Decisions, Period Summary,
   Active Edits, Health and Archive (`?mode=advanced`, stored in localStorage). Global shortcuts:

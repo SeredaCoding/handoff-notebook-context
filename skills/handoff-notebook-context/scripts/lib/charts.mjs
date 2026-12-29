@@ -1,8 +1,10 @@
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Paleta padrao e miniBar na cor azul do tema workbench (v0.3.0) | Antes: primeira cor teal #0f766e | Depois: azul #1f4fd8
 // Zero-dependency inline SVG charts for the light-theme notebook views.
 
 import { escapeHtml } from "./common.mjs";
 
-const PALETTE = ["#0f766e", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
+const PALETTE = ["#1f4fd8", "#2563eb", "#7c3aed", "#b45309", "#be185d", "#4d7c0f", "#64748b"];
 
 export function chartSeries(series) {
   return series.map((s, i) => ({
@@ -102,7 +104,7 @@ export function stackedArea({ rows, series, width = 960, height = 210, ariaLabel
   return `<div class="chart">${legendHtml}<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(ariaLabel)}" preserveAspectRatio="xMidYMid meet">${grid(max, height, pad.t, plotH)}${layers.join("")}${hits}</svg></div>`;
 }
 
-export function miniBar(value, max, color = "#0f766e", title = "") {
+export function miniBar(value, max, color = "#1f4fd8", title = "") {
   const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
   return `<span class="mini-bar" title="${escapeHtml(title)}"><span style="width:${pct}%;background:${color}"></span></span>`;
 }

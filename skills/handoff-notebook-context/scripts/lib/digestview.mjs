@@ -1,3 +1,5 @@
+// @alteracao Mateus Sereda - https://github.com/SeredaCoding
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Grafico e barra do digest na paleta azul do tema workbench (v0.3.0) | Antes: serie teal #0f766e e gradiente teal | Depois: azul #1f4fd8 e gradiente azul
 // Light-theme digest HTML: period navigation, 30-second summary, charts, top threads.
 
 import { escapeHtml, formatLocal, localIsoWeek, localMonthKey, oneLine } from "./common.mjs";
@@ -24,7 +26,7 @@ function renderPeriodBody(d, ctx, narrative = "") {
     return { key: row.key, label: row.label, values: row.values, href: `timeline.html?week=${encodeURIComponent(week)}`, title: `${row.key} · ${row.values.roots} raiz, ${row.values.subagents} subagente(s) — clique para ver a semana na Timeline` };
   });
   const dailyChart = dailyRows.length
-    ? stackedBars({ rows: dailyRows, series: [{ key: "roots", label: "Sessões raiz", color: "#0f766e" }, { key: "subagents", label: "Subagentes", color: "#93c5fd" }], width: 720, height: 180, ariaLabel: "Sessões por dia", legend: true })
+    ? stackedBars({ rows: dailyRows, series: [{ key: "roots", label: "Sessões raiz", color: "#1f4fd8" }, { key: "subagents", label: "Subagentes", color: "#93b4f5" }], width: 720, height: 180, ariaLabel: "Sessões por dia", legend: true })
     : '<p class="small muted">Sem atividade diária.</p>';
   return `
 <div class="grid cards">
@@ -124,7 +126,7 @@ ${sections}`;
     extraCss: `
 .theme-row{display:grid;grid-template-columns:180px 1fr 36px;gap:10px;align-items:center;margin:6px 0}
 .bar-track{height:10px;border-radius:999px;background:var(--bg-soft);overflow:hidden;display:block}
-.bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg, var(--accent), #3aa79d)}
+.bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg, var(--accent), #7c9cf0)}
 .digest-list{margin:4px 0 0 18px;padding:0}
 .digest-list li{margin:9px 0}
 @media(max-width:640px){.theme-row{grid-template-columns:130px 1fr 30px}}`,

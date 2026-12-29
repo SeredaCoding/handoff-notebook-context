@@ -9,6 +9,7 @@
 // @data 28-12-2026 17:35 | Tipo: correcao | Motivo: Distinguir OpenCode runs de work sessions no Period Summary (v0.1.8) | Antes: ambas metricas chamadas sessions | Depois: OpenCode runs nos cards/destaques/detalhes
 // @data 28-12-2026 18:15 | Tipo: melhoria | Motivo: Secao de arquivos compartilhados entre projetos em Connections (v0.2.4) | Antes: relacoes so por projeto/linhas | Depois: hotspots de arquivos compartilhados com projetos, toques e busca
 // @data 29-12-2026 12:10 | Tipo: melhoria | Motivo: Rotulo Open note para abrir notas no viewer do hub (v0.2.8) | Antes: Open original note/open note | Depois: Open note consistente em Decisions e Digest
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Alinhar aresta do grafo de Connections a paleta azul do tema (v0.3.0) | Antes: stroke teal hardcoded | Depois: #1f4fd8 do tema workbench
 
 // Plain-English global hub pages: Connections, Decisions, Period Summary.
 
@@ -124,7 +125,7 @@ function renderRelationsPage(gl, { now = gl.now || Date.now() } = {}) {
       if (e.skills.length) shared.push(`${e.skills.length} skill(s)`);
       if (e.workspaces.length) shared.push(`${e.workspaces.length} folder(s)`);
       const edgeTypes = [e.files.length ? "file" : "", e.themes.length ? "theme" : "", e.skills.length ? "skill" : "", e.workspaces.length ? "workspace" : ""].filter(Boolean).join(",");
-      return `<line class="edge" data-a="${esc(e.a)}" data-b="${esc(e.b)}" data-types="${esc(edgeTypes)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#0f766e" stroke-opacity="${op}" stroke-width="${w}"><title>${esc(nameFor(gl, e.a))} and ${esc(nameFor(gl, e.b))}: ${esc(shared.join(", "))}</title></line>`;
+      return `<line class="edge" data-a="${esc(e.a)}" data-b="${esc(e.b)}" data-types="${esc(edgeTypes)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#1f4fd8" stroke-opacity="${op}" stroke-width="${w}"><title>${esc(nameFor(gl, e.a))} and ${esc(nameFor(gl, e.b))}: ${esc(shared.join(", "))}</title></line>`;
     })
     .join("");
   const nodeSvg = nodes

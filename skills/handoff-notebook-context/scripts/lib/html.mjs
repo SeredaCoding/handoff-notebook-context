@@ -1,39 +1,10 @@
-// Self-contained light-theme HTML shell shared by the generated notebook views.
-// No external assets, no CDN, no dark-mode switching.
+// Self-contained workbench HTML shell shared by the global hub and per-project notebook views.
+// No external assets, no CDN. Tokens/shell live in lib/theme.mjs (single source of truth).
 
 import { escapeHtml } from "./common.mjs";
+import { THEME_TOKENS, WORKBENCH_CSS, THEME_OVERRIDE_CSS, SHELL_JS, SHELL_HEAD_SCRIPT, buildDefaultWorkbench } from "./theme.mjs";
 
 const BASE_CSS = `
-:root {
-  color-scheme: light;
-  --bg: #f4f2ec;
-  --bg-soft: #eceae2;
-  --panel: #fffefb;
-  --panel-2: #faf9f5;
-  --ink: #1b2429;
-  --ink-soft: #37464f;
-  --muted: #68747d;
-  --line: #e2ded4;
-  --line-strong: #cfc9bc;
-  --accent: #0f766e;
-  --accent-strong: #0b5a54;
-  --accent-soft: #e2f2ef;
-  --blue: #1d4ed8;
-  --blue-soft: #e8eefc;
-  --violet: #6d28d9;
-  --violet-soft: #f0e9fe;
-  --amber: #9a5207;
-  --amber-soft: #fdf0df;
-  --red: #b42318;
-  --red-soft: #fdecea;
-  --green: #157347;
-  --green-soft: #e7f4ec;
-  --radius: 14px;
-  --radius-sm: 9px;
-  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 28px -22px rgba(16,24,40,.28);
-  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
@@ -48,17 +19,6 @@ a { color: var(--accent-strong); text-decoration: none; }
 a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .shell { width: min(1360px, 100%); margin: 0 auto; padding: 0 28px; }
-header.top { background: var(--panel); border-bottom: 1px solid var(--line); }
-.top-inner { padding-top: 18px; padding-bottom: 0; }
-.top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
-header.top h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; color: var(--ink); }
-header.top .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
-.project-chip { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: 11px/1.4 var(--mono); white-space: nowrap; }
-.top-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-nav.mainnav { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
-nav.mainnav a { padding: 9px 12px 10px; color: var(--muted); border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; font-weight: 550; }
-nav.mainnav a:hover { color: var(--ink); background: var(--panel-2); text-decoration: none; }
-nav.mainnav a.active { color: var(--accent-strong); border-bottom-color: var(--accent); }
 main { padding: 22px 0 64px; }
 h2 { font-size: 16px; line-height: 1.3; margin: 28px 0 10px; letter-spacing: -0.01em; color: var(--ink); }
 h3 { font-size: 14px; margin: 0 0 4px; line-height: 1.35; color: var(--ink); }
@@ -251,11 +211,11 @@ export const HUB_NAV_ITEMS = [
 
 const DEFAULT_FOOTER_LEFT =
   'Caderno local gerado a partir de <span class="mono">ledger.json</span> — nenhum dado foi enviado.';
-const DEFAULT_FOOTER_RIGHT = "Tema claro · HTML autocontido";
+const DEFAULT_FOOTER_RIGHT = "Tema claro/escuro · HTML autocontido";
 
 // @alteracao Mateus Sereda - https://github.com/SeredaCoding
-// @data 29-12-2026 13:30 | Tipo: melhoria | Motivo: Layout workbench com rail, topbar e bottom nav para o hub (v0.2.9) | Antes: shell unico com header.top e nav principal | Depois: opcao workbench retrocompativel com rail escuro, topbar e bottom nav mobile
-// @hist 28-12-2026 11:10 melhoria — Motivo: Suportar navegacao e rodape do hub global (Antes: htmlPage fixo em NAV_ITEMS e rodape padrao → Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) (Antes: html fixo em pt-BR sem classes de nav/acoes → Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis) · 28-12-2026 18:45 melhoria — Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) (Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion → Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion)
+// @data 29-12-2026 14:30 | Tipo: melhoria | Motivo: Tema workbench unico para hub e views por projeto com page head e footer no rodape (v0.3.0) | Antes: BASE_CSS antigo nas views por projeto e template sem h1 | Depois: theme.mjs compartilhado, workbench sempre ativo, h1/subtitulo e footer flex
+// @hist 28-12-2026 11:10 melhoria — Motivo: Suportar navegacao e rodape do hub global (Antes: htmlPage fixo em NAV_ITEMS e rodape padrao → Depois: navItems/navLabel/footerLeft/footerRight retrocompativeis) · 28-12-2026 11:44 melhoria — Motivo: Hub em ingles simples com modo Simple/Advanced e onboarding (v1.2.0) (Antes: html fixo em pt-BR sem classes de nav/acoes → Depois: lang, headScript, headerExtra, classes de nav e top-side retrocompativeis) · 28-12-2026 18:45 melhoria — Motivo: Acessibilidade do shell com skip link, main focavel e motion reduzido (v0.2.7) (Antes: sem atalho para o conteudo e scroll suave sem respeitar reduced motion → Depois: skip-link para #main-content, main tabindex=-1 e scroll auto em reduced motion) · 29-12-2026 13:30 melhoria — Motivo: Layout workbench com rail, topbar e bottom nav para o hub (v0.2.9) (Antes: shell unico com header.top e nav principal → Depois: opcao workbench retrocompativel com rail escuro, topbar e bottom nav mobile)
 export function htmlPage({
   title,
   subtitle = "",
@@ -273,29 +233,31 @@ export function htmlPage({
   headerExtra = "",
   workbench = null,
 }) {
-  if (workbench) {
-    return `<!doctype html>
+  const shell = workbench || buildDefaultWorkbench({ title, active, navItems, project, lang });
+  const head = headScript || SHELL_HEAD_SCRIPT;
+  const pageHead = `<div class="wb-page-head"><h1 class="wb-page-title">${escapeHtml(title)}</h1>${subtitle ? `<p class="wb-page-sub">${escapeHtml(subtitle)}</p>` : ""}</div>`;
+  return `<!doctype html>
 <html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(title)}</title>
-${headScript ? `<script>${headScript}</script>` : ""}
-<style>${BASE_CSS}${extraCss}</style>
+${head ? `<script>${head}</script>` : ""}
+<style>${THEME_TOKENS}${BASE_CSS}${WORKBENCH_CSS}${extraCss}${THEME_OVERRIDE_CSS}</style>
 </head>
 <body class="wb-body" data-page="${escapeHtml(active)}">
 <a class="skip-link" href="#main-content">${escapeHtml(lang.toLowerCase().startsWith("pt") ? "Pular para o conte\u00fado" : "Skip to main content")}</a>
 <div class="wb-app">
-  <aside class="wb-rail" id="wbRail" aria-label="${escapeHtml(workbench.railLabel || "Main navigation")}">
-    ${workbench.railHtml || ""}
+  <aside class="wb-rail" id="wbRail" aria-label="${escapeHtml(shell.railLabel || navLabel || "Main navigation")}">
+    ${shell.railHtml || ""}
   </aside>
   <div class="wb-rail-backdrop" id="wbRailBackdrop" hidden></div>
   <div class="wb-workspace">
     <header class="wb-topbar">
-      ${workbench.topbarHtml || ""}
+      ${shell.topbarHtml || ""}
     </header>
-    <main id="main-content" tabindex="-1"><div class="wb-canvas"><div class="wb-page">${body}</div></div></main>
+    <main id="main-content" tabindex="-1"><div class="wb-canvas"><div class="wb-page">${pageHead}${body}</div></div></main>
     <footer class="foot wb-foot">
       <div class="wb-foot-inner">
         <span>${footerLeft || DEFAULT_FOOTER_LEFT}</span>
@@ -304,50 +266,8 @@ ${headScript ? `<script>${headScript}</script>` : ""}
     </footer>
   </div>
 </div>
-${workbench.bottomNavHtml || ""}
-<script>${script}</script>
-</body>
-</html>
-`;
-  }
-  const nav = navItems
-    .map(([href, label, extraClass = ""]) => {
-      const classes = [extraClass, href === active ? "active" : ""].filter(Boolean).join(" ");
-      return `<a href="${href}"${classes ? ` class="${escapeHtml(classes)}"` : ""}${href === active ? ' aria-current="page"' : ""}>${escapeHtml(label)}</a>`;
-    })
-    .join("");
-  return `<!doctype html>
-<html lang="${escapeHtml(lang)}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>${escapeHtml(title)}</title>
-${headScript ? `<script>${headScript}</script>` : ""}
-<style>${BASE_CSS}${extraCss}</style>
-</head>
-<body>
-<a class="skip-link" href="#main-content">${escapeHtml(lang.toLowerCase().startsWith("pt") ? "Pular para o conte\u00fado" : "Skip to main content")}</a>
-<header class="top">
-  <div class="shell top-inner">
-    <div class="top-row">
-      <div>
-        <h1>${escapeHtml(title)}</h1>
-        <p class="subtitle">${escapeHtml(subtitle)}</p>
-      </div>
-      ${headerExtra || project ? `<div class="top-side">${headerExtra}${project ? `<span class="project-chip" title="Project">${escapeHtml(project)}</span>` : ""}</div>` : ""}
-    </div>
-    <nav class="mainnav" aria-label="${escapeHtml(navLabel)}">${nav}</nav>
-  </div>
-</header>
-<main id="main-content" tabindex="-1"><div class="shell">${body}</div></main>
-<footer class="foot">
-  <div class="shell footer-inner">
-    <span>${footerLeft || DEFAULT_FOOTER_LEFT}</span>
-    <span>${footerRight || DEFAULT_FOOTER_RIGHT}</span>
-  </div>
-</footer>
-<script>${script}</script>
+${shell.bottomNavHtml || ""}
+<script>${SHELL_JS}\n${script}</script>
 </body>
 </html>
 `;
