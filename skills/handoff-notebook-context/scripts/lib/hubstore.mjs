@@ -114,7 +114,62 @@ export function defaultHubConfig() {
     pinned: [],
     topicStates: {},
     contributors: defaultContributorsConfig(),
+    launchers: defaultLaunchersConfig(),
+    checkpoints: {},
   };
+}
+
+export function defaultLaunchersConfig() {
+  return {
+    defaultTarget: "vscode",
+    targets: [
+      { id: "vscode", label: "VS Code", kind: "uri", enabled: true, template: "vscode://file/{projectRoot}/{relPath}:{line}" },
+      { id: "opencode", label: "OpenCode session", kind: "command", enabled: false, template: "opencode --session {sessionId}" },
+      { id: "terminal", label: "Terminal", kind: "command", enabled: false, template: "cd {projectRoot}" },
+    ],
+  };
+}
+
+export function normalizeLaunchersConfig(raw) {
+  const def = defaultLaunchersConfig();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return def;
+  const seen = new Set();
+  const targets = [];
+  const input = Array.isArray(raw.targets) ? raw.targets : def.targets;
+  for (const item of input) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const label = String(item.label == null ? id : item.label).trim().slice(0, 60) || id;
+    const kind = item.kind === "command" ? "command" : "uri";
+    const template = String(item.template == null ? "" : item.template).trim().slice(0, 240);
+    targets.push({ id, label, kind, enabled: item.enabled === true, template });
+  }
+  if (!targets.length) return def;
+  const wanted = String(raw.defaultTarget || "").trim().toLowerCase();
+  const defaultTarget = targets.some((t) => t.id === wanted) ? wanted : (targets.find((t) => t.enabled) || targets[0]).id;
+  return { defaultTarget, targets };
+}
+
+function normalizeCheckpoints(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [key, cp] of Object.entries(raw)) {
+    if (!key || !cp || typeof cp !== "object" || Array.isArray(cp)) continue;
+    const file = String(cp.file == null ? "" : cp.file).trim().slice(0, 240);
+    const lineNum = Number(cp.line);
+    const line = Number.isFinite(lineNum) && lineNum > 0 ? Math.min(999999, Math.round(lineNum)) : 0;
+    const command = String(cp.command == null ? "" : cp.command).trim().slice(0, 500);
+    const checks = String(cp.checks == null ? "" : cp.checks).trim().slice(0, 500);
+    const nextStep = String(cp.nextStep == null ? "" : cp.nextStep).trim().slice(0, 500);
+    const sessionId = String(cp.sessionId == null ? "" : cp.sessionId).trim().slice(0, 120);
+    const updated = Number(cp.updatedAt);
+    const updatedAt = Number.isFinite(updated) && updated > 0 ? Math.round(updated) : 0;
+    if (!file && !line && !command && !checks && !nextStep && !sessionId) continue;
+    out[String(key)] = { file, line, command, checks, nextStep, sessionId, updatedAt };
+  }
+  return out;
 }
 
 export function normalizeHubConfig(raw) {
@@ -150,6 +205,8 @@ export function normalizeHubConfig(raw) {
     pinned,
     topicStates,
     contributors: normalizeContributorsConfig(raw.contributors),
+    launchers: normalizeLaunchersConfig(raw.launchers),
+    checkpoints: normalizeCheckpoints(raw.checkpoints),
   };
 }
 

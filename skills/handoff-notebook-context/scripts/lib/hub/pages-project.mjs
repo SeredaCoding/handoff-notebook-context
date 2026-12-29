@@ -18,6 +18,8 @@ import {
   hubPage,
   humanStatus,
   kindBadge,
+  launcherMenu,
+  checkpointSection,
   localDateKey,
   localIsoWeek,
   nameFor,
@@ -338,6 +340,10 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
     .slice(0, 8);
 
   const last = p.lastHandoff;
+  const resumePrompt = buildResumePrompt(gl, key, { now });
+  const savedCheckpoint = gl.config && gl.config.checkpoints ? gl.config.checkpoints[key] : null;
+  const launchFile = (savedCheckpoint && savedCheckpoint.file) || (sessions[0] && sessions[0].files && sessions[0].files[0]) || "";
+  const checkpointHtml = checkpointSection(gl, key, { editable: false });
   const statusText = humanStatus(p, now);
   const shortSummary = `${name} is ${p.status === "archived" ? "archived" : p.status === "active" ? "active" : "quiet for a while"}. Last work: ${last ? last.title : "nothing recorded yet"}. Open items: ${p.counts.pending}; open topics: ${threads.length}.`;
 
@@ -410,7 +416,8 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
     <div class="action-row card-actions">
       <a class="btn primary" href="timeline.html?project=${encodeURIComponent(key)}">Open History</a>
       <a class="btn" href="index.html#projects">Back to projects</a>
-      <button type="button" class="btn copy-btn" data-copy="${esc(buildResumePrompt(gl, key, { now }))}">Copy resume prompt</button>
+      ${launcherMenu(gl, { project: key, projectName: name, relPath: launchFile, file: launchFile, line: (savedCheckpoint && savedCheckpoint.line) || 1, prompt: resumePrompt }, { label: "Resume" })}
+      <button type="button" class="btn copy-btn" data-copy="${esc(resumePrompt)}">Copy resume prompt</button>
       <details class="card-menu"><summary class="btn">More</summary><div class="menu-list">
         <button type="button" data-action="rename" data-key="${esc(key)}" data-name="${esc(name)}">Rename</button>
         <button type="button" data-action="${p.pinned ? "unpin" : "pin"}" data-key="${esc(key)}">${p.pinned ? "Unpin" : "Pin"}</button>
@@ -430,6 +437,7 @@ function buildProjectSection(gl, p, now, fileGraph = null) {
   </nav>
 
   <div class="wb-panel" id="wb-panel-overview-${esc(key)}" data-wb-panel="overview" role="tabpanel" aria-labelledby="wb-tab-overview-${esc(key)}">
+    ${checkpointHtml}
     <div class="kv-grid" style="margin-bottom:12px">
       <div class="kv"><div class="n">${p.counts.sessions}</div><div class="l">work sessions</div></div>
       <div class="kv"><div class="n">${p.counts.notes}</div><div class="l">handoff notes</div></div>

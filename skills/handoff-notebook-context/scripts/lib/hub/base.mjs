@@ -554,6 +554,21 @@ header.top h1 { font-size: 23px; letter-spacing: -0.02em; }
 .sl-session-picker .field { display: flex; flex-direction: column; gap: 4px; min-width: 190px; flex: 1 1 220px; }
 .sl-session-picker label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 @media (max-width: 860px) { .sl-grid { grid-template-columns: 1fr; } }
+/* v0.3.3 Launchers and checkpoints */
+.launch-menu { position: relative; }
+.launch-menu > summary { list-style: none; cursor: pointer; }
+.launch-menu > summary::-webkit-details-marker { display: none; }
+.launch-preview { white-space: pre-wrap; word-break: break-word; margin: 6px 0; }
+.cp-card { margin-bottom: 12px; }
+.cp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.cp-field { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0; }
+.cp-field .l { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.cp-field .v { font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.cp-form { display: grid; gap: 8px; margin-top: 8px; }
+.cp-form .row2 { display: grid; grid-template-columns: 1fr 100px; gap: 8px; }
+.cp-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.cp-form input { width: 100%; }
+.checkpoint-panel .hub-section-head { margin-bottom: 4px; }
 `;
 
 export const CLIENT_COMMON = `
@@ -932,7 +947,77 @@ function openHubNoteFromHref(href, base) {
   if (!target) return;
   openHubNote(target.project, target.file);
 }
+function getHubConfigData() {
+  try { return JSON.parse((document.getElementById("hub-config-data") || {}).textContent || "{}"); } catch (e) { return {}; }
+}
+function buildLauncherMenuHtml(ctx) {
+  const cfg = getHubConfigData();
+  const targets = ((cfg.launchers && cfg.launchers.targets) || []).filter(function (t) { return t && t.enabled; });
+  if (!targets.length) return '<a class="btn" href="help.html#launchers">Set up launchers</a>';
+  const items = targets.map(function (t) { return '<button type="button" data-launch-target="' + escHtml(t.id) + '">' + escHtml(t.label) + '</button>'; }).join("");
+  const copy = ctx && ctx.prompt ? '<button type="button" class="copy-btn" data-copy="' + escHtml(ctx.prompt) + '">Copy resume prompt</button>' : "";
+  return '<details class="card-menu launch-menu" data-launch-ctx="' + escHtml(JSON.stringify(ctx || {})) + '"><summary class="btn primary">▶ Resume ▾</summary><div class="menu-list">' + items + copy + '</div></details>';
+}
+function openLaunchPreview(menu, targetId) {
+  if (!menu) return;
+  let ctx = {};
+  try { ctx = JSON.parse(menu.dataset.launchCtx || "{}"); } catch (e) {}
+  const cfg = getHubConfigData();
+  const targets = (cfg.launchers && cfg.launchers.targets) || [];
+  const target = targets.find(function (t) { return t.id === targetId; });
+  if (!target) { showToast("Launcher is not configured.", "error", 3200); return; }
+  const rel = String(ctx.relPath || ctx.file || "");
+  const projectRoot = ctx.projectRoot || "{projectRoot}";
+  const absPath = rel && projectRoot !== "{projectRoot}" ? projectRoot.replace(/\\/+$/, "") + "/" + rel : (rel ? projectRoot + "/" + rel : projectRoot);
+  const values = {
+    project: ctx.project || "",
+    projectName: ctx.projectName || ctx.project || "",
+    sessionId: ctx.sessionId || "",
+    relPath: rel,
+    file: rel,
+    line: String(Number(ctx.line) || 1),
+    prompt: ctx.prompt || "",
+    projectRoot: projectRoot,
+    absPath: absPath,
+  };
+  const resolved = String(target.template || "").replace(/\\{(\\w+)\\}/g, function (m, key) { return values[key] !== undefined ? values[key] : m; });
+  const kindLabel = target.kind === "uri" ? "URI" : "command";
+  let bodyHtml = '<div class="peek-section"><h4>Resolved ' + kindLabel + '</h4><pre class="launch-preview">' + escHtml(resolved) + '</pre></div>';
+  if (projectRoot === "{projectRoot}") bodyHtml += '<p class="small muted">Tip: replace <span class="mono">{projectRoot}</span> in your launcher template with your project path, or adjust it in <span class="mono">hub-config.json</span>.</p>';
+  bodyHtml += '<div class="peek-section"><h4>Template</h4><p class="small mono">' + escHtml(target.template || "") + '</p></div>';
+  bodyHtml += '<div class="action-row" style="margin-top:12px"><button type="button" class="btn primary" data-copy="' + escHtml(resolved) + '">Copy ' + kindLabel + '</button><button type="button" class="btn" data-copy="' + escHtml(JSON.stringify(target, null, 2)) + '">Copy JSON config</button></div>';
+  openPeek({ title: target.label || target.id, subtitle: "Resume launcher preview · " + kindLabel, meta: ctx.projectName || ctx.project || "", bodyHtml: bodyHtml });
+}
+function saveCheckpointForm(btn) {
+  const form = btn.closest ? btn.closest("form") : null;
+  if (!form) return;
+  if (!canUseServerActions()) { showToast("Saving a checkpoint needs the local hub. Start it with: node hub.mjs serve", "", 5200); return; }
+  const val = function (name) { const el = form.querySelector('[name="' + name + '"]'); return el ? el.value : ""; };
+  const payload = { key: form.dataset.project || "", file: val("file"), line: val("line"), command: val("command"), checks: val("checks"), nextStep: val("nextStep"), sessionId: form.dataset.session || "" };
+  if (!payload.key) return;
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  hubPost("/api/checkpoint", payload).then(function () {
+    showToast("Checkpoint saved.", "success", 1200);
+    setTimeout(function () { location.reload(); }, 500);
+  }).catch(function (error) {
+    btn.disabled = false;
+    btn.textContent = old;
+    showToast("Could not save checkpoint: " + (error && error.message ? error.message : error), "error", 5200);
+  });
+}
 document.addEventListener("click", (ev) => {
+  const launchBtn = ev.target.closest ? ev.target.closest("[data-launch-target]") : null;
+  if (launchBtn) {
+    ev.preventDefault();
+    const menu = launchBtn.closest(".launch-menu");
+    if (menu) menu.open = false;
+    openLaunchPreview(menu, launchBtn.dataset.launchTarget || "");
+    return;
+  }
+  const cpBtn = ev.target.closest ? ev.target.closest("[data-checkpoint-save]") : null;
+  if (cpBtn) { ev.preventDefault(); saveCheckpointForm(cpBtn); return; }
   const tocBtn = ev.target.closest ? ev.target.closest("[data-note-toc]") : null;
   if (tocBtn) {
     ev.preventDefault();
@@ -1494,6 +1579,53 @@ function buildWorkbenchBottomNav(page) {
   return `<nav class="wb-bottom-nav" aria-label="Mobile navigation">${links}<button type="button" id="wbBottomMenu">${wbIcon("more")}<span>More</span></button></nav>`;
 }
 
+export function launcherMenu(gl, ctx = {}, { label = "Resume" } = {}) {
+  const launchers = (gl && gl.config && gl.config.launchers) || null;
+  const targets = launchers && Array.isArray(launchers.targets) ? launchers.targets.filter((t) => t && t.enabled) : [];
+  const safeCtx = {
+    project: ctx.project || "",
+    projectName: ctx.projectName || "",
+    sessionId: ctx.sessionId || "",
+    file: ctx.file || "",
+    relPath: ctx.relPath || ctx.file || "",
+    line: Number(ctx.line) || 1,
+    prompt: ctx.prompt || "",
+  };
+  if (!targets.length) return `<a class="btn" href="help.html#launchers">Set up launchers</a>`;
+  const items = targets
+    .map((t) => `<button type="button" data-launch-target="${esc(t.id)}">${esc(t.label)}</button>`)
+    .join("");
+  const copyPrompt = safeCtx.prompt ? `<button type="button" class="copy-btn" data-copy="${esc(safeCtx.prompt)}">Copy resume prompt</button>` : "";
+  return `<details class="card-menu launch-menu" data-launch-ctx="${esc(JSON.stringify(safeCtx))}"><summary class="btn primary">▶ ${esc(label)} ▾</summary><div class="menu-list">${items}${copyPrompt}</div></details>`;
+}
+
+export function checkpointSection(gl, key, { sessionId = "", editable = true } = {}) {
+  const cp = gl && gl.config && gl.config.checkpoints ? gl.config.checkpoints[key] : null;
+  const name = gl ? nameFor(gl, key) : key;
+  const fields = cp
+    ? `<div class="cp-grid">
+        <div class="cp-field"><div class="l">File</div><div class="v mono">${esc(cp.file || "—")}${cp.line ? `:${cp.line}` : ""}</div></div>
+        <div class="cp-field"><div class="l">Last command</div><div class="v mono">${esc(cp.command || "—")}</div></div>
+        <div class="cp-field"><div class="l">Checks</div><div class="v">${esc(cp.checks || "—")}</div></div>
+        <div class="cp-field"><div class="l">Next step</div><div class="v">${esc(cp.nextStep || "—")}</div></div>
+      </div>
+      <p class="small muted" style="margin:6px 0 0">Saved ${cp.updatedAt ? timeTag(cp.updatedAt) : "recently"}${cp.sessionId ? ` · session <span class="mono">${esc(cp.sessionId)}</span>` : ""}${cp.sessionId && sessionId !== cp.sessionId ? ` · <a href="session.html?project=${encodeURIComponent(key)}&id=${encodeURIComponent(cp.sessionId)}">Open session lens</a>` : ""}</p>`
+    : `<p class="small muted" style="margin:4px 0 0">No checkpoint saved for this project yet. ${editable ? `Use the form below when running the local hub (<span class="mono">node hub.mjs serve</span>).` : "Open a session lens to save a checkpoint when running the local hub."}</p>`;
+  const form = editable
+    ? `<details class="fold"><summary>Save checkpoint</summary><form class="cp-form" data-checkpoint-form data-project="${esc(key)}" data-session="${esc(sessionId)}">
+        <div class="row2"><label>File<input type="text" name="file" value="${esc(cp && cp.file ? cp.file : "")}" placeholder="src/app.ts"></label><label>Line<input type="text" name="line" inputmode="numeric" value="${esc(cp && cp.line ? String(cp.line) : "1")}" placeholder="1"></label></div>
+        <label>Last command<input type="text" name="command" value="${esc(cp && cp.command ? cp.command : "")}" placeholder="npm test"></label>
+        <label>Checks<input type="text" name="checks" value="${esc(cp && cp.checks ? cp.checks : "")}" placeholder="tests passing, lint clean"></label>
+        <label>Next step<input type="text" name="nextStep" value="${esc(cp && cp.nextStep ? cp.nextStep : "")}" placeholder="Continue from..."></label>
+        <div class="action-row"><button type="button" class="btn primary sm" data-checkpoint-save>Save checkpoint</button><span class="small muted">Works with the local hub (<span class="mono">node hub.mjs serve</span>).</span></div>
+      </form></details>`
+    : "";
+  return `<section class="section-card cp-card checkpoint-panel" data-checkpoint="${esc(key)}">
+    <div class="hub-section-head" style="margin-top:0"><h2>Resume checkpoint</h2><span class="small muted">${esc(name)}</span></div>
+    ${fields}${form}
+  </section>`;
+}
+
 export function hubPage({ page, title, subtitle, body, script = "", extraCss = "", now = Date.now(), gl = null }) {
   const headScript = `(function(){try{var p=new URLSearchParams(location.search).get('mode');var m=p||localStorage.getItem('hubMode')||'simple';if(p&&p!=='simple'&&p!=='advanced')m='simple';if(p)localStorage.setItem('hubMode',m);document.documentElement.dataset.hubMode=m;var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('hubTheme')||'light';if(t==='dark')document.documentElement.dataset.theme='dark';else document.documentElement.removeAttribute('data-theme');}catch(e){document.documentElement.dataset.hubMode='simple';}})();`;
   const headerExtra = `<button type="button" class="btn sm mode-toggle" id="hubModeToggle" aria-pressed="false">Advanced view</button>`;
@@ -1535,7 +1667,8 @@ export function hubPage({ page, title, subtitle, body, script = "", extraCss = "
     <div class="palette-foot"><span>↑ ↓ navigate · Enter open · Esc close</span><span>Ctrl/Cmd + K · or /</span></div>
   </div>
 </div>
-<script id="hub-palette-data" type="application/json">${safeJson(paletteData)}</script>`;
+<script id="hub-palette-data" type="application/json">${safeJson(paletteData)}</script>
+<script id="hub-config-data" type="application/json">${safeJson({ launchers: gl && gl.config ? gl.config.launchers : null, checkpoints: gl && gl.config ? gl.config.checkpoints : {} })}</script>`;
   return htmlPage({
     title,
     subtitle,

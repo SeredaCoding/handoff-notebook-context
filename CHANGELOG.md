@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2026-12-29
+
+### Added
+
+- **Launchers + split Resume**:
+  - `hub-config.json` now stores `launchers` (`defaultTarget` + targets with `id/label/kind/enabled/template`) and `checkpoints` per project, with safe normalization.
+  - Project hero and Session lens have a split **▶ Resume ▾** menu listing enabled targets (VS Code URI enabled by default; OpenCode/terminal templates available disabled by default) plus Copy resume prompt. Clicking a target opens a Quick Peek preview with the resolved URI/command (placeholders `{project}`, `{relPath}`, `{file}`, `{line}`, `{sessionId}`, `{prompt}`, `{projectRoot}`/`{absPath}`), template, Copy URI/command and Copy JSON config. Nothing launches external apps.
+- **Resume checkpoint**:
+  - Project Overview shows the saved checkpoint (file:line, last command, checks, next step, session link) and Session lens shows it plus an editable **Save checkpoint** form.
+  - `POST /api/checkpoint` (local `serve`) / `setCheckpoint()` validates and saves `checkpoints[project]` in `hub-config.json`, then rebuilds the hub.
+  - `hubPage` embeds sanitized config data (`hub-config-data`) for the launcher/checkpoint client logic.
+
+### Changed
+
+- `tests/hub.test.mjs` covers launcher menus, checkpoint markup/config defaults and `POST /api/checkpoint`.
+
 ## [0.3.2] - 2026-12-29
 
 ### Added
@@ -632,6 +648,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional OpenCode commands `/handoff` and `/resume`.
 - Test suite covering the branch-guard CLI, the project key helper, and the OpenCode plugin.
 
+[0.3.3]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.3
 [0.3.2]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.2
 [0.3.1]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SeredaCoding/handoff-notebook-context/releases/tag/v0.3.0

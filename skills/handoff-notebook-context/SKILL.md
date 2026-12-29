@@ -295,7 +295,8 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   compact client-rendered events, month-by-default chart, Months/Weeks toggle, consecutive
   periods, full date-range labels, primary project/search and collapsible More filters),
   `session.html` (Session lens `?project=&id=` with goal/summary, decisions, open items,
-  files/topics, runtime KPIs, related thread, subtask/parent sessions and handoff note actions),
+  files/topics, runtime KPIs, related thread, subtask/parent sessions, handoff note actions,
+  split **Resume ▾** launcher preview/copy and checkpoint form),
   `search.html` (clean start prompt, then
   highlight, ↑/↓/Enter, recent searches, suggestions, project filter), `relations.html` (Connections with hover, Quick Peek
   and type filter, shared-file hotspots, paginated tables and noise-filtered shared items),
@@ -334,7 +335,9 @@ the user opts in with `--llm-model` (only `brief.mjs` and `digest.mjs` accept it
   `serve` starts a local-only HTTP server on `127.0.0.1` (default port 4173, `--port`,
   `--no-open`) and opens the hub with one-click actions (`/api/update` with optional `key`,
   `/api/archive`, `/api/topic` done/snooze/restore, `/api/project` displayName/pinned, `/api/claim`
-  (mark claim done), `/api/contributors` (explicit contributors refresh), `/api/status`);
+  (mark claim done), `/api/checkpoint` (save resume checkpoint), `/api/contributors` (explicit
+  contributors refresh), `/api/status`); `hub-config.json` also stores `launchers` (configurable
+  resume targets/templates previewed and copied, never executed) and `checkpoints` per project;
   static `file://` pages still work with clear fallback messages. Supports `--store`, `--output`,
   `--force`, `--json`, `--now`, `--skip-store-views` and deep links (`?project=`, `?status=`,
   `?tag=`, `?q=`, `?period=`, `?month=`, `?week=`, `?granularity=week`, `?kind=`, `?state=`,

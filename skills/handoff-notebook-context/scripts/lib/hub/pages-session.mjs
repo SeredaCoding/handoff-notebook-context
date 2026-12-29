@@ -165,6 +165,31 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
   function sessionUrl(project, id) {
     return "session.html?project=" + encodeURIComponent(project) + "&id=" + encodeURIComponent(id);
   }
+  function checkpointPanel(s) {
+    const cfg = getHubConfigData();
+    const cp = (cfg.checkpoints || {})[s.project] || null;
+    const file = cp && cp.file ? cp.file : ((s.files && s.files[0]) || "");
+    const line = cp && cp.line ? String(cp.line) : "1";
+    const command = cp && cp.command ? cp.command : "";
+    const checks = cp && cp.checks ? cp.checks : "";
+    const nextStep = cp && cp.nextStep ? cp.nextStep : ((s.pending && s.pending[0]) || "");
+    const fields = cp
+      ? '<div class="cp-grid">' +
+        '<div class="cp-field"><div class="l">File</div><div class="v mono">' + escHtml(cp.file || '—') + (cp.line ? ':' + cp.line : '') + '</div></div>' +
+        '<div class="cp-field"><div class="l">Last command</div><div class="v mono">' + escHtml(cp.command || '—') + '</div></div>' +
+        '<div class="cp-field"><div class="l">Checks</div><div class="v">' + escHtml(cp.checks || '—') + '</div></div>' +
+        '<div class="cp-field"><div class="l">Next step</div><div class="v">' + escHtml(cp.nextStep || '—') + '</div></div>' +
+        '</div><p class="small muted" style="margin:6px 0 0">Saved ' + (cp.updatedAt ? escHtml(timeAgo(cp.updatedAt)) : 'recently') + (cp.sessionId ? ' · session <span class="mono">' + escHtml(cp.sessionId) + '</span>' : '') + '</p>'
+      : '<p class="small muted" style="margin:4px 0 0">No checkpoint saved for this project yet. Save one below when running the local hub (<span class="mono">node hub.mjs serve</span>).</p>';
+    return '<section class="section-card cp-card checkpoint-panel" data-checkpoint="' + escHtml(s.project) + '"><div class="hub-section-head" style="margin-top:0"><h2>Resume checkpoint</h2><span class="small muted">' + escHtml(s.projectName) + '</span></div>' + fields +
+      '<details class="fold"><summary>Save checkpoint</summary><form class="cp-form" data-checkpoint-form data-project="' + escHtml(s.project) + '" data-session="' + escHtml(s.id) + '">' +
+      '<div class="row2"><label>File<input type="text" name="file" value="' + escHtml(file) + '" placeholder="src/app.ts"></label><label>Line<input type="text" name="line" inputmode="numeric" value="' + escHtml(line) + '" placeholder="1"></label></div>' +
+      '<label>Last command<input type="text" name="command" value="' + escHtml(command) + '" placeholder="npm test"></label>' +
+      '<label>Checks<input type="text" name="checks" value="' + escHtml(checks) + '" placeholder="tests passing, lint clean"></label>' +
+      '<label>Next step<input type="text" name="nextStep" value="' + escHtml(nextStep) + '" placeholder="Continue from..."></label>' +
+      '<div class="action-row"><button type="button" class="btn primary sm" data-checkpoint-save>Save checkpoint</button><span class="small muted">Works with the local hub (<span class="mono">node hub.mjs serve</span>).</span></div>' +
+      '</form></details></section>';
+  }
   function fillSessions(project, preferredId) {
     const list = sessions.filter((s) => s.project === project);
     sessionSel.innerHTML = list.map((s) => '<option value="' + escHtml(s.id) + '">' + escHtml(s.title) + ' · ' + escHtml(fmtDate(s.created)) + '</option>').join("");
@@ -202,14 +227,17 @@ export function renderSessionPage(gl, { now = gl.now || Date.now() } = {}) {
     const noteHtml = s.noteHref
       ? '<p class="small muted" style="margin:4px 0 0">The note opens in the safe note viewer inside this hub.</p><div class="action-row" style="margin-top:10px"><a class="btn primary" href="' + escHtml(s.noteHref) + '">Open note</a></div>'
       : '<p class="sl-empty">No session note file is linked to this session yet.</p>';
+    const promptText = 'Continue session: ' + s.title + '\\nProject: ' + s.projectName + ' (' + s.project + ')\\nStatus: ' + (s.status || 'unknown') + (s.goal ? '\\nGoal: ' + s.goal : '') + (s.pending.length ? '\\nOpen items:\\n- ' + s.pending.join('\\n- ') : '') + '\\nVerify current git status and notes before editing.';
+    const launchMenu = buildLauncherMenuHtml({ project: s.project, projectName: s.projectName, sessionId: s.id, relPath: (s.files && s.files[0]) || "", line: 1, prompt: promptText });
     root.innerHTML =
       '<div class="hero-lead-card"><div class="lead-kicker"><a class="badge" href="project.html?key=' + encodeURIComponent(s.project) + '">' + escHtml(s.projectName) + '</a> ' + statusHtml(s.status) + (s.archived ? ' <span class="badge neutral">Archived</span>' : '') + '</div>' +
       '<h2 class="lead-title" style="margin-top:8px">' + escHtml(s.title) + '</h2>' +
       '<p class="lead-meta">' + escHtml(fmtDate(s.created)) + (s.updated && s.updated !== s.created ? ' · updated ' + escHtml(fmtDate(s.updated)) : '') + (s.agent ? ' · agent ' + escHtml(s.agent) : '') + (rt && rt.model ? ' · model ' + escHtml(rt.model) : '') + '</p>' +
       parentHtml +
-      '<div class="action-row card-actions" style="margin-top:10px"><a class="btn" href="' + escHtml(s.noteHref || ('project.html?key=' + encodeURIComponent(s.project))) + '">' + (s.noteHref ? 'Open note' : 'Open project page') + '</a><a class="btn" href="project.html?key=' + encodeURIComponent(s.project) + '&tab=overview">Open project</a><button type="button" class="btn copy-btn" data-copy="' + escHtml('Continue session: ' + s.title + '\\nProject: ' + s.projectName + ' (' + s.project + ')\\nStatus: ' + (s.status || 'unknown') + (s.goal ? '\\nGoal: ' + s.goal : '') + (s.pending.length ? '\\nOpen items:\\n- ' + s.pending.join('\\n- ') : '') + '\\nVerify current git status and notes before editing.') + '">Copy resume prompt</button></div></div>' +
+      '<div class="action-row card-actions" style="margin-top:10px"><a class="btn" href="' + escHtml(s.noteHref || ('project.html?key=' + encodeURIComponent(s.project))) + '">' + (s.noteHref ? 'Open note' : 'Open project page') + '</a><a class="btn" href="project.html?key=' + encodeURIComponent(s.project) + '&tab=overview">Open project</a>' + launchMenu + '<button type="button" class="btn copy-btn" data-copy="' + escHtml(promptText) + '">Copy resume prompt</button></div></div>' +
       '<div class="sl-grid"><div>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Goal and summary</h2></div>' + (s.goal ? '<p style="margin:4px 0"><strong>Goal:</strong> ' + escHtml(s.goal) + '</p>' : '') + (s.summary && s.summary !== s.goal ? '<p style="margin:4px 0">' + escHtml(s.summary) + '</p>' : '') + (!s.goal && !s.summary ? '<p class="sl-empty">No goal or summary recorded.</p>' : '') + '</section>' +
+      checkpointPanel(s) +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Decisions</h2><span class="small muted">' + s.decisions.length + ' recorded</span></div>' + decisions + '</section>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Still open</h2><span class="small muted">' + s.pending.length + ' item(s)</span></div>' + pending + '</section>' +
       '<section class="section-card sl-panel"><div class="hub-section-head" style="margin-top:0"><h2>Files touched</h2><span class="small muted">' + s.files.length + ' file(s)</span></div>' + files + '<div class="action-row" style="margin-top:10px"><a class="btn sm" href="project.html?key=' + encodeURIComponent(s.project) + '&tab=files">Open Files and graph</a><a class="btn sm" href="timeline.html?project=' + encodeURIComponent(s.project) + '&q=' + encodeURIComponent(s.title) + '">Search History</a></div></section>' +
